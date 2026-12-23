@@ -710,6 +710,7 @@ body.trace #bar{display:none}
 body.trace #side{bottom:calc(206px + env(safe-area-inset-bottom))}body.trace #set{bottom:calc(206px + env(safe-area-inset-bottom))}
 body.trace .leaflet-control-scale{margin-bottom:200px!important}
 body.trace .leaflet-container{cursor:crosshair}
+body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!important}
 @media(max-height:640px){body.trace #zi,body.trace #zo{display:none}}
 .wp i{position:absolute;inset:9px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
 .wp.last i{background:var(--acc);border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
@@ -729,7 +730,7 @@ body.trace .leaflet-container{cursor:crosshair}
 <label>Opacité des pentes<input id="so" type="range" min="20" max="100" value="55"></label>
 <label>Clé IGN personnelle<input id="k" autocomplete="off" placeholder="Clé partagée utilisée"></label></div>
 <div id="route" class="card" hidden>
-<div class="row"><div class="seg" role="group" aria-label="Mode de tracé"><button data-m="snap" aria-pressed="true">Sur sentiers</button><button data-m="free" aria-pressed="false">Tracé libre</button></div><button id="rx" class="ic" aria-label="Fermer la création d’itinéraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+<div class="row"><div class="seg" role="group" aria-label="Mode de tracé"><button data-m="snap" aria-pressed="true">Sur sentiers</button><button data-m="free" aria-pressed="false">Main levée</button></div><button id="rx" class="ic" aria-label="Fermer la création d’itinéraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="row"><div id="st" aria-live="polite"></div><button id="ru" class="ic" aria-label="Annuler la dernière action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="rc" class="ic" aria-label="Tout effacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
 <div class="row"><input id="gn" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off"><button id="gx">Exporter GPX</button></div></div>
 <div id="bar" class="card"><div id="info"></div></div>
@@ -870,37 +871,58 @@ const follow=async(a,b)=>{let none=false;const why=[];
  throw none?new NoPath():new Error(why.join(', '))};
 
 const gRoute=L.layerGroup().addTo(map),gPts=L.layerGroup().addTo(map);
-const track=()=>{const o=[];segs.forEach((s,i)=>{for(const p of s.pts||[wps[i],wps[i+1]]){const l=o[o.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])o.push(p)}});return o};
+const track=()=>{const o=[];segs.forEach((s,i)=>{for(const p of s.pts||s.raw||[wps[i],wps[i+1]]){const l=o[o.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])o.push(p)}});return o};
 const climb=t=>{let up=0,dn=0,ref=t[0][2];for(const p of t){const d=p[2]-ref;if(d>=8){up+=d;ref=p[2]}else if(d<=-8){dn-=d;ref=p[2]}}return[up,dn]};
 const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),nk=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+// Déforme un tronçon dessiné pour qu'il rejoigne ses nouvelles extrémités en gardant son allure
+const bend=(v,a,b)=>{const p=v.raw||v.pts;if(!p||p.length<2)return{snap:false,pts:null,raw:[a,b]};const l=[0];for(let i=1;i<p.length;i++)l.push(l[i-1]+dist(p[i-1],p[i]));
+ const T=l[l.length-1]||1,z=p[p.length-1];return{snap:false,pts:null,raw:p.map((q,i)=>{const t=l[i]/T;return[0,1].map(k=>q[k]+(a[k]-p[0][k])*(1-t)+(b[k]-z[k])*t)})}};
 const draw=()=>{gRoute.clearLayers();gPts.clearLayers();
- segs.forEach((s,i)=>{const p=(s.pts||[wps[i],wps[i+1]]).map(q=>[q[0],q[1]]);
+ segs.forEach((s,i)=>{const p=(s.pts||s.raw||[wps[i],wps[i+1]]).map(q=>[q[0],q[1]]);
   L.polyline(p,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(gRoute);L.polyline(p,{color:'#b3124f',weight:4,opacity:s.pts?1:.5,dashArray:s.pts?null:'4 8',interactive:false}).addTo(gRoute)});
  if(tracing)wps.forEach((w,i)=>{const m=L.marker(w,{draggable:true,keyboard:false,icon:L.divIcon({className:'wp'+(i&&i===wps.length-1?' last':''),html:'<i></i>',iconSize:[40,40]})}).addTo(gPts);
   m.on('dragend',()=>{const q=m.getLatLng();keep();wps=wps.with?wps.with(i,[q.lat,q.lng]):wps.map((v,j)=>j===i?[q.lat,q.lng]:v);
-   segs=segs.map((v,j)=>j===i||j===i-1?{snap:v.snap,pts:null}:v);draw();run()})});
+   segs=segs.map((v,j)=>j===i||j===i-1?(v.snap?{snap:true,pts:null}:bend(v,wps[j],wps[j+1])):v);draw();run()})});
  const t=track(),wait=segs.some(s=>!s.pts);let h;
- if(!wps.length)h='Touche la carte pour poser le départ.';
+ if(!wps.length)h=mode==='free'?'Dessine avec un doigt. Deux doigts pour déplacer la carte.':'Touche la carte pour poser le départ.';
  else if(!segs.length)h='Touche la carte pour poser le point suivant.';
  else{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);h=`<b>${nk.format(d/1000)} km</b><small>`;
   if(wait)h+='Calcul du tracé…';else if(t.every(p=>p[2]!=null)){const[u,n]=climb(t);h+=`D+ ${nf.format(u)} m · D− ${nf.format(n)} m`}else h+='Dénivelé indisponible';h+='</small>'}
  $('st').innerHTML=h;$('ru').disabled=!past.length;$('rc').disabled=!wps.length;$('gx').disabled=!segs.length||wait;
- store.set('route',JSON.stringify({wps,segs:segs.map(s=>s.pts?s:{snap:s.snap,pts:null})}))};
+ store.set('route',JSON.stringify({wps,segs:segs.map(s=>s.pts?{snap:s.snap,pts:s.pts}:{snap:s.snap,pts:null,raw:s.raw})}))};
 const keep=()=>{past.push([wps,segs]);if(past.length>60)past.shift()};
 // Calcule les tronçons en attente un par un, dans l'ordre
 const run=async()=>{if(busy)return;busy=true;let i;
- while((i=segs.findIndex(s=>!s.pts))>=0){const s=segs[i],a=wps[i],b=wps[i+1];let p=[a,b];
+ while((i=segs.findIndex(s=>!s.pts))>=0){const s=segs[i],a=wps[i],b=wps[i+1];let p=s.raw||[a,b];
   if(s.snap)try{const f=await follow(a,b);
     // Le tracé commence et finit sur le sentier : les points s'y recalent
     const A=i?a:f[0],B=segs.length===i+1?f[f.length-1]:b;p=[A,...f,B];
     if(segs[i]===s){wps=wps.slice();if(wps[i]===a)wps[i]=A;if(wps[i+1]===b&&segs.length===i+1)wps[i+1]=B;else p[p.length-1]=wps[i+1]}
-   }catch(e){s.snap=false;if(segs[i]===s)say(e instanceof NoPath?'Aucun sentier connu près de ces points : tronçon tracé en ligne droite.':'Le calcul des sentiers ne répond pas : tronçon tracé en ligne droite. ('+e.message+')',9000)}
+   }catch(e){s.snap=false;if(segs[i]===s)say(e instanceof NoPath?'Aucun sentier connu près de ces points : tronçon tracé en ligne droite. Tu peux l’annuler et le dessiner à main levée.':'Le calcul des sentiers ne répond pas : tronçon tracé en ligne droite. Tu peux l’annuler et le dessiner à main levée. ('+e.message+')',9000)}
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw()}
  busy=false;draw()};
-map.on('click',e=>{if(!tracing||shut)return;keep();wps=[...wps,[e.latlng.lat,e.latlng.lng]];if(wps.length>1)segs=[...segs,{snap:mode==='snap',pts:null}];draw();run()});
-const trace=on=>{tracing=on;$('route').hidden=!on;$('rt').setAttribute('aria-pressed',on);document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
+map.on('click',e=>{if(!tracing||shut||mode==='free')return;keep();wps=[...wps,[e.latlng.lat,e.latlng.lng]];if(wps.length>1)segs=[...segs,{snap:true,pts:null}];draw();run()});
+// Main levée : un doigt (ou la souris) dessine, deux doigts déplacent et zooment
+const box=map.getContainer(),fingers=new Set();let ink=null;
+const drop=()=>{ink?.line.remove();ink=null};
+const freehand=()=>{const on=tracing&&mode==='free';document.body.classList.toggle('draw',on);map.dragging[on?'disable':'enable']();if(!on)drop()};
+box.addEventListener('pointerdown',e=>{fingers.add(e.pointerId);if(fingers.size>1)return drop();
+ if(!document.body.classList.contains('draw')||e.button||e.target.closest('a')||!$('set').hidden||$('res').textContent)return;
+ const c=map.mouseEventToContainerPoint(e);ink={id:e.pointerId,px:[c],line:L.polyline([map.containerPointToLatLng(c)],{color:'#b3124f',weight:4,interactive:false}).addTo(map)};
+ try{box.setPointerCapture(e.pointerId)}catch{}},true);
+box.addEventListener('pointermove',e=>{if(!ink||e.pointerId!==ink.id)return;const all=e.getCoalescedEvents?.()||[];
+ for(const v of all.length?all:[e]){const c=map.mouseEventToContainerPoint(v);if(c.distanceTo(ink.px[ink.px.length-1])>=3){ink.px.push(c);ink.line.addLatLng(map.containerPointToLatLng(c))}}});
+const lift=e=>{fingers.delete(e.pointerId);if(!ink||e.pointerId!==ink.id)return;const px=ink.px;drop();if(e.type==='pointercancel')return;
+ if(px.length<4){say('Fais glisser ton doigt pour dessiner. Deux doigts pour déplacer la carte.',4000);return}
+ // Allège le trait, puis adoucit les tremblements du doigt
+ let q=L.LineUtil.simplify(px,1.5);const o=[q[0]];for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i];o.push(L.point(a.x*.75+b.x*.25,a.y*.75+b.y*.25),L.point(a.x*.25+b.x*.75,a.y*.25+b.y*.75))}o.push(q[q.length-1]);
+ const g=o.map(c=>{const v=map.containerPointToLatLng(c);return[v.lat,v.lng]});keep();const last=wps[wps.length-1];
+ if(last){if(map.latLngToContainerPoint(last).distanceTo(px[0])>40){g.unshift(last);say('Trait relié au point précédent en ligne droite. Pour l’éviter, pars du dernier point.',5000)}else g[0]=last}else wps=[g[0]];
+ wps=[...wps,g[g.length-1]];segs=[...segs,{snap:false,pts:null,raw:g}];draw();run()};
+for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true);
+const trace=on=>{tracing=on;freehand();$('route').hidden=!on;$('rt').setAttribute('aria-pressed',on);document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
 $('rt').onclick=()=>trace(!tracing);$('rx').onclick=()=>trace(false);
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));freehand();draw();if(mode==='free'&&wps.length)say('Dessine avec un doigt. Deux doigts pour déplacer la carte.',4000)});
 $('ru').onclick=()=>{const p=past.pop();if(p){[wps,segs]=p;draw();run()}};
 $('rc').onclick=()=>{keep();wps=[];segs=[];draw();say('Itinéraire effacé. La flèche permet de revenir en arrière.',4000)};
 const xml=v=>v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));

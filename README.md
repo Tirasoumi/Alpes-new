@@ -4,7 +4,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
-- Création d'itinéraire, sur sentiers (calcul IGN en France, moteurs OpenStreetMap ailleurs) ou en tracé libre, avec distance, dénivelé et export GPX.
+- Création d'itinéraire, sur sentiers (calcul IGN en France, moteurs OpenStreetMap ailleurs) ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 
 Tout le code de l'appli est dans `index.html`.
