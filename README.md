@@ -16,6 +16,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Vitesses par activité réglables dans le profil (à plat, montée, descente), valeurs de base par défaut.
 - Sans compte : 3 itinéraires et 9 points au plus, sur l'appareil. Au-delà, un écran propose la connexion Google.
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
+- Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
