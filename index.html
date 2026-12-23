@@ -1021,7 +1021,7 @@ const lift=e=>{fingers.delete(e.pointerId);if(!ink||e.pointerId!==ink.id)return;
 for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true);
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
-const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;document.body.classList.toggle('ask',!act);$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rd').before($('rl')):$('rf').append($('rl'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';$('go').value=goal;document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===goal));
+const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;document.body.classList.toggle('ask',!act);$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rc').before($('ru')):$('rx').before($('ru'));act?$('rd').before($('rl')):$('rf').append($('rl'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';$('go').value=goal;document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===goal));
  const last=store.get('activite');document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('last',b.dataset.a===last));
  skiMap.forEach(l=>tracing&&act==='ski'?l.addTo(map):l.remove());freehand()};
 $('rg').append(...Object.entries(ACTS).map(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.a=k;b.textContent=v.name;b.onclick=()=>{act=k;store.set('activite',k);kind();draw()};return b}));
@@ -1033,10 +1033,12 @@ const redo=f=>{if(wps.length)keep();f();store.set('activite',act);store.set('pri
  const n=segs.filter(v=>v.snap||v.miss).length;segs=segs.map(v=>v.snap||v.miss?{snap:true,pts:null}:v);kind();draw();if(n){say(`Tracé recalculé : ${ACTS[act].name}, ${GOALS[goal].replace(/^[MP]/,c=>c.toLowerCase())}.`,3000);run()}};
 $('rk').onchange=e=>redo(()=>act=e.target.value);$('go').onchange=e=>redo(()=>goal=e.target.value);
 const trace=on=>{if(on)card(null);tracing=on;if(on&&!act&&wps.length)act='rando';kind();$('route').hidden=!on;$('rt').setAttribute('aria-pressed',on);document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
-$('rt').onclick=()=>trace(!tracing);$('rx').onclick=()=>trace(false);
+// Ouvrir la création repart toujours de zéro ; la flèche rend l'itinéraire précédent
+$('rt').onclick=()=>{if(!tracing&&(wps.length||act)){const n=wps.length;blank();if(n>1)say('Nouvel itinéraire. La flèche remet le précédent.',4000)}trace(!tracing)};$('rx').onclick=()=>trace(false);
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));freehand();draw();if(mode==='free'&&wps.length)say('Dessine avec un doigt. Deux doigts pour déplacer la carte.',4000)});
 $('ru').onclick=()=>{const p=past.pop();if(p){[wps,segs,rid]=p;$('gn').value=p[3];act=p[4];goal=p[5];lists();kind();draw();run()}};
-$('rc').onclick=()=>{keep();wps=[];segs=[];rid=null;act=null;$('gn').value='';lists();kind();draw();say('Itinéraire retiré de la carte. La flèche permet de revenir en arrière.',4000)};
+const blank=()=>{if(wps.length)keep();wps=[];segs=[];rid=null;act=null;$('gn').value='';lists();kind();draw()};
+$('rc').onclick=()=>{blank();say('Itinéraire retiré de la carte. La flèche permet de revenir en arrière.',4000)};
 const xml=v=>v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const save=(n,g)=>{const file=n.replace(/[^\p{L}\p{N} _-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.gpx';
  if(window.Native)return Native.share(file,g).catch(e=>{if(!/cancel/i.test(e?.message||''))say('Le partage du fichier a échoué.',5000)});
