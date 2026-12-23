@@ -1065,9 +1065,9 @@ const IGN=['IGN',ign],BR=p=>['BRouter',brouter(p)],OS=n=>['OSRM',osrm(n)];
 const V=(costing,o,strict)=>g=>[['Valhalla',valhalla(costing,o,2)],...(g==='court'?[['Valhalla',valhalla(costing,{...o,...strict,shortest:true},1)]]:g==='plat'?[['Valhalla',valhalla(costing,{...o,use_hills:0},2)]]:[])];
 const foot=o=>V('pedestrian',{use_tracks:1,...o}),bike=(o,strict)=>V('bicycle',o,strict),plus=f=>g=>[IGN,...f(g)];
 const ACTS={
- rando:{detour:3,found:'Sentier balisé',name:'Randonnée',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
+ rando:{detour:3,found:'Sentier balisé',name:'À pied',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
  trail:{detour:3,found:'Sentier connu',name:'Trail',on:'Sur sentiers',none:'sentier',pace:[9,800,1600],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.5,sidewalk_factor:1.5})),use:[BR('hiking-mountain')]},
- pied:{detour:3,found:'Chemin facile',name:'À pied',on:'Sur chemins',none:'chemin facile',pace:[4,300,500],best:foot({max_hiking_difficulty:1,use_hills:.3}),use:[IGN,OS('foot')]},
+ alpi:{detour:2.5,found:'Sentier connu',name:'Alpinisme',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]},
  route:{detour:Infinity,found:'Route',name:'Vélo de route',on:'Sur routes',none:'route cyclable',pace:[25,800],best:bike({bicycle_type:'Road',use_roads:.5,use_hills:.6,avoid_bad_surfaces:.95},{avoid_bad_surfaces:1}),use:[BR('fastbike'),OS('bike')]},
  gravel:{detour:2.5,found:'Itinéraire gravel connu',name:'Gravel',on:'Sur chemins',none:'chemin cyclable',pace:[18,650],best:bike({bicycle_type:'Cross',use_roads:.2,use_hills:.6,avoid_bad_surfaces:.1}),use:[BR('trekking'),OS('bike')]},
  vtt:{detour:2.5,found:'Itinéraire VTT connu',name:'VTT',on:'Sur chemins',none:'chemin cyclable',pace:[13,550],best:bike({bicycle_type:'Mountain',use_roads:0,use_hills:.9,avoid_bad_surfaces:0}),use:[BR('trekking'),OS('bike')]},
@@ -1077,7 +1077,7 @@ const long=t=>{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);return d}
 // Temps de marche classique : le plus long des deux temps (plat ou dénivelé), plus la moitié de l'autre
 const hours=(d,up,dn,k)=>{const[v,u,w]=ACTS[k].pace,h=d/1000/v,z=up/u+(w?dn/w:0);return Math.max(h,z)+Math.min(h,z)/2};
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
-const SHY={ski:27},WALK=[4,300,500];
+const SHY={ski:27,alpi:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
  const n=256*2**DZ,q=[a,b].map(p=>norm([p[1],p[0]]).map(v=>v*n)),span=Math.max(Math.abs(q[0][0]-q[1][0]),Math.abs(q[0][1]-q[1][1])),k=Math.max(2,Math.ceil(span/170)),m=Math.max(24,span*.35);
  const x0=Math.min(q[0][0],q[1][0])-m,y0=Math.min(q[0][1],q[1][1])-m,W=Math.ceil((Math.abs(q[0][0]-q[1][0])+2*m)/k)+1,H=Math.ceil((Math.abs(q[0][1]-q[1][1])+2*m)/k)+1,L0=k*40075016.7*Math.cos(a[0]*rad)/n;
@@ -1199,20 +1199,22 @@ for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true)
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
 // Itinéraires connus, par activité. Ski : IGN et swisstopo. Le reste : itinéraires balisés d'OpenStreetMap (Waymarked Trails)
-const NET={rando:['hiking'],trail:['hiking'],pied:['hiking'],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski']};
+const NET={rando:['hiking'],trail:['hiking'],alpi:['hiking'],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski']};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 const NETS={ski:skiMap,...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,[L.tileLayer(`https://tile.waymarkedtrails.org/${k}/{z}/{x}/{y}.png`,{pane:'slope',minZoom:7,maxZoom:18,maxNativeZoom:17,bounds:ALPS.pad(.02),opacity:.9,attribution:'© Waymarked Trails (CC-BY-SA)'})]]))};
 const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après OpenStreetMap.',cycling:'Véloroutes et circuits VTT balisés, d’après OpenStreetMap.',mtb:'Circuits VTT balisés, d’après OpenStreetMap.',ski:'Traces de ski de rando en France et en Suisse, à partir du zoom 10. Elles ne disent rien du risque d’avalanche.'};
 let known3=new Set();try{const o=JSON.parse(store.get('connus'));if(Array.isArray(o))known3=new Set(o)}catch{}
 // Les activités appartiennent au compte : sans connexion, il n'y en a pas
-const favs=()=>user?(remote.prefs[0]?.acts||[]).filter(k=>NET[k]):[];
+const favs=()=>user?[...new Set((remote.prefs[0]?.acts||[]).map(k=>k==='pied'?'rando':k))].filter(k=>NET[k]):[];
 const setFavs=acts=>saveItem('prefs',{id:'profil',acts,maj:Date.now()});
 const netOn=k=>favs().some(a=>known3.has(a)&&NET[a].includes(k))||k==='ski'&&tracing&&act==='ski';
 const nets=()=>{for(const[k,l]of Object.entries(NETS)){const on=netOn(k);l.forEach(x=>on?x.addTo(map):x.remove())}};
-const ICO=(d=>k=>{const e=document.createElement('span');e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d[k]}</svg>`;return e.firstChild})((b=>({route:b,gravel:b,vtt:b,ski:'<path d="M4 20 18 5M9 21 21 9M15 4l5 5"/>',trail:'<circle cx="15" cy="4.500" r="1.800"/><path d="m5 12 3-4 5 1-2 5 4 3-1 5M11 14l-2 4-5 1M13 9l2 3h4"/>',rando:'<circle cx="12" cy="4" r="1.800"/><path d="m12 8-2 6 3 3 1 5M10 14l-2 8M12 9l3 3h2M18 10v12"/>',pied:'<circle cx="12" cy="4" r="1.800"/><path d="M12 8v7l3 7M12 15l-3 7M8 12l4-4 4 4"/>'}))('<circle cx="5.500" cy="16.500" r="3.500"/><circle cx="18.500" cy="16.500" r="3.500"/><path d="M5.500 16.500 9 9h6l3.500 7.500M9 9l3.500 7.500L15 9M8 6.500h2.500M15 9l-.8-3H17"/>'));
+const ICO=(d=>k=>{const e=document.createElement('span');e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d[k]}</svg>`;return e.firstChild})((b=>({route:b,gravel:b,vtt:b,ski:'<path d="M4 20 18 5M9 21 21 9M15 4l5 5"/>',trail:'<circle cx="15" cy="4.500" r="1.800"/><path d="m5 12 3-4 5 1-2 5 4 3-1 5M11 14l-2 4-5 1M13 9l2 3h4"/>',rando:'<circle cx="12" cy="4" r="1.800"/><path d="m12 8-2 6 3 3 1 5M10 14l-2 8M12 9l3 3h2M18 10v12"/>',alpi:'<path d="m2.500 20 6.500-11 3 4.500 3-4.500 6.500 11zM12 9.500V3l4.500 1.700L12 6.500"/>'}))('<circle cx="5.500" cy="16.500" r="3.500"/><circle cx="18.500" cy="16.500" r="3.500"/><path d="M5.500 16.500 9 9h6l3.500 7.500M9 9l3.500 7.500L15 9M8 6.500h2.500M15 9l-.8-3H17"/>'));
 // Pastilles sous la recherche, choix du profil et ordre des activités à la création suivent les préférences
+// Camptocamp n'autorise pas la lecture depuis un autre site : on y ouvre la zone affichée
+const c2c=()=>{const b=map.getBounds(),m=p=>{const q=L.CRS.EPSG3857.project(p);return[Math.round(q.x),Math.round(q.y)]};window.open(`https://www.camptocamp.org/routes?bbox=${[...m(b.getSouthWest()),...m(b.getNorthEast())].join(',')}&act=mountain_climbing,snow_ice_mixed`,'_blank','noopener')};
 let lastF=null;const prefs=()=>{const F=favs(),k0=F.join();$('pa').hidden=!user;if(k0!==lastF){lastF=k0;document.querySelectorAll('#chips [data-k]').forEach(b=>b.remove());
-  $('mb').before(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),ACTS[k].name);b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))say(ABOUT[NET[k][0]],5000)};return b}));
+  $('mb').before(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),ACTS[k].name);b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))k==='alpi'?say('Sentiers d’approche balisés. Les courses d’alpinisme se consultent sur Camptocamp.',12000,['Voir les courses de cette zone',c2c]):say(ABOUT[NET[k][0]],5000)};return b}));
   $('pg').replaceChildren(...Object.keys(NET).map(k=>{const b=document.createElement('button');b.type='button';b.dataset.p=k;b.setAttribute('aria-pressed',F.includes(k));b.append(ICO(k),ACTS[k].name);b.onclick=()=>{const f=favs();setFavs(f.includes(k)?f.filter(x=>x!==k):[...f,k])};return b}));
   for(const k of[...F,...Object.keys(ACTS).filter(k=>!F.includes(k))])$('rg').append(document.querySelector(`[data-a=${k}]`))}
  document.querySelectorAll('#chips [data-k]').forEach(b=>b.setAttribute('aria-pressed',known3.has(b.dataset.k)));nets();mirror()};
@@ -1259,7 +1261,7 @@ const read=k=>{try{const o=JSON.parse(store.get(k));return Array.isArray(o)?o.fi
 const local={points:read('points'),routes:read('routes'),folders:read('folders'),prefs:[]},remote={points:[],routes:[],folders:[],prefs:[]};let user=null,cloud=null;
 const writeLocal=(k,v)=>{try{localStorage.setItem('alpes.'+k,JSON.stringify(v));local[k]=v;return true}catch{say('Impossible d’enregistrer : le stockage de ce navigateur est bloqué ou plein.',7000);return false}};
 const merged=k=>{const m=new Map(remote[k].map(p=>[p.id,p]));for(const p of local[k]){const q=m.get(p.id);if(!q||(p.maj||0)>(q.maj||0))m.set(p.id,p)}return[...m.values()]};
-const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes');folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));prefs();pins();shelf();};
+const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes').map(p=>p.act==='pied'?{...p,act:'rando'}:p);folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));prefs();pins();shelf();};
 const cloudFail=e=>say(e?.code==='permission-denied'?'Le compte a refusé l’enregistrement. Reconnecte-toi.':'La synchronisation a échoué. Vérifie le réseau.',7000);
 const saveItem=(k,p)=>{if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
  if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré. Exporte-le en GPX.',7000);return false}
