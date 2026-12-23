@@ -17,3 +17,9 @@ Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliot
 La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (chacun ne lit et n'écrit que sous `users/{uid}`).
 
 Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Relief : Terrain Tiles. Carte affichée avec Leaflet.
+
+## Appli Android
+
+Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/alpes-topo.apk
+
+Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub compile un APK non signé (branche `a-signer`) ; la version signée est publiée dans la branche `apk`. Avec un secret `ANDROID_KEY`, la signature et la publication deviennent automatiques.
