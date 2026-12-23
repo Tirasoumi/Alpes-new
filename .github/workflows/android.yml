@@ -57,4 +57,5 @@ jobs:
           gh release create "v1.0.$APP_BUILD" alpes-topo.apk --target "$GITHUB_SHA" --latest --title "Alpes topo 1.0.$APP_BUILD" --notes "Appli Android. Télécharge alpes-topo.apk et ouvre-le sur ton téléphone."
       - name: Témoin sans clé
         if: env.ANDROID_KEY == ''
-        run: echo "::warning::Compilation réussie, mais la clé ANDROID_KEY manque : aucun APK publié."
+        run: |
+          echo "::warning::Compilation réussie, mais la clé ANDROID_KEY manque : aucun APK publié."
