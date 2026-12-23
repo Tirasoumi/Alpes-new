@@ -1,12 +1,12 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 const KINDS = ['points', 'routes'];
 let auth, db;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
-const forget = async () => { await terminate(db); await clearIndexedDbPersistence(db).catch(() => {}); };
+const forget = async () => { await window.Native?.signOut().catch(() => {}); await terminate(db); await clearIndexedDbPersistence(db).catch(() => {}); };
 export const init = (config, onUser) => {
   const app = initializeApp(config);
   auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
@@ -14,7 +14,9 @@ export const init = (config, onUser) => {
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   onAuthStateChanged(auth, u => onUser(u && { uid: u.uid, email: u.email || '' }));
 };
-export const login = () => signInWithPopup(auth, google());
+// Dans l'appli installée, Google refuse les fenêtres web : la connexion passe par Android (window.Native)
+const token = async () => GoogleAuthProvider.credential(await window.Native.google());
+export const login = async () => window.Native ? signInWithCredential(auth, await token()) : signInWithPopup(auth, google());
 export const watch = (kind, next, fail) => onSnapshot(col(kind), s => next(s.docs.map(d => ({ ...d.data(), id: d.id }))), fail);
 export const put = (kind, { id, ...data }) => setDoc(doc(col(kind), id), data);
 export const del = (kind, id) => deleteDoc(doc(col(kind), id));
@@ -25,7 +27,7 @@ export const logout = async () => {
   await signOut(auth); await forget(); return true;
 };
 export const remove = async () => {
-  await reauthenticateWithPopup(auth.currentUser, google());
+  if (window.Native) await reauthenticateWithCredential(auth.currentUser, await token()); else await reauthenticateWithPopup(auth.currentUser, google());
   for (const k of KINDS) {
     const all = (await getDocs(col(k))).docs;
     for (let i = 0; i < all.length; i += 400) { const b = writeBatch(db); all.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }

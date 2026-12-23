@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Alpes topo</string>
+    <string name="title_activity_main">Alpes topo</string>
+    <string name="package_name">fr.tirasoumi.alpestopo</string>
+    <string name="custom_url_scheme">fr.tirasoumi.alpestopo</string>
+</resources>

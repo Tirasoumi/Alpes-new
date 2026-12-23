@@ -1,0 +1,60 @@
+name: Appli Android
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'src/**', 'index.html', 'firebase.js', 'confidentialite.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_BUILD: ${{ github.run_number }}
+      ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Fichiers web
+        working-directory: app
+        run: |
+          npm ci
+          ./www.sh
+          npx cap sync android
+      - name: Clé de signature
+        if: env.ANDROID_KEY != ''
+        run: |
+          printf '%s' "$ANDROID_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/alpes.p12"
+          echo "KEYSTORE=$RUNNER_TEMP/alpes.p12" >> "$GITHUB_ENV"
+      - name: Fabrication
+        working-directory: app/android
+        env:
+          ANDROID_KEY: ''
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          mkdir "$RUNNER_TEMP/j" && cd "$RUNNER_TEMP/j" && git init -q -b journal
+          tail -n 250 "$RUNNER_TEMP/gradle.log" > gradle.log || echo "Échec avant la compilation" > gradle.log
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Journal ${{ github.run_number }}"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" journal
+      - name: Publication
+        if: env.ANDROID_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/android/app/build/outputs/apk/release/app-release.apk alpes-topo.apk
+          gh release create "v1.0.$APP_BUILD" alpes-topo.apk --target "$GITHUB_SHA" --latest --title "Alpes topo 1.0.$APP_BUILD" --notes "Appli Android. Télécharge alpes-topo.apk et ouvre-le sur ton téléphone."
+      - name: Témoin sans clé
+        if: env.ANDROID_KEY == ''
+        run: echo "::warning::Compilation réussie, mais la clé ANDROID_KEY manque : aucun APK publié."

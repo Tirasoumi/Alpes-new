@@ -1,0 +1,9 @@
+{
+  "appId": "fr.tirasoumi.alpestopo",
+  "appName": "Alpes topo",
+  "webDir": "www",
+  "backgroundColor": "#e9ece8",
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}
