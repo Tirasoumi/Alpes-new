@@ -2,7 +2,7 @@
 
 Carte topographique des Alpes : IGN en France, swisstopo en Suisse, OpenTopoMap ailleurs.
 
-- Échelles 1/25 000, 1/50 000 et 1/100 000. En France, le 1/50 000 est l'édition des années 1950.
+- Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 

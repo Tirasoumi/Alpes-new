@@ -681,22 +681,19 @@ button{cursor:pointer}
 #f button{width:56px;border:0;background:none;font-weight:600;color:var(--acc)}
 #res button{display:block;width:100%;min-height:44px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 #res small{color:var(--soft);display:block}#res p{margin:0;padding:10px 14px;border-top:1px solid var(--line)}
-#side{right:10px;bottom:calc(128px + env(safe-area-inset-bottom));overflow:hidden}
+#side{right:10px;bottom:calc(76px + env(safe-area-inset-bottom));overflow:hidden}
 #side button{display:block;width:48px;height:48px;border:0;border-bottom:1px solid var(--line);background:none;font-size:22px}
 #side button:last-child{border:0}#side svg{width:22px;height:22px;vertical-align:middle}
 #side [aria-pressed=true],#side [aria-expanded=true]{background:var(--acc);color:#fff}
-#bar{left:10px;right:10px;bottom:calc(26px + env(safe-area-inset-bottom));max-width:440px;padding:6px}
-#sc{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-#sc button{height:44px;border:0;border-radius:8px;background:none;font-weight:600}
-#sc [aria-pressed=true]{background:var(--ink);color:#fff}
-#info{padding:4px 8px 2px;font-size:13px;color:var(--soft)}
+#bar{left:10px;bottom:calc(26px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);padding:8px 14px}
+#info{font-size:13px;color:var(--soft)}
 #info b{color:var(--ink);font-weight:600}
-#set{right:68px;bottom:calc(128px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 88px));padding:14px;display:grid;gap:12px}
+#set{right:68px;bottom:calc(76px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 88px));padding:14px;display:grid;gap:12px}
 #set[hidden],#msg[hidden]{display:none}
 #set label{display:grid;gap:4px;font-size:14px}#set input:not([type=range]),#set select{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;font-size:16px}
 #set input[type=range]{accent-color:var(--acc);height:32px}
 #msg{top:calc(68px + env(safe-area-inset-top));left:10px;right:10px;max-width:440px;padding:10px 14px;background:#fff3c4;font-size:14px}
-.leaflet-control-scale{margin:0 0 126px 12px!important}
+.leaflet-control-scale{margin:0 0 72px 12px!important}
 .leaflet-control-attribution{font-size:10px}
 .me{border-radius:50%;background:#1769e0;border:3px solid #fff;box-shadow:0 0 5px #0008}
 </style></head><body>
@@ -712,7 +709,7 @@ button{cursor:pointer}
 <label>Aller à un massif<select id="ma"><option value="">Choisir…</option></select></label>
 <label>Opacité des pentes<input id="so" type="range" min="20" max="100" value="55"></label>
 <label>Clé IGN personnelle<input id="k" autocomplete="off" placeholder="Clé partagée utilisée"></label></div>
-<div id="bar" class="card"><div id="sc" role="group" aria-label="Échelle"><button data-s="25">1/25 000</button><button data-s="50">1/50 000</button><button data-s="100">1/100 000</button></div><div id="info"></div></div>
+<div id="bar" class="card"><div id="info"></div></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -729,13 +726,12 @@ const SHARED='ign_scan_ws';let key=store.get('key')||SHARED;
 const wmts=(layer,fmt,priv,style='normal')=>c=>`https://data.geopf.fr/${priv?'private/':''}wmts?${priv?'apikey='+encodeURIComponent(key)+'&':''}SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=${layer}&STYLE=${style}&FORMAT=image/${fmt}&TILEMATRIXSET=PM&TILEMATRIX=${c.z}&TILEROW=${c.y}&TILECOL=${c.x}`;
 const swiss=l=>c=>`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/${c.z}/${c.x}/${c.y}.jpeg`;
 const G='GEOGRAPHICALGRIDSYSTEMS.';
-const ignMix=wmts(G+'MAPS','jpeg',1),ign25=wmts(G+'MAPS.SCAN25TOUR','jpeg',1),ign50=wmts(G+'MAPS.SCAN50.1950','jpeg',0),ign50b=wmts(G+'MAPS.SCAN50.1950','jpeg',0,'SCAN50_1950');
-const chMix=swiss('ch.swisstopo.pixelkarte-farbe'),chS=n=>swiss(`ch.swisstopo.pixelkarte-farbe-pk${n}.noscale`);
-// La carte multi-échelle IGN affiche le SCAN 100 aux zooms 13 et 14 : natif limité à 14 en mode 1/100 000.
-const SCALES={
- 25:{zoom:15,fr:{max:16,urls:c=>[c.z>=14?ign25(c):ignMix(c)]},ch:{max:16,urls:c=>[(c.z>=14?chS(25):chMix)(c)]}},
- 50:{zoom:14,fr:{max:15,urls:c=>c.z>=12?[ign50(c),ign50b(c)]:[ignMix(c)]},ch:{max:15,urls:c=>[(c.z>=13?chS(50):chMix)(c)]}},
- 100:{zoom:13,fr:{max:14,urls:c=>[ignMix(c)]},ch:{max:14,urls:c=>[(c.z>=12?chS(100):chMix)(c)]}}};
+const ignMix=wmts(G+'MAPS','jpeg',1),ign25=wmts(G+'MAPS.SCAN25TOUR','jpeg',1);
+const chMix=swiss('ch.swisstopo.pixelkarte-farbe'),ch25=swiss('ch.swisstopo.pixelkarte-farbe-pk25.noscale');
+// 1/25 000 à partir du zoom 14 ; en dézoomant, les cartes multi-échelles prennent le relais (1/100 000, 1/250 000…).
+const MAPS={
+ fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c)},
+ ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c)}};
 
 // ---------- Découpe de chaque carte nationale à sa frontière ----------
 const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
@@ -749,12 +745,11 @@ const Clipped=L.GridLayer.extend({createTile(c,done){
  const t=document.createElement('canvas');t.width=t.height=256;
  const rs=SHAPES[this.options.shape],how=cover(rs,c);
  if(how==='none'){setTimeout(()=>done(null,t));return t}
- const urls=this.options.urls(c),img=new Image();let i=0;
+ const img=new Image();
  img.onload=()=>{const g=t.getContext('2d'),n=2**c.z;if(how==='edge'){g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip('evenodd')}
   g.drawImage(img,0,0,256,256);if(this.options.shape==='fr'&&bad){bad=0;say('')}done(null,t)};
- img.onerror=()=>{if(++i<urls.length){img.src=urls[i];return}
-  if(this.options.shape==='fr'&&++bad===6)say(navigator.onLine===false?'Pas de réseau : les cartes ne peuvent pas se charger.':'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.');done(new Error('tuile'),t)};
- img.src=urls[0];return t}});
+ img.onerror=()=>{if(this.options.shape==='fr'&&++bad===6)say(navigator.onLine===false?'Pas de réseau : les cartes ne peuvent pas se charger.':'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.');done(new Error('tuile'),t)};
+ img.src=this.options.url(c);return t}});
 let mt;const say=(s,ms)=>{clearTimeout(mt);$('msg').textContent=s;$('msg').hidden=!s;if(ms)mt=setTimeout(()=>say(''),ms)};
 
 // ---------- Carte ----------
@@ -766,22 +761,20 @@ map.attributionControl.setPrefix(false);
 L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
 map.createPane('nat').style.zIndex=250;map.createPane('slope').style.zIndex=300;
 L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxNativeZoom:16,maxZoom:18,bounds:ALPS.pad(.1),attribution:'© OpenTopoMap (CC-BY-SA), OpenStreetMap'}).addTo(map);
-let nat=[],scale=SCALES[store.get('scale')]?store.get('scale'):'25';
-const layers=()=>{nat.forEach(l=>l.remove());bad=0;const s=SCALES[scale];
- nat=[['fr','© IGN'],['ch','© swisstopo']].map(([n,a])=>new Clipped({pane:'nat',shape:n,urls:s[n].urls,maxNativeZoom:s[n].max,maxZoom:18,attribution:a}).addTo(map))};
+let nat=[];
+const layers=()=>{nat.forEach(l=>l.remove());bad=0;
+ nat=Object.entries(MAPS).map(([n,m])=>new Clipped({pane:'nat',shape:n,url:m.url,maxNativeZoom:m.max,maxZoom:18,attribution:m.credit}).addTo(map))};
 const slopes=L.tileLayer('',{pane:'slope',maxNativeZoom:16,maxZoom:18,minZoom:10,opacity:.55});
 slopes.getTileUrl=function(c){return wmts(G+'SLOPES.MOUNTAIN','png',0)({x:c.x,y:c.y,z:this._getZoomForUrl()})};
 
 const what=()=>{const p=map.getCenter(),z=map.getZoom(),x=norm([p.lng,p.lat]);
  const c=inside(SHAPES.fr,...x)?'fr':inside(SHAPES.ch,...x)?'ch':'';let s;
- if(c==='fr')s=scale==='50'&&z>=12?'IGN 1/50 000, édition des années 1950':scale==='25'&&z>=14?'IGN 1/25 000':z>=13?'IGN 1/100 000':z>=11?'IGN 1/250 000':'IGN, vue d’ensemble';
- else if(c==='ch')s=z>=(scale==='25'?14:scale==='50'?13:12)?`swisstopo 1/${scale} 000`:'swisstopo, vue d’ensemble';
+ if(c==='fr')s=z>=14?'IGN 1/25 000':z>=13?'IGN 1/100 000':z>=11?'IGN 1/250 000':'IGN, vue d’ensemble';
+ else if(c==='ch')s=z>=14?'swisstopo 1/25 000':'swisstopo, vue d’ensemble';
  else s='OpenTopoMap';
  $('info').innerHTML=`<b>${s}</b> · ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`};
-const paint=()=>{document.querySelectorAll('#sc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===scale));what()};
 map.on('moveend',()=>{const p=map.getCenter();store.set('view',JSON.stringify([p.lat,p.lng,map.getZoom()]));what()});
-$('sc').onclick=e=>{const s=e.target.dataset.s;if(!s)return;scale=s;store.set('scale',s);say('');nat.forEach(l=>l.remove());map.setZoom(SCALES[s].zoom,{animate:false});layers();paint()};
-layers();paint();
+layers();what();
 
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
