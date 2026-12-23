@@ -924,18 +924,20 @@ const ski=async(a,b)=>{const m=.012,x0=Math.floor((Math.min(a[1],b[1])-m)*10),x1
  if((x1-x0+1)*(y1-y0+1)>12)throw new NoPath('Points trop éloignés pour le ski de rando : ajoute un point intermédiaire.');
  const jobs=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push(skiCell(x,y));
  const lines=new Map();(await Promise.all(jobs)).flat().forEach(([id,l])=>lines.set(id+'|'+l[0]+'|'+l.length,l));
- const N=[],E=[],ix=new Map(),grid=new Map(),G=p=>[Math.floor(p[0]*2500),Math.floor(p[1]*1700)]; // mailles d'environ 45 m
+ const N=[],E=[],ix=new Map(),grid=new Map(),G=p=>[Math.floor(p[0]*740),Math.floor(p[1]*510)]; // mailles d'environ 150 m
  const node=p=>{const k=p[0].toFixed(5)+','+p[1].toFixed(5);let i=ix.get(k);if(i===undefined){i=N.length;ix.set(k,i);N.push(p);E.push([]);const g=G(p).join();grid.has(g)?grid.get(g).push(i):grid.set(g,[i])}return i};
  const link=(i,j,c)=>{if(i!==j){E[i].push([j,c]);E[j].push([i,c])}},ends=[];
  for(const l of lines.values()){const q=dense(l,40),own=new Set();let v=node(q[0]);own.add(v);const first=v;for(let i=1;i<q.length;i++){const w=node(q[i]);link(v,w,dist(N[v],N[w]));v=w;own.add(w)}ends.push([first,own],[v,own])}
- // Raccorde les extrémités qui s'arrêtent à moins de 40 m d'un autre tracé
- for(const[i,own]of ends){const[g,h]=G(N[i]);let best=null,bd=40;for(let u=-1;u<2;u++)for(let w=-1;w<2;w++)for(const j of grid.get((g+u)+','+(h+w))||[])if(!own.has(j)){const d=dist(N[i],N[j]);if(d<bd){bd=d;best=j}}if(best!==null)link(i,best,bd*1.5)}
- const near=p=>{let k=-1,d=300;N.forEach((q,i)=>{const e=dist(p,q);if(e<d){d=e;k=i}});return k},S=near(a),T=near(b);if(S<0||T<0||S===T)throw new NoPath();
+ // Les tracés publiés ne se touchent pas toujours : raccorde leurs extrémités à trois voisins au plus, à moins de 150 m, en comptant ces mètres triple
+ for(const[i,own]of ends){const[g,h]=G(N[i]),c=[],pick=[];for(let u=-1;u<2;u++)for(let w=-1;w<2;w++)for(const j of grid.get((g+u)+','+(h+w))||[])if(!own.has(j)){const d=dist(N[i],N[j]);if(d<150)c.push([d,j])}
+  c.sort((x,y)=>x[0]-y[0]);for(const[d,j]of c){if(pick.length===3)break;if(pick.every(o=>dist(N[o],N[j])>70)){pick.push(j);link(i,j,d*3)}}}
+ // Départ et arrivée : tous les tracés proches sont possibles, pas seulement le plus près
+ const M=N.length,gate=p=>{const i=N.push(p)-1;E.push([]);for(let j=0;j<M;j++){const d=dist(p,N[j]);if(d<300)link(i,j,d*3)}return i},S=gate(a),T=gate(b);if(!E[S].length||!E[T].length)throw new NoPath();
  let Z=null;if(goal!=='court')try{Z=await Promise.all(N.map(alt))}catch{}
  const path=cost=>{const D=new Float64Array(N.length).fill(Infinity),P=new Int32Array(N.length).fill(-1),H=[[0,S]];D[S]=0;
   const push=v=>{let i=H.push(v)-1;while(i){const u=(i-1)>>1;if(H[u][0]<=H[i][0])break;[H[u],H[i]]=[H[i],H[u]];i=u}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[i][0]<=H[c][0])break;[H[i],H[c]]=[H[c],H[i]];i=c}}return t};
   while(H.length){const[d,i]=pop();if(i===T)break;if(d>D[i])continue;for(const[j,c]of E[i]){const w=d+cost(c,Z?Z[j]-Z[i]:0);if(w<D[j]){D[j]=w;P[j]=i;push([w,j])}}}
-  if(D[T]===Infinity)throw new NoPath();const o=[];for(let i=T;i>=0;i=P[i])o.push(N[i]);return o.reverse()};
+  if(D[T]===Infinity)throw new NoPath();const o=[];for(let i=P[T];i>=0&&i!==S;i=P[i])o.push(N[i]);if(o.length<2)throw new NoPath();return o.reverse()};
  const out=[path(c=>c)];if(Z){const[v,u,w]=ACTS.ski.pace;out.push(path(goal==='plat'?(c,z)=>Math.max(z,0)+c*.01:(c,z)=>c/v/1000+(z>0?z/u:-z/w)))}return out};
 
 // Chaque activité a son réseau et ses moteurs, essayés dans l'ordre
@@ -977,17 +979,17 @@ const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloign
  for(let t=0;t<2;t++){const o=[c[0]];for(let i=1;i<c.length;i++){const[u,v]=[c[i-1],c[i]];if(i>1)o.push([u[0]*.75+v[0]*.25,u[1]*.75+v[1]*.25]);if(i<c.length-1)o.push([u[0]*.25+v[0]*.75,u[1]*.25+v[1]*.75])}o.push(c[c.length-1]);c=o}
  const p=c.map(([x,y])=>[Math.atan(Math.sinh(Math.PI*(1-2*y/n)))/rad,x/n*360-180]);p[0]=a;p[p.length-1]=b;return{p,steep:bad/all}};
 const CARE='Calculé sur le relief seul, sans tenir compte des barres, des crevasses ni des torrents : à vérifier.';
-const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
+const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!ACTS[act||'rando'].pace[2],note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
 
 // Meilleur trajet d'un réseau. `far` : écart accepté entre les points posés et le réseau
-const net=async(a,b,A,far)=>{const k=act||'rando',g=goal;let none=null,line=Promise.resolve();const why=[];
+const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=null,line=Promise.resolve();const why=[];
  const ask=async([n,m])=>{try{const q=await m(a,b),ok=(Array.isArray(q[0][0])?q:[q]).filter(p=>p.length>1&&dist(a,p[0])<=far&&dist(b,p[p.length-1])<=far&&dist(a,p[0])+dist(b,p[p.length-1])<Math.max(300,dist(a,b)));if(!ok.length)throw new NoPath();return ok}
   catch(e){if(e instanceof NoPath)none=none?.message?none:e;else if(e.message!=='hors de France')why.push(n+' : '+e.message);return[]}};
  // Une seule demande à la fois par serveur : ils sont gratuits et partagés
  const got=(await Promise.all(A.best(g).map(q=>q[0]==='Valhalla'?line=line.then(()=>ask(q)):ask(q)))).flat();
  if(!got.length&&!(none&&!why.length))for(const q of A.use){got.push(...await ask(q));if(got.length)break}
  if(!got.length)throw none||new Error(why.join(', '));
- const all=await Promise.all(got.map(async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null;return{v:g==='court'?d:!z?Infinity:g==='plat'?z[0]+d/1000:hours(d,z[0],z[1],k),d,up:z&&z[0],p}}));
+ const all=await Promise.all(got.map(async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null;return{v:g==='court'?d:!z?Infinity:g==='plat'?z[0]+d/1000:hours(d,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/A0.pace[0],up:z&&z[0],p}}));
  all.sort((x,y)=>x.v===y.v?x.d-y.d:x.v-y.v);all[0].sure=!why.length;return all[0]};
 const ALL={best:g=>[IGN,...foot({max_hiking_difficulty:6,use_hills:1})(g)],use:[BR('hiking-mountain'),OS('foot')]};
 const quiet=e=>{if(e instanceof NoPath)return null;throw e};
@@ -1000,12 +1002,12 @@ const follow=async(a,b)=>{const k=act||'rando',A=ACTS[k],bike=!A.pace[2],D=dist(
  const join=async p=>{let off=0;const z=p[p.length-1],side=async(u,v)=>{if(dist(u,v)<=near)return[];let q=[u,v];try{q=(await wild(u,v)).p}catch{}off+=long(q);return q};return{p:[...await side(a,p[0]),...p,...await side(z,b)],off}};
  let lost=null;const N=await net(a,b,A,300).catch(e=>{if(!(e instanceof NoPath)&&k!=='ski')throw e;lost=e;return null});
  const done=async(q,note,alt,sure=true)=>{const j=q.off?{p:q.p,off:0}:await join(q.p);if(j.off>150)note=(note?note+' ':'')+`${nf.format(Math.round(j.off/10)*10)} m hors sentier. ${CARE}`;
-  const o={p:j.p,off:q.off,note,alt:alt&&{...alt,p:(await join(alt.p)).p}};if(sure){if(known.size>80)known.clear();known.set(id,o)}return o};
+  const o={p:j.p,off:q.off,walk:bike&&q!==N,note,alt:alt&&{...alt,p:(await join(alt.p)).p}};if(sure){if(known.size>80)known.clear();known.set(id,o)}return o};
  const on=N&&dist(a,N.p[0])<=near&&dist(b,N.p[N.p.length-1])<=near;
- if(N&&(k==='ski'?on:N.d<=A.detour*D+300))return done(N,null,null,N.sure);
+ if(N&&(k==='ski'?on&&N.d<=1.6*D+300:N.d<=A.detour*D+300))return done(N,null,null,N.sure);
  const W=await net(a,b,ALL,Math.min(3000,D*.6)).catch(quiet);
  const offer=q=>q&&{p:q.p,text:`${q===N?A.found:'Sentier connu'} : ${nk.format(q.d/1000)} km${q.up==null?'':`, D+ ${nf.format(q.up)} m`}.`};
- let best=N&&k!=='ski'&&!(W&&N.d>1.8*W.d)?N:W;
+ let best=N&&(k!=='ski'||on)&&!(W&&(bike?N.d>1.8*W.d:N.h>1.5*W.h))?N:W;
  if(!bike&&(!best||best.d>4*D+1000)){const t=await wild(a,b).catch(e=>{if(e instanceof NoPath&&!best&&!N)throw e;return null});if(t&&(!best||t.steep<.05))return done({p:t.p,off:true},`Pas de sentier direct : passage tracé sur le terrain.${t.steep>.1?' Il y a des passages très raides.':''} ${CARE}`,offer(best||N))}
  if(bike&&!best){const t=await wild(a,b);return done({p:t.p,off:true},`Aucun chemin connu : passage tracé sur le terrain, portage probable. ${CARE}`)}
  if(!best){if(N)return done(N,null,null);throw lost||new NoPath()}
@@ -1029,15 +1031,15 @@ const draw=()=>{gRoute.clearLayers();gPts.clearLayers();
  if(!wps.length)h=mode==='free'?'Dessine avec un doigt. Deux doigts pour déplacer la carte.':'Touche la carte pour poser le départ.';
  else if(!segs.length)h='Touche la carte pour poser le point suivant.';
  else{const d=long(t);h=`<b>${nk.format(d/1000)} km`;
-  if(wait)h+='</b><small>Calcul du tracé…';else if(t.every(p=>p[2]!=null)){const[u,n]=climb(t),q=Math.max(1,Math.round(hours(d,u,n,act||'rando')*12))*5;h+=` · ≈ ${q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')}</b><small>D+ ${nf.format(u)} m · D− ${nf.format(n)} m`}else h+='</b><small>Dénivelé indisponible';h+='</small>'}
+  if(wait)h+='</b><small>Calcul du tracé…';else if(t.every(p=>p[2]!=null)){const[u,n]=climb(t),q=Math.max(1,Math.round((segs.some(v=>v.off||v.walk)?segs.reduce((T,v)=>{const[x,y]=climb(v.pts),k=v.walk?'rando':act||'rando';return T+hours(long(v.pts),x,y,k)*(v.off&&k!=='ski'?1.4:1)},0):hours(d,u,n,act||'rando'))*12))*5;h+=` · ≈ ${q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')}</b><small>D+ ${nf.format(u)} m · D− ${nf.format(n)} m`}else h+='</b><small>Dénivelé indisponible';h+='</small>'}
  $('st').innerHTML=h;$('ru').disabled=!past.length;$('rc').disabled=!wps.length;$('gx').disabled=$('rs').disabled=!segs.length||wait;$('rd').hidden=!routes.some(p=>p.id===rid);
- store.set('route',JSON.stringify({rid,act,but:goal,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,wild:s.wild,off:s.off,miss:s.miss,pts:s.pts}:{snap:s.snap,wild:s.wild,pts:null,raw:s.raw})}))};
+ store.set('route',JSON.stringify({rid,act,but:goal,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,wild:s.wild,off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,wild:s.wild,pts:null,raw:s.raw})}))};
 const keep=()=>{past.push([wps,segs,rid,$('gn').value,act,goal]);if(past.length>60)past.shift()};
 // Calcule les tronçons en attente un par un, dans l'ordre
 const run=async()=>{if(busy)return;busy=true;let i;
  while((i=segs.findIndex(s=>!s.pts))>=0){const s=segs[i],a=wps[i],b=wps[i+1];let p=s.raw||[a,b];
   let said=null;
-  if(s.snap)try{const w=s.fix?{p:s.fix}:s.wild?await offroad(a,b):await follow(a,b),f=w.p;s.off=!!w.off;if(w.note||w.alt)said=w;
+  if(s.snap)try{const w=s.fix?{p:s.fix}:s.wild?await offroad(a,b):await follow(a,b),f=w.p;s.off=!!w.off;s.walk=!!w.walk;if(w.note||w.alt)said=w;
     // Le tracé commence et finit sur le sentier : les points s'y recalent
     const A=i?a:f[0],B=segs.length===i+1?f[f.length-1]:b;p=[A,...f,B];
     if(segs[i]===s){wps=wps.slice();if(wps[i]===a)wps[i]=A;if(wps[i+1]===b&&segs.length===i+1)wps[i+1]=B;else p[p.length-1]=wps[i+1]}
@@ -1185,7 +1187,7 @@ const r6=v=>Math.round(v*1e6)/1e6;
 $('rs').onclick=()=>{const t=track();let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);const[up,dn]=t.every(p=>p[2]!=null)?climb(t):[null,null];
  const name=$('gn').value.trim()||'Itinéraire '+new Date().toLocaleDateString('fr-FR'),id=rid||uid();
  // En texte : la base n'accepte pas les listes de listes
- const data=JSON.stringify({wps:wps.map(p=>p.map(r6)),segs:segs.map(v=>({snap:v.snap,...(v.wild?{wild:true}:{}),...(v.off?{off:true}:{}),pts:v.pts.map(p=>p[2]==null?[r6(p[0]),r6(p[1])]:[r6(p[0]),r6(p[1]),p[2]])}))});
+ const data=JSON.stringify({wps:wps.map(p=>p.map(r6)),segs:segs.map(v=>({snap:v.snap,...(v.wild?{wild:true}:{}),...(v.off?{off:true}:{}),...(v.walk?{walk:true}:{}),pts:v.pts.map(p=>p[2]==null?[r6(p[0]),r6(p[1])]:[r6(p[0]),r6(p[1]),p[2]])}))});
  if(saveItem('routes',{id,name,act,but:goal,km:Math.round(d/10)/100,up:up&&Math.round(up),dn:dn&&Math.round(dn),maj:Date.now(),data})){rid=id;$('gn').value=name;$('gn').blur();if(!user)lists();draw();say(`Itinéraire enregistré ${where()}.`,3000)}};
 $('rl').onchange=e=>{const p=routes.find(x=>x.id===e.target.value);if(!p){e.target.value=rid||'';return}
  try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;keep();wps=o.wps;segs=o.segs;rid=p.id;act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';$('gn').value=p.name;kind();draw();run();
