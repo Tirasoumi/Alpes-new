@@ -4,7 +4,8 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
-- Création d'itinéraire, sur sentiers (calcul IGN en France, moteurs OpenStreetMap ailleurs) ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
+- Activité demandée pour chaque itinéraire (randonnée, trail, à pied, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
+- Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
@@ -16,7 +17,7 @@ Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliot
 
 La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (chacun ne lit et n'écrit que sous `users/{uid}`).
 
-Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Relief : Terrain Tiles. Carte affichée avec Leaflet.
+Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Carte affichée avec Leaflet.
 
 ## Appli Android
 
