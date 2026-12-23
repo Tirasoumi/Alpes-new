@@ -689,7 +689,7 @@ button{cursor:pointer}
 #info{font-size:13px;color:var(--soft)}
 #info b{color:var(--ink);font-weight:600}
 #set{right:68px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(300px,calc(100vw - 88px));padding:14px;display:grid;gap:12px;max-height:calc(100dvh - 160px);overflow-y:auto}
-body.trace #set{max-height:calc(100dvh - 392px)}
+body.trace #set{max-height:calc(100dvh - 82px - var(--rt))}
 #ac{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14px}#ac b{overflow-wrap:anywhere}#ac small{color:var(--soft);font-size:13px}#ac a{color:var(--acc)}
 #ac button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#ac #in{background:var(--ink);color:#fff}#ac button:disabled{opacity:.5}#ac #rm{color:var(--acc)}#ac [hidden]{display:none}
 #set[hidden],#msg[hidden]{display:none}
@@ -719,7 +719,7 @@ body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{dis
 #pin select,#pin #nf{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}#pin [hidden]{display:none}
 #pin button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 14px}
 #fo{right:68px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(320px,calc(100vw - 88px));padding:12px;max-height:calc(100dvh - 160px);overflow-y:auto;font-size:15px}
-#fo[hidden],#fo [hidden]{display:none}body.trace #fo{bottom:calc(310px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-height:calc(100dvh - 392px)}
+#fo[hidden],#fo [hidden]{display:none}body.trace #fo{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px - var(--rt))}
 #fo h2{font-size:17px;margin:0;flex:1;overflow-wrap:anywhere}#fo p{margin:8px 0;color:var(--soft);font-size:14px}
 #fo button{min-height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#fo .go{background:var(--ink);color:#fff}#fo .warn{color:var(--acc)}#fo .wide{width:100%;margin-top:8px}
 #fo input[type=text]{flex:1;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}
@@ -734,8 +734,8 @@ body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{dis
 .pt span{position:absolute;left:50%;top:42px;transform:translateX(-50%);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--ink);background:#fffd;border-radius:5px;padding:0 5px}
 body.far .pt span{display:none}body.draw .pt{pointer-events:none!important}
 #map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-body.trace #side{bottom:calc(310px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body.trace #set{bottom:calc(310px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
-body.trace .leaflet-control-scale{margin-bottom:304px!important}
+body.trace #side{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body.trace #set{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
+body{--rt:310px}body.ask{--rt:354px}body.trace .leaflet-control-scale{margin-bottom:calc(var(--rt) - 6px)!important}
 body.trace .leaflet-container{cursor:crosshair}
 body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!important}
 @media(max-height:770px){body.trace #zi,body.trace #zo{display:none}}
@@ -1003,7 +1003,7 @@ const lift=e=>{fingers.delete(e.pointerId);if(!ink||e.pointerId!==ink.id)return;
 for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true);
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
-const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rd').before($('rl')):$('rf').append($('rl'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';
+const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;document.body.classList.toggle('ask',!act);$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rd').before($('rl')):$('rf').append($('rl'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';
  const last=store.get('activite');document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('last',b.dataset.a===last));
  skiMap.forEach(l=>tracing&&act==='ski'?l.addTo(map):l.remove());freehand()};
 $('rg').append(...Object.entries(ACTS).map(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.a=k;b.textContent=v.name;b.onclick=()=>{act=k;store.set('activite',k);kind();draw()};return b}));
