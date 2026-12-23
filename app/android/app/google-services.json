@@ -1,0 +1,17 @@
+{
+  "project_info": { "project_number": "241111335372", "project_id": "alpes-topo", "storage_bucket": "alpes-topo.firebasestorage.app" },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241111335372:android:2107fe9f330cff66b89d69",
+        "android_client_info": { "package_name": "fr.tirasoumi.alpestopo" }
+      },
+      "oauth_client": [
+        { "client_id": "241111335372-eutho8fovtfr84srhr0ehpf9soc07luu.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [ { "current_key": "AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
