@@ -5,6 +5,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
 - Activité demandée pour chaque itinéraire (randonnée, trail, à pied, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
+- Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
