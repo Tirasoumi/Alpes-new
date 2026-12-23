@@ -17,7 +17,8 @@ export const init = (config, onUser) => {
 // Dans l'appli installée, Google refuse les fenêtres web : la connexion passe par Android (window.Native)
 const token = async () => GoogleAuthProvider.credential(await window.Native.google());
 export const login = async () => window.Native ? signInWithCredential(auth, await token()) : signInWithPopup(auth, google());
-export const watch = (kind, next, fail) => onSnapshot(col(kind), s => next(s.docs.map(d => ({ ...d.data(), id: d.id }))), fail);
+// fromCache distingue « rien sur le serveur » de « pas encore de réponse du serveur »
+export const watch = (kind, next, fail) => onSnapshot(col(kind), { includeMetadataChanges: kind === 'prefs' }, s => next(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), fail);
 export const put = (kind, { id, ...data }) => setDoc(doc(col(kind), id), data);
 export const del = (kind, id) => deleteDoc(doc(col(kind), id));
 // Refuse de se déconnecter tant que des changements ne sont pas arrivés sur le serveur

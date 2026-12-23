@@ -9,7 +9,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Dossiers communs aux points et aux itinéraires : à la couleur du dossier sur la carte, affichables séparément, exportables en un seul GPX.
 - Modification : glisser un point, le toucher pour le supprimer, glisser un « + » pour ajouter une étape.
 - Vue satellite et vue 3D (MapLibre GL JS, licence BSD) avec noms des sommets et des refuges. Images : IGN, swisstopo, Sentinel-2 cloudless par EOX (CC BY-NC-SA) en Italie. Noms : OpenFreeMap, OpenMapTiles, OpenStreetMap.
-- Activités préférées dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
+- Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
