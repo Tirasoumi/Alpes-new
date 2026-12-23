@@ -806,7 +806,7 @@ $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 $('so').oninput=e=>slopes.setOpacity(e.target.value/100);
 $('op').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('op').setAttribute('aria-expanded',!h)};
-map.on('click',()=>{$('set').hidden=true;$('op').setAttribute('aria-expanded',false);$('res').textContent=''});
+let shut=false;map.on('click',()=>{shut=!$('set').hidden||!!$('res').textContent;$('set').hidden=true;$('op').setAttribute('aria-expanded',false);$('res').textContent=''});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
 const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.69,6.62],['Vanoise',45.39,6.79],['Chartreuse',45.36,5.83],['Belledonne',45.18,5.98],['Vercors',44.95,5.5],['Écrins',44.92,6.36],['Queyras',44.72,6.87],['Dévoluy',44.68,5.9],['Ubaye',44.42,6.75],['Mercantour',44.13,7.3],['Valais',46.02,7.65],['Oberland bernois',46.54,7.98],['Engadine et Bernina',46.42,9.88],['Grand Paradis',45.52,7.27],['Dolomites',46.5,11.9],['Ortles',46.51,10.54],['Alpes juliennes',46.42,13.45]];
 $('ma').append(...M.map(([n],i)=>new Option(n,i)));
@@ -855,7 +855,7 @@ const osrm=async(a,b)=>{const[ok,x,n]=await get(`https://routing.openstreetmap.d
  if(!ok){if(/NoRoute|NoSegment/.test(x))throw new NoPath();throw new Error(n)}return JSON.parse(x).routes[0].geometry.coordinates.map(p=>[p[1],p[0]])};
 const inFr=p=>inside(SHAPES.fr,...norm([p[1],p[0]]));
 const follow=async(a,b)=>{let none=false;const why=[];
- for(const[n,m]of[...(inFr(a)&&inFr(b)?[['IGN',ign]]:[]),['BRouter',brouter],['Valhalla',valhalla],['OSRM',osrm]])try{const p=await m(a,b);
+ for(const[n,m]of[...(inFr(a)&&inFr(b)?[['IGN',ign]]:[]),['Valhalla',valhalla],['BRouter',brouter],['OSRM',osrm]])try{const p=await m(a,b);
   if(p.length<2||dist(a,p[0])>300||dist(b,p[p.length-1])>300)throw new NoPath();return p}catch(e){if(e instanceof NoPath){none=true;if(n==='IGN')break}else why.push(n+' : '+e.message)}
  throw none?new NoPath():new Error(why.join(', '))};
 
@@ -887,7 +887,7 @@ const run=async()=>{if(busy)return;busy=true;let i;
    }catch(e){s.snap=false;if(segs[i]===s)say(e instanceof NoPath?'Aucun sentier connu près de ces points : tronçon tracé en ligne droite.':'Le calcul des sentiers ne répond pas : tronçon tracé en ligne droite. ('+e.message+')',9000)}
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw()}
  busy=false;draw()};
-map.on('click',e=>{if(!tracing)return;keep();wps=[...wps,[e.latlng.lat,e.latlng.lng]];if(wps.length>1)segs=[...segs,{snap:mode==='snap',pts:null}];draw();run()});
+map.on('click',e=>{if(!tracing||shut)return;keep();wps=[...wps,[e.latlng.lat,e.latlng.lng]];if(wps.length>1)segs=[...segs,{snap:mode==='snap',pts:null}];draw();run()});
 const trace=on=>{tracing=on;$('route').hidden=!on;$('rt').setAttribute('aria-pressed',on);document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
 $('rt').onclick=()=>trace(!tracing);$('rx').onclick=()=>trace(false);
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
