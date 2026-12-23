@@ -715,7 +715,19 @@ body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{dis
 #pin[hidden]{display:none}
 #pin input,#pin textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px;background:#fff;color:inherit;resize:none}
 #pin small{font-size:13px;color:var(--soft)}
-#pin button,#px{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 14px}
+#pin select,#pin #nf{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}#pin [hidden]{display:none}
+#pin button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 14px}
+#fo{right:68px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(320px,calc(100vw - 88px));padding:12px;max-height:calc(100dvh - 160px);overflow-y:auto;font-size:15px}
+#fo[hidden],#fo [hidden]{display:none}body.trace #fo{bottom:calc(258px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-height:calc(100dvh - 340px)}
+#fo h2{font-size:17px;margin:0;flex:1;overflow-wrap:anywhere}#fo p{margin:8px 0;color:var(--soft);font-size:14px}
+#fo button{min-height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#fo .go{background:var(--ink);color:#fff}#fo .warn{color:var(--acc)}#fo .wide{width:100%;margin-top:8px}
+#fo input[type=text]{flex:1;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}
+#fo ul{list-style:none;margin:8px 0;padding:0}#fo li{display:flex;align-items:center;border-top:1px solid var(--line)}#fo li:last-child{border-bottom:1px solid var(--line)}
+#fo label.f{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}#fo label.f input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0}
+#fo .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fo .ct{color:var(--soft);font-size:14px;margin-left:auto;padding:0 6px}
+#fo .dot{width:14px;height:14px;border-radius:50%;flex:none}#fo li>button{background:none;width:44px;padding:0;font-size:22px}
+#fo li>button.pt1{width:auto;flex:1;text-align:left;font-size:15px;font-weight:500;padding:6px 4px}
+#fo .sw{display:flex;gap:4px;margin:8px 0}#fo .sw button{width:44px;padding:0;background:none}#fo .sw i{display:block;width:26px;height:26px;border-radius:50%;margin:auto}#fo .sw [aria-pressed=true]{background:#dfe5e1}
 #pin #ps{flex:1;background:var(--acc);color:#fff}#pd{color:var(--acc)}#pd[hidden]{display:none}
 .pt svg{position:absolute;left:4px;top:0;width:32px;height:40px;filter:drop-shadow(0 1px 2px #0007)}
 .pt span{position:absolute;left:50%;top:42px;transform:translateX(-50%);max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--ink);background:#fffd;border-radius:5px;padding:0 5px}
@@ -736,14 +748,15 @@ body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!imp
 <div id="side" class="card">
 <button id="zi" aria-label="Zoomer">+</button><button id="zo" aria-label="Dézoomer">−</button>
 <button id="rt" aria-label="Créer un itinéraire" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7.5"/></svg></button>
+<button id="fb" aria-label="Mes points et dossiers" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22C8 16 5 13 5 9a7 7 0 0 1 14 0c0 4-3 7-7 13z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
 <button id="sl" aria-label="Pentes supérieures à 30 degrés" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 14 4l8 16zM7 20c0-3-1-5-2-6"/></svg></button>
 <button id="me" aria-label="Ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
 <button id="op" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+<div id="fo" class="card" hidden></div>
 <div id="set" class="card" hidden>
 <div id="ac"><div id="ao"><button id="in" type="button" disabled style="width:100%">Se connecter avec Google</button></div><small id="at">Pour retrouver tes points et itinéraires sur tous tes appareils.</small>
 <div id="ai" class="row" hidden><button id="ou" type="button">Se déconnecter</button><button id="rm" type="button">Supprimer le compte</button></div><a href="confidentialite.html">Données personnelles</a></div>
 <label>Aller à un massif<select id="ma"><option value="">Choisir…</option></select></label>
-<label>Mes points<select id="pl"></select></label><button id="px" type="button">Exporter mes points (GPX)</button>
 <label>Opacité des pentes<input id="so" type="range" min="20" max="100" value="55"></label>
 <label>Clé IGN personnelle<input id="k" autocomplete="off" placeholder="Clé partagée utilisée"></label></div>
 <div id="route" class="card" hidden>
@@ -754,6 +767,7 @@ body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!imp
 <form id="pin" class="card" hidden>
 <input id="pn" aria-label="Nom du point" placeholder="Nom du point" autocomplete="off" maxlength="80">
 <textarea id="pt" rows="2" aria-label="Note" placeholder="Note (facultatif)" maxlength="1000"></textarea>
+<select id="pf" aria-label="Dossier"></select><input id="nf" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>
 <small id="pi"></small>
 <div class="row"><button id="ps">Enregistrer</button><button id="pd" type="button">Supprimer</button><button id="pc" type="button">Fermer</button></div></form>
 <div id="bar" class="card"><div id="info"></div></div>
@@ -829,8 +843,9 @@ layers();what();
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 $('so').oninput=e=>slopes.setOpacity(e.target.value/100);
-$('op').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('op').setAttribute('aria-expanded',!h)};
-let shut=false;map.on('click',()=>{shut=!$('set').hidden||!!$('res').textContent;$('set').hidden=true;$('op').setAttribute('aria-expanded',false);$('res').textContent=''});
+const panel=n=>{$('set').hidden=n!=='set';$('fo').hidden=n!=='fo';$('op').setAttribute('aria-expanded',n==='set');$('fb').setAttribute('aria-expanded',n==='fo')};
+$('op').onclick=()=>panel($('set').hidden?'set':'');
+let shut=false;map.on('click',()=>{shut=!$('set').hidden||!$('fo').hidden||!!$('res').textContent;panel('');$('res').textContent=''});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
 const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.69,6.62],['Vanoise',45.39,6.79],['Chartreuse',45.36,5.83],['Belledonne',45.18,5.98],['Vercors',44.95,5.5],['Écrins',44.92,6.36],['Queyras',44.72,6.87],['Dévoluy',44.68,5.9],['Ubaye',44.42,6.75],['Mercantour',44.13,7.3],['Valais',46.02,7.65],['Oberland bernois',46.54,7.98],['Engadine et Bernina',46.42,9.88],['Grand Paradis',45.52,7.27],['Dolomites',46.5,11.9],['Ortles',46.51,10.54],['Alpes juliennes',46.42,13.45]];
 $('ma').append(...M.map(([n],i)=>new Option(n,i)));
@@ -930,7 +945,7 @@ const box=map.getContainer(),fingers=new Set();let ink=null;
 const drop=()=>{ink?.line.remove();ink=null};
 const freehand=()=>{const on=tracing&&mode==='free';document.body.classList.toggle('draw',on);map.dragging[on?'disable':'enable']();if(!on)drop()};
 box.addEventListener('pointerdown',e=>{fingers.add(e.pointerId);if(fingers.size>1)return drop();
- if(!document.body.classList.contains('draw')||e.button||e.target.closest('a')||!$('set').hidden||$('res').textContent)return;
+ if(!document.body.classList.contains('draw')||e.button||e.target.closest('a')||!$('set').hidden||!$('fo').hidden||$('res').textContent)return;
  const c=map.mouseEventToContainerPoint(e);ink={id:e.pointerId,px:[c],line:L.polyline([map.containerPointToLatLng(c)],{color:'#b3124f',weight:4,interactive:false}).addTo(map)};
  try{box.setPointerCapture(e.pointerId)}catch{}},true);
 box.addEventListener('pointermove',e=>{if(!ink||e.pointerId!==ink.id)return;const all=e.getCoalescedEvents?.()||[];
@@ -956,45 +971,84 @@ $('gx').onclick=()=>{const t=track(),d=new Date(),day=[d.getFullYear(),d.getMont
  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Alpes topo" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xml(n)}</name><time>${d.toISOString()}</time></metadata>\n<trk><name>${xml(n)}</name><trkseg>\n${t.map(p=>`<trkpt lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}</trkpt>`).join('\n')}\n</trkseg></trk>\n</gpx>\n`;
  save(n,g)};
 // ---------- Mes points ----------
-let pts=[],cur=null,held=0,down=false;
+let pts=[],folders=[],cur=null,held=0,down=false;
 // Sans compte : gardé dans ce navigateur (local). Avec un compte : dans Firebase (remote), et le local y est versé.
-const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string'};
+const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string',folders:p=>p&&p.id&&typeof p.name==='string'};
 const read=k=>{try{const o=JSON.parse(store.get(k));return Array.isArray(o)?o.filter(okItem[k]):[]}catch{return[]}};
-const local={points:read('points'),routes:read('routes')},remote={points:[],routes:[]};let user=null,cloud=null;
+const local={points:read('points'),routes:read('routes'),folders:read('folders')},remote={points:[],routes:[],folders:[]};let user=null,cloud=null;
 const writeLocal=(k,v)=>{try{localStorage.setItem('alpes.'+k,JSON.stringify(v));local[k]=v;return true}catch{say('Impossible d’enregistrer : le stockage de ce navigateur est bloqué ou plein.',7000);return false}};
 const merged=k=>{const m=new Map(remote[k].map(p=>[p.id,p]));for(const p of local[k]){const q=m.get(p.id);if(!q||(p.maj||0)>(q.maj||0))m.set(p.id,p)}return[...m.values()]};
-const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes');pins();
+const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes');folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));pins();shelf();
  const l=$('rl');l.textContent='';l.append(new Option(routes.length?`Mes itinéraires (${routes.length})`:'Aucun itinéraire enregistré',''));
  [...routes].sort((a,b)=>(b.maj||0)-(a.maj||0)).forEach(p=>l.append(new Option(`${p.name} · ${nk.format((p.km||0))} km`,p.id)));l.disabled=!routes.length;const on=routes.some(p=>p.id===rid);l.value=on?rid:'';$('rd').hidden=!on};
 const cloudFail=e=>say(e?.code==='permission-denied'?'Le compte a refusé l’enregistrement. Reconnecte-toi.':'La synchronisation a échoué. Vérifie le réseau.',7000);
 const saveItem=(k,p)=>{if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
  if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré. Exporte-le en GPX.',7000);return false}
- cloud.put(k,p).catch(cloudFail);return true};
+ remote[k]=[...remote[k].filter(x=>x.id!==p.id),p];cloud.put(k,p).catch(cloudFail);lists();return true};
 const dropItem=(k,id)=>{if(local[k].some(x=>x.id===id)&&!writeLocal(k,local[k].filter(x=>x.id!==id)))return false;
  if(user){remote[k]=remote[k].filter(x=>x.id!==id);cloud.del(k,id).catch(cloudFail)}lists();return true};
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const where=()=>user?'dans ton compte':'sur cet appareil';
 const gPins=L.layerGroup().addTo(map);
-const PIN='<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="#14211d" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#fff"/></svg>';
-const pins=()=>{gPins.clearLayers();const show=cur&&!pts.some(p=>p.id===cur.id)?[...pts,cur]:pts;
- for(const p of show){const m=L.marker([p.lat,p.lon],{keyboard:false,zIndexOffset:-200,icon:L.divIcon({className:'pt',html:PIN,iconSize:[40,40],iconAnchor:[20,39]})}).addTo(gPins);
+// Dossiers de points. Le choix de ce qui est affiché reste propre à l'appareil.
+const TINTS={noir:'#14211d',rouge:'#b3124f',bleu:'#1769e0',vert:'#1f7a3f',orange:'#c65a00',violet:'#6a3fb5'};
+let masked=new Set();try{const o=JSON.parse(store.get('masques'));if(Array.isArray(o))masked=new Set(o)}catch{}
+const mask=(id,off)=>{off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
+const folderOf=p=>folders.find(f=>f.id===p.dossier);
+const keyOf=p=>folderOf(p)?.id||'';
+const tint=f=>TINTS[f?.color]||TINTS.noir;
+const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#fff"/></svg>`;
+const pins=()=>{gPins.clearLayers();const show=pts.filter(p=>!masked.has(keyOf(p))||p.id===cur?.id);if(cur&&!pts.some(p=>p.id===cur.id))show.push(cur);
+ for(const p of show){const m=L.marker([p.lat,p.lon],{keyboard:false,zIndexOffset:-200,icon:L.divIcon({className:'pt',html:PIN(tint(folderOf(p))),iconSize:[40,40],iconAnchor:[20,39]})}).addTo(gPins);
   if(p.name){const t=document.createElement('span');t.textContent=p.name;m.getElement().append(t)}
-  m.on('click',()=>{if(tracing)map.fire('click',{latlng:m.getLatLng()});else card(p)})}
- const l=$('pl');l.textContent='';l.append(new Option(pts.length?`Choisir… (${pts.length})`:'Aucun point enregistré',''));[...pts].sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(p=>l.append(new Option(p.name,p.id)));l.disabled=$('px').disabled=!pts.length};
-const card=p=>{cur=p;$('set').hidden=true;$('op').setAttribute('aria-expanded',false);$('pin').hidden=!p;document.body.classList.toggle('pin',!!p);pins();if(!p)return;
+  m.on('click',()=>{if(tracing)map.fire('click',{latlng:m.getLatLng()});else card(p)})}};
+const newFolder=name=>{name=name.trim().slice(0,40);if(!name)return null;const old=folders.find(f=>flat(f.name)===flat(name));if(old)return old;
+ const used=folders.map(f=>f.color),f={id:uid(),name,color:Object.keys(TINTS).slice(1).find(c=>!used.includes(c))||'bleu',maj:Date.now()};return saveItem('folders',f)?f:null};
+const gpxPoints=(name,list)=>save(name,`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Alpes topo" xmlns="http://www.topografix.com/GPX/1/1">\n${list.map(p=>`<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${p.alt!=null?`<ele>${p.alt}</ele>`:''}<name>${xml(p.name)}</name>${p.note?`<desc>${xml(p.note)}</desc>`:''}${folderOf(p)?`<type>${xml(folderOf(p).name)}</type>`:''}</wpt>`).join('\n')}\n</gpx>\n`);
+// Petit constructeur d'éléments : le texte n'est jamais interprété comme du HTML
+const el=(t,o={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(o))k.startsWith('on')||k in e?e[k]=v:e.setAttribute(k,v);e.append(...c);return e};
+let openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
+const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&act.type==='text')return; // ne coupe pas une saisie
+ const top=B.scrollTop,inF=id=>pts.filter(p=>keyOf(p)===id);if(openF&&!folders.some(f=>f.id===openF))openF=null;
+ const dot=f=>{const d=el('span',{className:'dot'});d.style.background=tint(f);return d};
+ if(openF===null){const rows=[...folders];if(inF('').length||!folders.length)rows.push({id:'',name:'Sans dossier'});
+  const all=off=>{for(const f of[...folders,{id:''}])mask(f.id,off);pins();shelf()};
+  const inp=el('input',{type:'text',placeholder:'Nouveau dossier','aria-label':'Nom du nouveau dossier',maxLength:40,autocomplete:'off'});
+  B.replaceChildren(el('div',{className:'row'},el('h2',{},'Mes points')),
+   el('ul',{},...rows.map(f=>el('li',{},el('label',{className:'f'},el('input',{type:'checkbox',checked:!masked.has(f.id),onchange:e=>{mask(f.id,!e.target.checked);pins()}}),dot(f),el('span',{className:'nm'},f.name),el('span',{className:'ct'},String(inF(f.id).length))),
+     el('button',{type:'button','aria-label':'Ouvrir '+f.name,onclick:()=>{openF=f.id;B.scrollTop=0;shelf()}},'›')))),
+   el('div',{className:'row'},el('button',{type:'button',style:'flex:1',onclick:()=>all(false)},'Tout afficher'),el('button',{type:'button',style:'flex:1',onclick:()=>all(true)},'Tout masquer')),
+   el('form',{className:'row',style:'margin-top:8px',onsubmit:e=>{e.preventDefault();const v=inp.value;inp.value='';inp.blur();const n=folders.length,f=newFolder(v);if(f){if(folders.length===n)say('Ce dossier existe déjà.',3000);shelf()}}},inp,el('button',{className:'go'},'Créer')),
+   ...(pts.length?[el('button',{type:'button',className:'wide',onclick:()=>gpxPoints('Mes points Alpes topo',pts)},'Exporter tous les points (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
+ else{const f=folders.find(x=>x.id===openF),list=inF(openF).sort((a,b)=>a.name.localeCompare(b.name,'fr')),name=f?f.name:'Sans dossier';
+  const edit=o=>saveItem('folders',{...f,...o,maj:Date.now()});let sure=0;
+  const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
+    if(folders.some(x=>x.id!==f.id&&flat(x.name)===flat(v))){inp.value=f.name;say('Un autre dossier porte déjà ce nom.',4000);return}setTimeout(()=>edit({name:v}))}});
+  B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name)),
+   ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':k,'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
+   el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);pins();
+     if(list.length)map.fitBounds(L.latLngBounds(list.map(p=>[p.lat,p.lon])),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
+   list.length?el('ul',{},...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Aucun point ici. Choisis ce dossier en créant ou en modifiant un point.'),
+   ...(list.length?[el('button',{type:'button',className:'wide',onclick:()=>gpxPoints(name,list)},'Exporter ce dossier (GPX)')]:[]),
+   ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Les points sont conservés';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
+     openF=null;if(list.length&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(list.length)say('Dossier supprimé. Ses points sont dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
+ B.scrollTop=top};
+$('fb').onclick=()=>{if($('fo').hidden){openF=null;card(null);panel('fo');shelf()}else panel('')};
+const pickF=id=>{const l=$('pf');l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$('nf').hidden=true;$('nf').value=''};
+$('pf').onchange=e=>{const n=e.target.value==='+';$('nf').hidden=!n;if(n)$('nf').focus()};
+const card=p=>{cur=p;if(p)panel('');$('pin').hidden=!p;document.body.classList.toggle('pin',!!p);pins();if(!p)return;
  const low=map.latLngToContainerPoint([p.lat,p.lon]).y-(map.getSize().y-$('pin').offsetHeight-60);if(low>0)map.panBy([0,low]); // garde le point visible au-dessus de la fiche
- $('pn').value=p.name;$('pt').value=p.note;$('pd').hidden=!pts.some(x=>x.id===p.id);
+ $('pn').value=p.name;$('pt').value=p.note;pickF(p.dossier||'');$('pd').hidden=!pts.some(x=>x.id===p.id);
  const info=()=>{if(cur===p)$('pi').textContent=(p.alt!=null?nf.format(p.alt)+' m · ':'')+p.lat.toFixed(5)+', '+p.lon.toFixed(5)};info();
  if(p.alt==null)alt([p.lat,p.lon]).then(h=>{p.alt=Math.round(h);info()}).catch(()=>{})};
 const newPin=q=>{held=Date.now();down=fingers.size>0;if(cur&&($('pn').value||$('pt').value))return; // ne perd pas une saisie en cours
- navigator.vibrate?.(15);card({id:uid(),name:'',note:'',lat:q.lat,lon:q.lng,alt:null,maj:0})};
-$('pin').onsubmit=e=>{e.preventDefault();const p={...cur,name:$('pn').value.trim()||'Point '+(pts.length+1),note:$('pt').value.trim(),maj:Date.now()};
- if(saveItem('points',p)){navigator.storage?.persist?.().catch(()=>{});document.activeElement?.blur();card(null);say(`Point enregistré ${where()}.`,3000)}};
+ navigator.vibrate?.(15);card({id:uid(),name:'',note:'',lat:q.lat,lon:q.lng,alt:null,dossier:folders.some(f=>f.id===store.get('dossier'))?store.get('dossier'):'',maj:0})};
+$('pin').onsubmit=e=>{e.preventDefault();let d=$('pf').value;if(d==='+'){const v=$('nf').value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$('nf').focus();return}const f=newFolder(v);if(!f)return;d=f.id}
+ const p={...cur,dossier:d,name:$('pn').value.trim()||'Point '+(pts.length+1),note:$('pt').value.trim(),maj:Date.now()};
+ if(saveItem('points',p)){navigator.storage?.persist?.().catch(()=>{});store.set('dossier',d);if(masked.has(keyOf(p)))mask(keyOf(p),false);document.activeElement?.blur();card(null);say(`Point enregistré ${where()}.`,3000)}};
 let sure=0;$('pd').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('pd').textContent='Confirmer ?';setTimeout(()=>$('pd').textContent='Supprimer',4000);return}
  sure=0;$('pd').textContent='Supprimer';if(dropItem('points',cur.id))card(null)};
 $('pc').onclick=()=>card(null);
-$('pl').onchange=e=>{const p=pts.find(x=>x.id===e.target.value);if(p){map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}};
-$('px').onclick=()=>save('Mes points Alpes topo',`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Alpes topo" xmlns="http://www.topografix.com/GPX/1/1">\n${pts.map(p=>`<wpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${p.alt!=null?`<ele>${p.alt}</ele>`:''}<name>${xml(p.name)}</name>${p.note?`<desc>${xml(p.note)}</desc>`:''}</wpt>`).join('\n')}\n</gpx>\n`);
 // Appui long au doigt, clic droit à la souris ; jamais pendant la création d'itinéraire
 let hold=0,at=null;const calm=()=>{clearTimeout(hold);hold=0};
 box.addEventListener('pointerdown',e=>{calm();if(tracing||e.pointerType==='mouse'||fingers.size>1||e.target.closest('.pt,a'))return;at=map.mouseEventToContainerPoint(e);const q=map.mouseEventToLatLng(e);hold=setTimeout(()=>{hold=0;newPin(q)},550)});
@@ -1023,12 +1077,12 @@ $('gn').onchange=()=>draw();
 const FIREBASE={apiKey:'AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI',authDomain:'alpes-topo.firebaseapp.com',projectId:'alpes-topo',storageBucket:'alpes-topo.firebasestorage.app',messagingSenderId:'241111335372',appId:'1:241111335372:web:8a34b3687856581fb89d69'};
 let stops=[];
 const pour=async k=>{for(const p of[...local[k]]){if(!local[k].includes(p))continue;const q=remote[k].find(x=>x.id===p.id);if(!q||(p.maj||0)>(q.maj||0))await cloud.put(k,p);writeLocal(k,local[k].filter(x=>x.id!==p.id))}};
-const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;remote.points=[];remote.routes=[];
+const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;remote.points=[];remote.routes=[];remote.folders=[];
  $('in').disabled=false;$('ao').hidden=!!u;$('ai').hidden=!u;$('at').textContent='';
  if(!u){$('at').textContent='Pour retrouver tes points et itinéraires sur tous tes appareils.';return lists()}
  $('at').append('Connecté : ',Object.assign(document.createElement('b'),{textContent:u.email}));
  const n=local.points.length+local.routes.length;
- for(const k of['points','routes']){let first=true;stops.push(cloud.watch(k,v=>{remote[k]=v.filter(okItem[k]);lists();if(first){first=false;pour(k).then(lists,cloudFail)}},cloudFail))}
+ for(const k of['folders','points','routes']){let first=true;stops.push(cloud.watch(k,v=>{remote[k]=v.filter(okItem[k]);lists();if(first){first=false;pour(k).then(lists,cloudFail)}},cloudFail))}
  if(n)say(`${n} élément${n>1?'s':''} de cet appareil ajouté${n>1?'s':''} à ton compte.`,5000)};
 const authSay=e=>{const c=e?.code||'';if(/popup-closed|cancelled-popup|user-cancelled/.test(c))return;
  say(c==='auth/popup-blocked'?'Le navigateur a bloqué la fenêtre de connexion. Autorise-la puis réessaie.':c==='auth/network-request-failed'?'Pas de réseau : connexion impossible.':c==='auth/user-mismatch'?'Ce n’est pas le même compte Google.':'La connexion a échoué. ('+(c||'erreur')+')',7000)};
