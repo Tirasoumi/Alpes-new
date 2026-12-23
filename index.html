@@ -681,14 +681,15 @@ button{cursor:pointer}
 #f button{width:56px;border:0;background:none;font-weight:600;color:var(--acc)}
 #res button{display:block;width:100%;min-height:44px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
 #res small{color:var(--soft);display:block}#res p{margin:0;padding:10px 14px;border-top:1px solid var(--line)}
-#side{right:10px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));overflow:hidden}
+#dock{position:absolute;z-index:1000;left:10px;right:10px;bottom:calc(26px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-width:440px;display:grid;grid-template-columns:1fr 1fr;gap:8px}#dock button{height:56px;border:0;border-radius:12px;background:#fff;color:var(--ink);font-weight:600;font-size:15px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 1px 6px #0005}#dock svg{width:22px;height:22px;flex:none}#dock #rt{background:var(--acc);color:#fff}body.trace #dock,body.pin #dock,body.save #dock,body.save #side,body.save #bar,body.save .leaflet-control-scale{display:none}
+#side{right:10px;bottom:calc(92px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));overflow:hidden}
 #side button{display:block;width:48px;height:48px;border:0;border-bottom:1px solid var(--line);background:none;font-size:22px}
 #side button:last-child{border:0}#side svg{width:22px;height:22px;vertical-align:middle}
 #side [aria-pressed=true],#side [aria-expanded=true]{background:var(--acc);color:#fff}
-#bar{left:10px;bottom:calc(26px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-width:calc(100vw - 20px);padding:8px 14px}
+#bar{left:10px;bottom:calc(92px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-width:calc(100vw - 20px);padding:8px 14px}
 #info{font-size:13px;color:var(--soft)}
 #info b{color:var(--ink);font-weight:600}
-#set{right:68px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(300px,calc(100vw - 88px));padding:14px;display:grid;gap:12px;max-height:calc(100dvh - 160px);overflow-y:auto}
+#set{right:68px;bottom:calc(92px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(300px,calc(100vw - 88px));padding:14px;display:grid;gap:12px;max-height:calc(100dvh - 160px);overflow-y:auto}
 body.trace #set{max-height:calc(100dvh - 82px - var(--rt))}
 #ac{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:14px}#ac b{overflow-wrap:anywhere}#ac small{color:var(--soft);font-size:13px}#ac a{color:var(--acc)}
 #ac button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#ac #in{background:var(--ink);color:#fff}#ac button:disabled{opacity:.5}#ac #rm{color:var(--acc)}#ac [hidden]{display:none}
@@ -696,7 +697,7 @@ body.trace #set{max-height:calc(100dvh - 82px - var(--rt))}
 #set label{display:grid;gap:4px;font-size:14px}#set input:not([type=range]),#set select{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;font-size:16px}
 #set input[type=range]{accent-color:var(--acc);height:32px}
 #msg{top:calc(68px + var(--safe-area-inset-top,env(safe-area-inset-top)));left:10px;right:10px;max-width:440px;padding:10px 14px;background:#fff3c4;font-size:14px}
-.leaflet-control-scale{margin:0 0 72px 12px!important}
+.leaflet-control-scale{margin:0 0 138px 12px!important}
 .leaflet-control-attribution{font-size:10px}.leaflet-bottom{bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom))}
 #route{left:10px;right:10px;bottom:calc(26px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-width:440px;padding:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 #route[hidden]{display:none}
@@ -708,9 +709,9 @@ body.trace #set{max-height:calc(100dvh - 82px - var(--rt))}
 #route button:disabled{opacity:.35;cursor:default}
 #st{flex:1;padding-left:6px;font-variant-numeric:tabular-nums}#st b{font-size:18px}#st small{display:block;font-size:13px;color:var(--soft)}
 #gn{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
-#rs{flex:none;background:var(--acc)!important;color:#fff}#gx,#rd{flex:none;background:#edf1ee!important}#rd{color:var(--acc)}#rd[hidden]{display:none}
+#rs{flex:none;background:var(--acc)!important;color:#fff}#gx{flex:none;background:#edf1ee!important}
 #ra h2{flex:1;font-size:17px;margin:0 6px}#rg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}#route #ra button{background:#edf1ee}#route #ra .last{outline:2px solid var(--acc);outline-offset:-2px}#route #rc{background:#edf1ee;width:104px;height:44px;padding:0 8px;font-size:14px;line-height:1.15;flex:none}#gm{grid-template-columns:1fr 1fr 1fr}#route #gm button{padding:0 4px;font-size:14px}#gg{grid-template-columns:1.25fr 1fr 1.1fr;margin:6px 0 10px}#route #ra #gg button{flex:1;padding:0 4px;font-size:14px}#route #ra #gg [aria-pressed=true]{background:var(--ink,#16211d);color:#fff}#ra>h2{margin:0 6px 8px}#ra[hidden],#rm1[hidden]{display:none}#rm1{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-#rk,#go,#rl{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff;font-size:16px}
+#rk,#go{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:#fff;font-size:16px}
 body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{display:none}
 :is(#pin,#sv){left:10px;right:10px;bottom:calc(26px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-width:440px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;z-index:1001}
 :is(#pin,#sv)[hidden]{display:none}
@@ -718,16 +719,16 @@ body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{dis
 :is(#pin,#sv) small{font-size:13px;color:var(--soft)}
 :is(#pin,#sv) select,#nf,#sz{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}:is(#pin,#sv) [hidden]{display:none}
 :is(#pin,#sv) button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 14px}
-#fo{right:68px;bottom:calc(76px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));width:min(320px,calc(100vw - 88px));padding:12px;max-height:calc(100dvh - 160px);overflow-y:auto;font-size:15px}
-#fo[hidden],#fo [hidden]{display:none}body.trace #fo{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));max-height:calc(100dvh - 82px - var(--rt))}
-#fo h2{font-size:17px;margin:0;flex:1;overflow-wrap:anywhere}#fo p{margin:8px 0;color:var(--soft);font-size:14px}
+#fo{left:10px;right:10px;max-width:440px;z-index:1002;bottom:calc(26px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));padding:12px;max-height:calc(100dvh - 110px);overscroll-behavior:contain;overflow-y:auto;font-size:15px}
+#fo[hidden],#fo [hidden]{display:none}
+#fo .tabs{grid-template-columns:1.1fr 1.2fr 1fr;margin:10px 0 4px}#fo .tabs button{background:none;padding:0 4px;font-size:14px}#fo .tabs [aria-pressed=true]{background:var(--ink);color:#fff}#fo .x{width:44px;padding:0;font-size:18px}#fo h2{font-size:19px;margin:0;flex:1;overflow-wrap:anywhere}#fo p{margin:8px 0;color:var(--soft);font-size:14px}
 #fo button{min-height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#fo .go{background:var(--ink);color:#fff}#fo .warn{color:var(--acc)}#fo .wide{width:100%;margin-top:8px}
 #fo input[type=text]{flex:1;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}
 #fo ul{list-style:none;margin:8px 0;padding:0}#fo li{display:flex;align-items:center;border-top:1px solid var(--line)}#fo li:last-child{border-bottom:1px solid var(--line)}
 #fo label.f{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}#fo label.f input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0}
 #fo .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fo .ct{color:var(--soft);font-size:14px;margin-left:auto;padding:0 6px}
 #fo .dot{width:14px;height:14px;border-radius:50%;flex:none}#fo li>button{background:none;width:44px;padding:0;font-size:22px}
-#fo .pt1 small{display:block;color:var(--soft);font-size:13px;font-weight:400}#fo li>button.pt1{width:auto;flex:1;text-align:left;font-size:15px;font-weight:500;padding:6px 4px}
+#fo li>.dot{margin:0 6px 0 4px}#fo .pt1 small{display:block;color:var(--soft);font-size:13px;font-weight:400}#fo li>button.pt1{width:auto;flex:1;text-align:left;font-size:15px;font-weight:500;padding:6px 4px}
 #fo .sw{display:flex;gap:4px;margin:8px 0}#fo .sw button{width:44px;padding:0;background:none}#fo .sw i{display:block;width:26px;height:26px;border-radius:50%;margin:auto}#fo .sw [aria-pressed=true]{background:#dfe5e1}
 #pin #ps,#sv #sy{flex:1;background:var(--acc);color:#fff}#sv button{padding:0 8px}#sm{display:grid;gap:8px}#sm button{flex:1}#sv .k{background:var(--ink);color:#fff}#sv h2{font-size:17px;margin:0 2px}#sv #sd{color:var(--acc)}#pd{color:var(--acc)}#pd[hidden]{display:none}
 .pt svg{position:absolute;left:4px;top:0;width:32px;height:40px;filter:drop-shadow(0 1px 2px #0007)}
@@ -735,7 +736,7 @@ body.trace #bar,body.pin #bar,body.pin #side,body.pin .leaflet-control-scale{dis
 body.far .pt span{display:none}.wp.mid i{display:flex!important;align-items:center;justify-content:center;width:22px!important;height:22px!important;box-sizing:border-box;border:2px solid var(--acc)!important;border-radius:50%;background:#fff!important;color:var(--acc);font:700 17px/1 sans-serif;opacity:.92}.rn{background:none;border:0;box-shadow:none;padding:0}.rn span{display:block;width:max-content;max-width:150px;white-space:nowrap;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;background:#fffd;color:var(--ink);border-radius:5px;padding:0 6px;border-left:4px solid}body.far2 .rn{display:none}body.draw .pt{pointer-events:none!important}
 #map{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 body.trace #side{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}body.trace #set{bottom:calc(var(--rt) + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
-body{--rt:310px}body.ask{--rt:444px}body.trace .leaflet-control-scale{margin-bottom:calc(var(--rt) - 6px)!important}
+body{--rt:258px}body.ask{--rt:392px}body.trace .leaflet-control-scale{margin-bottom:calc(var(--rt) - 6px)!important}
 body.trace .leaflet-container{cursor:crosshair}
 body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!important}
 @media(max-height:880px){body.trace.ask #zi,body.trace.ask #zo{display:none}}
@@ -749,8 +750,6 @@ body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!imp
 <div id="msg" class="card" role="status" hidden></div>
 <div id="side" class="card">
 <button id="zi" aria-label="Zoomer">+</button><button id="zo" aria-label="Dézoomer">−</button>
-<button id="rt" aria-label="Créer un itinéraire" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7.5"/></svg></button>
-<button id="fb" aria-label="Mes dossiers" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22C8 16 5 13 5 9a7 7 0 0 1 14 0c0 4-3 7-7 13z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
 <button id="sl" aria-label="Pentes supérieures à 30 degrés" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 14 4l8 16zM7 20c0-3-1-5-2-6"/></svg></button>
 <button id="me" aria-label="Ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
 <button id="op" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
@@ -762,12 +761,11 @@ body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!imp
 <label>Opacité des pentes<input id="so" type="range" min="20" max="100" value="55"></label>
 <label>Clé IGN personnelle<input id="k" autocomplete="off" placeholder="Clé partagée utilisée"></label></div>
 <div id="route" class="card" hidden>
-<div id="ra"><div class="row" id="rh"><h2>Quelle priorité ?</h2></div><div class="seg" id="gg" role="group" aria-label="Priorité du tracé"></div><h2>Quelle activité ?</h2><div id="rg"></div><div class="row" id="rf"></div></div>
+<div id="ra"><div class="row" id="rh"><h2>Quelle priorité ?</h2></div><div class="seg" id="gg" role="group" aria-label="Priorité du tracé"></div><h2>Quelle activité ?</h2><div id="rg"></div></div>
 <div id="rm1"><div class="row"><select id="rk" aria-label="Activité"></select><select id="go" aria-label="Priorité du tracé"></select><button id="rx" class="ic" aria-label="Fermer la création d’itinéraire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="row"><div class="seg" id="gm" role="group" aria-label="Mode de tracé"><button data-m="snap" aria-pressed="true">Sur sentiers</button><button data-m="wild" aria-pressed="false">Hors sentier</button><button data-m="free" aria-pressed="false">Main levée</button></div></div>
 <div class="row"><div id="st" aria-live="polite"></div><button id="ru" class="ic" aria-label="Annuler la dernière action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="rc">Nouvel itinéraire</button></div>
-<div class="row"><input id="gn" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"><button id="rs">Enregistrer</button></div>
-<div class="row"><select id="rl" aria-label="Mes itinéraires"></select><button id="rd" hidden>Supprimer</button><button id="gx" aria-label="Exporter l’itinéraire en GPX">GPX</button></div></div></div>
+<div class="row"><input id="gn" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"><button id="gx" aria-label="Exporter l’itinéraire en GPX">GPX</button><button id="rs">Enregistrer</button></div></div></div>
 <form id="sv" class="card" hidden>
 <h2 id="sh"></h2><input id="sn" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"><small id="si"></small>
 <select id="sf" aria-label="Dossier"></select><input id="sz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>
@@ -780,6 +778,7 @@ body.draw #map{touch-action:none!important}body.draw .wp{pointer-events:none!imp
 <small id="pi"></small>
 <div class="row"><button id="ps">Enregistrer</button><button id="pd" type="button">Supprimer</button><button id="pc" type="button">Fermer</button></div></form>
 <div id="bar" class="card"><div id="info"></div></div>
+<nav id="dock"><button id="fb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 3h8A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Mes sauvegardes</button><button id="rt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Nouvel itinéraire</button></nav>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -852,7 +851,7 @@ layers();what();
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 $('so').oninput=e=>slopes.setOpacity(e.target.value/100);
-const panel=n=>{$('set').hidden=n!=='set';$('fo').hidden=n!=='fo';$('op').setAttribute('aria-expanded',n==='set');$('fb').setAttribute('aria-expanded',n==='fo')};
+const panel=n=>{$('set').hidden=n!=='set';$('fo').hidden=n!=='fo';$('op').setAttribute('aria-expanded',n==='set');$('fb').setAttribute('aria-expanded',n==='fo');document.body.classList.toggle('save',n==='fo')};
 $('op').onclick=()=>panel($('set').hidden?'set':'');
 let shut=false;map.on('click',()=>{shut=!$('set').hidden||!$('fo').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);$('res').textContent=''});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
@@ -1041,7 +1040,7 @@ const draw=()=>{gRoute.clearLayers();gPts.clearLayers();
  else if(!segs.length)h='Touche la carte pour poser le point suivant.';
  else{const d=long(t);h=`<b>${nk.format(d/1000)} km`;
   if(wait)h+='</b><small>Calcul du tracé…';else if(t.every(p=>p[2]!=null)){const[u,n]=climb(t),q=Math.max(1,Math.round((segs.some(v=>v.off||v.walk)?segs.reduce((T,v)=>{const[x,y]=climb(v.pts),k=v.walk?'rando':act||'rando';return T+hours(long(v.pts),x,y,k)*(v.off&&k!=='ski'?1.4:1)},0):hours(d,u,n,act||'rando'))*12))*5;h+=` · ≈ ${q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')}</b><small>D+ ${nf.format(u)} m · D− ${nf.format(n)} m`}else h+='</b><small>Dénivelé indisponible';h+='</small>'}
- $('st').innerHTML=h;$('ru').disabled=!past.length;$('rc').disabled=!wps.length;$('gx').disabled=$('rs').disabled=!segs.length||wait;$('rd').hidden=!routes.some(p=>p.id===rid);
+ $('st').innerHTML=h;$('ru').disabled=!past.length;$('rc').disabled=!wps.length;$('gx').disabled=$('rs').disabled=!segs.length||wait;
  store.set('route',JSON.stringify({rid,chg,act,but:goal,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,wild:s.wild,off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,wild:s.wild,pts:null,raw:s.raw})}))};
 const drawn=v=>!v.snap&&!v.miss;
 // Retire un point : ses deux tronçons n'en font plus qu'un ; un dessin à la main garde sa forme
@@ -1086,7 +1085,7 @@ const lift=e=>{fingers.delete(e.pointerId);if(!ink||e.pointerId!==ink.id)return;
 for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true);
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
-const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;document.body.classList.toggle('ask',!act);$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rc').before($('ru')):$('rx').before($('ru'));act?$('rd').before($('rl')):$('rf').append($('rl'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';$('go').value=goal;document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===goal));
+const kind=()=>{const A=ACTS[act];$('ra').hidden=!!act;document.body.classList.toggle('ask',!act);$('rm1').hidden=!act;(act?$('rk').parentNode:$('rh')).append($('rx'));act?$('rc').before($('ru')):$('rx').before($('ru'));document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('rk').value=act||'';$('go').value=goal;document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===goal));
  const last=store.get('activite');document.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('last',b.dataset.a===last));
  skiMap.forEach(l=>tracing&&act==='ski'?l.addTo(map):l.remove());freehand();map.getPane('saved').style.opacity=tracing?.45:1};
 $('rg').append(...Object.entries(ACTS).map(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.a=k;b.textContent=v.name;b.onclick=()=>{act=k;store.set('activite',k);kind();draw()};return b}));
@@ -1097,9 +1096,9 @@ $('go').append(...Object.entries(GOALS).map(([k,v])=>new Option(v,k)));
 const redo=f=>{if(wps.length)keep();f();store.set('activite',act);store.set('priorite',goal);
  const n=segs.filter(v=>v.snap||v.miss).length;segs=segs.map(v=>v.snap||v.miss?{snap:true,wild:v.wild,pts:null}:v);kind();draw();if(n){say(`Tracé recalculé : ${ACTS[act].name}, ${GOALS[goal].replace(/^[MP]/,c=>c.toLowerCase())}.`,3000);run()}};
 $('rk').onchange=e=>redo(()=>act=e.target.value);$('go').onchange=e=>redo(()=>goal=e.target.value);
-const trace=on=>{if(on){card(null);sheet(null,true)}else if(rid&&!chg&&wps.length&&routes.some(p=>p.id===rid))blank();tracing=on;if(on&&!act&&wps.length)act='rando';kind();$('route').hidden=!on;$('rt').setAttribute('aria-pressed',on);document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
+const trace=on=>{if(on){card(null);sheet(null,true)}else if(rid&&!chg&&wps.length&&routes.some(p=>p.id===rid))blank();tracing=on;if(on&&!act&&wps.length)act='rando';kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();draw()};
 // Ouvrir la création repart toujours de zéro ; la flèche rend l'itinéraire précédent
-$('rt').onclick=()=>{if(!tracing&&(wps.length||act)){const n=wps.length;blank();if(n>1)say('Nouvel itinéraire. La flèche remet le précédent.',4000)}trace(!tracing)};$('rx').onclick=()=>trace(false);
+$('rt').onclick=()=>{if(!tracing&&(wps.length||act)){const n=wps.length;blank();if(n>1)say('Nouvel itinéraire. La flèche remet le précédent.',4000)}trace(!tracing)};$('rx').onclick=()=>{trace(false);if(wps.length>1)say('Itinéraire non enregistré.',10000,['Reprendre',()=>trace(true)])};
 const setMode=m=>{mode=m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));freehand();draw()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);if(mode==='wild')say('Le tracé passe au plus logique sur le terrain. '+CARE,7000);if(mode==='free'&&wps.length)say('Dessine avec un doigt. Deux doigts pour déplacer la carte.',4000)});
 $('ru').onclick=()=>{const p=past.pop();if(p){[wps,segs,rid]=p;$('gn').value=p[3];act=p[4];goal=p[5];chg=p[6];lists();kind();draw();run()}};
@@ -1120,10 +1119,7 @@ const read=k=>{try{const o=JSON.parse(store.get(k));return Array.isArray(o)?o.fi
 const local={points:read('points'),routes:read('routes'),folders:read('folders')},remote={points:[],routes:[],folders:[]};let user=null,cloud=null;
 const writeLocal=(k,v)=>{try{localStorage.setItem('alpes.'+k,JSON.stringify(v));local[k]=v;return true}catch{say('Impossible d’enregistrer : le stockage de ce navigateur est bloqué ou plein.',7000);return false}};
 const merged=k=>{const m=new Map(remote[k].map(p=>[p.id,p]));for(const p of local[k]){const q=m.get(p.id);if(!q||(p.maj||0)>(q.maj||0))m.set(p.id,p)}return[...m.values()]};
-const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes');folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));pins();shelf();
- const l=$('rl');l.textContent='';l.append(new Option(routes.length?`Mes itinéraires (${routes.length})`:'Aucun itinéraire enregistré',''));
- for(const f of[...folders,{id:'',name:'Sans dossier'}]){const v=routes.filter(p=>keyOf(p)===f.id).sort((a,b)=>(b.maj||0)-(a.maj||0));if(!v.length)continue;let g=l;if(folders.length){g=document.createElement('optgroup');g.label=f.name;l.append(g)}
-  v.forEach(p=>g.append(new Option(`${p.name} · ${nk.format((p.km||0))} km${ACTS[p.act]?' · '+ACTS[p.act].name:''}`,p.id)))}l.disabled=!routes.length;const on=routes.some(p=>p.id===rid);l.value=on?rid:'';$('rd').hidden=!on};
+const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes');folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));pins();shelf();};
 const cloudFail=e=>say(e?.code==='permission-denied'?'Le compte a refusé l’enregistrement. Reconnecte-toi.':'La synchronisation a échoué. Vérifie le réseau.',7000);
 const saveItem=(k,p)=>{if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
  if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré. Exporte-le en GPX.',7000);return false}
@@ -1160,24 +1156,31 @@ const newFolder=name=>{name=name.trim().slice(0,40);if(!name)return null;const o
 // Petit constructeur d'éléments : le texte n'est jamais interprété comme du HTML
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(o))k.startsWith('on')||k in e?e[k]=v:e.setAttribute(k,v);e.append(...c);return e};
 const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
-let openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
+let tab='d',openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
 const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&act.type==='text')return; // ne coupe pas une saisie
  const top=B.scrollTop,inF=id=>pts.filter(p=>keyOf(p)===id),inR=id=>routes.filter(p=>keyOf(p)===id).sort((a,b)=>a.name.localeCompare(b.name,'fr'));if(openF&&!folders.some(f=>f.id===openF))openF=null;
- const dot=f=>{const d=el('span',{className:'dot'});d.style.background=tint(f);return d};
- if(openF===null){const rows=[...folders];if(inF('').length||inR('').length||!folders.length)rows.push({id:'',name:'Sans dossier'});
+ const dot=f=>{const d=el('span',{className:'dot'});d.style.background=tint(f||undefined);return d};
+ const close=()=>el('button',{type:'button',className:'x','aria-label':'Fermer les sauvegardes',onclick:()=>panel('')},'✕');
+ const head=[el('div',{className:'row'},el('h2',{},'Mes sauvegardes'),close()),el('div',{className:'seg tabs',role:'group','aria-label':'Contenu'},...[['d','Dossiers'],['i',`Itinéraires (${routes.length})`],['p',`Points (${pts.length})`]].map(([k,n])=>el('button',{type:'button','aria-pressed':String(tab===k),onclick:()=>{tab=k;B.scrollTop=0;shelf()}},n)))];
+ const row=(p,sub,go)=>el('li',{},dot(folderOf(p)),el('button',{type:'button',className:'pt1',onclick:go},p.name||'Sans nom',el('small',{},sub+' · '+(folderOf(p)?.name||'Sans dossier'))));
+ if(openF===null&&tab==='i'){const L=[...routes].sort((a,b)=>(b.maj||0)-(a.maj||0));
+  B.replaceChildren(...head,...(wps.length>1&&(chg||!rid)?[el('button',{type:'button',className:'wide',onclick:()=>{panel('');trace(true)}},'Reprendre le tracé non enregistré')]:[]),L.length?el('ul',{},...L.map(p=>row(p,stats(p),()=>sheet(p,false,true)))):el('p',{},'Aucun itinéraire enregistré. Crée le premier avec « Nouvel itinéraire ».'))}
+ else if(openF===null&&tab==='p'){const L=[...pts].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  B.replaceChildren(...head,L.length?el('ul',{},...L.map(p=>row(p,p.alt!=null?nf.format(p.alt)+' m':'Altitude inconnue',()=>{map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}))):el('p',{},'Aucun point enregistré. Maintiens le doigt sur la carte pour en créer un.'))}
+ else if(openF===null){const rows=[...folders];if(inF('').length||inR('').length||!folders.length)rows.push({id:'',name:'Sans dossier'});
   const all=off=>{for(const f of[...folders,{id:''}])mask(f.id,off);pins();shelf()};
   const inp=el('input',{type:'text',placeholder:'Nouveau dossier','aria-label':'Nom du nouveau dossier',maxLength:40,autocomplete:'off'});
-  B.replaceChildren(el('div',{className:'row'},el('h2',{},'Mes dossiers')),
+  B.replaceChildren(...head,
    el('ul',{},...rows.map(f=>el('li',{},el('label',{className:'f'},el('input',{type:'checkbox',checked:!masked.has(f.id),onchange:e=>{mask(f.id,!e.target.checked);pins()}}),dot(f),el('span',{className:'nm'},f.name),el('span',{className:'ct'},String(inF(f.id).length+inR(f.id).length))),
      el('button',{type:'button','aria-label':'Ouvrir '+f.name,onclick:()=>{openF=f.id;B.scrollTop=0;shelf()}},'›')))),
    el('div',{className:'row'},el('button',{type:'button',style:'flex:1',onclick:()=>all(false)},'Tout afficher'),el('button',{type:'button',style:'flex:1',onclick:()=>all(true)},'Tout masquer')),
    el('form',{className:'row',style:'margin-top:8px',onsubmit:e=>{e.preventDefault();const v=inp.value;inp.value='';inp.blur();const n=folders.length,f=newFolder(v);if(f){if(folders.length===n)say('Ce dossier existe déjà.',3000);shelf()}}},inp,el('button',{className:'go'},'Créer')),
-   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes dossiers Alpes topo',pts,routes.map(tk))},'Tout exporter (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
+   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes sauvegardes Alpes topo',pts,routes.map(tk))},'Tout exporter (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
  else{const f=folders.find(x=>x.id===openF),list=inF(openF).sort((a,b)=>a.name.localeCompare(b.name,'fr')),ways=inR(openF),some=list.length+ways.length,name=f?f.name:'Sans dossier';
   const edit=o=>saveItem('folders',{...f,...o,maj:Date.now()});let sure=0;
   const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
     if(folders.some(x=>x.id!==f.id&&flat(x.name)===flat(v))){inp.value=f.name;say('Un autre dossier porte déjà ce nom.',4000);return}setTimeout(()=>edit({name:v}))}});
-  B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name)),
+  B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name),close()),
    ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':k,'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
    el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
@@ -1186,7 +1189,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  B.scrollTop=top};
-$('fb').onclick=()=>{if($('fo').hidden){openF=null;card(null);panel('fo');shelf()}else panel('')};
+$('fb').onclick=()=>{if($('fo').hidden){openF=null;tab='d';card(null);sheet(null,true);panel('fo');shelf()}else panel('')};
 const pickF=(id,sel='pf',inp='nf')=>{const l=$(sel);l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$(inp).hidden=true;$(inp).value=''};
 for(const[sel,inp]of[['pf','nf'],['sf','sz']])$(sel).onchange=e=>{const n=e.target.value==='+';$(inp).hidden=!n;if(n)$(inp).focus()};
 const picked=(sel,inp)=>{const d=$(sel).value;if(d!=='+')return d;const v=$(inp).value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$(inp).focus();return null}return newFolder(v)?.id??null};
@@ -1237,15 +1240,13 @@ $('sv').onsubmit=e=>{e.preventDefault();const p=look,d=picked('sf','sz');if(d===
  if(!p){rid=q.id;chg=false}if(rid===q.id)$('gn').value=name;sheet(null,true);lists();draw();const f=folders.find(x=>x.id===d);say(`Itinéraire enregistré ${f?`dans « ${f.name} »`:where()}.`,3000)};
 const load=p=>{try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;if(wps.length)keep();wps=o.wps;segs=o.segs;rid=p.id;act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';chg=false;$('gn').value=p.name;if(!tracing)trace(true);setMode('snap');lists();kind();draw();run();say('Glisse un point pour le déplacer, touche-le pour le supprimer. Glisse un + pour ajouter une étape. Touche la carte pour prolonger.',12000);
   map.fitBounds(L.latLngBounds(track().map(q=>[q[0],q[1]])),{paddingTopLeft:[30,Math.min(150,map.getSize().y*.2)],paddingBottomRight:[70,320],maxZoom:16})}catch{say('Cet itinéraire est illisible.',5000)}};
-$('rl').onchange=e=>{const p=routes.find(x=>x.id===e.target.value);if(p){trace(false);lists();sheet(p,false,true)}else e.target.value=rid||''};
 $('se').onclick=()=>{const p=look;sheet(null,true);load(p)};
 $('sw').onclick=()=>{sheet(null,true);$('rt').onclick()};
 $('sg').onclick=()=>gpx(look.name,[],[tk(look)]);
 let sureS=0;$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent='Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
  sureS=0;const id=look.id;sheet(null,true);if(rid===id)rid=null;if(dropItem('routes',id)){draw();say('Itinéraire supprimé.',3000)}};
 map.on('zoomend',()=>document.body.classList.toggle('far2',map.getZoom()<11));document.body.classList.toggle('far2',map.getZoom()<11);
-let sureR=0;$('rd').onclick=()=>{if(Date.now()-sureR>4000){sureR=Date.now();$('rd').textContent='Confirmer ?';setTimeout(()=>$('rd').textContent='Supprimer',4000);return}
- sureR=0;$('rd').textContent='Supprimer';const id=rid;rid=null;if(dropItem('routes',id)){draw();say('Itinéraire supprimé. Le tracé reste sur la carte.',4000)}};
+
 $('gn').onchange=()=>{chg=true;draw()};
 
 // ---------- Compte ----------
