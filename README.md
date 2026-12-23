@@ -14,6 +14,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse.
 - Vitesses par activité réglables dans le profil (à plat, montée, descente), valeurs de base par défaut.
+- Sans compte : 3 itinéraires et 9 points au plus, sur l'appareil. Au-delà, un écran propose la connexion Google.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
