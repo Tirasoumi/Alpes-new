@@ -839,18 +839,25 @@ const alt=async([la,lo])=>{const[u,w]=norm([lo,la]),n=256*2**DZ,x=u*n-.5,y=w*n-.
  const[a,b,c,d]=await Promise.all([px(X,Y),px(X+1,Y),px(X,Y+1),px(X+1,Y+1)]);return(a*(1-f)+b*f)*(1-g)+(c*(1-f)+d*f)*g};
 const withAlt=async p=>{const q=dense(p,30);try{const e=await Promise.all(q.map(alt));return q.map((v,i)=>[v[0],v[1],Math.round(e[i]*10)/10])}catch{return q}};
 
-// Suivi des sentiers (données OpenStreetMap) : Valhalla d'abord, BRouter en relais
+// Suivi des sentiers : calcul IGN en France, sinon moteurs OpenStreetMap essayés l'un après l'autre
 class NoPath extends Error{}
 const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
- try{const r=await fetch(u,{signal:c.signal});return[r.ok,await r.text()]}finally{clearTimeout(t)}};
+ try{const r=await fetch(u,{signal:c.signal});return[r.ok,await r.text(),r.status]}catch(e){throw new Error(c.signal.aborted?'délai dépassé':'réseau')}finally{clearTimeout(t)}};
 const poly6=e=>{const o=[];let i=0,la=0,lo=0;const n=()=>{let v=0,s=0,c;do{c=e.charCodeAt(i++)-63;v|=(c&31)<<s;s+=5}while(c>=32);return v&1?~(v>>1):v>>1};while(i<e.length){la+=n();lo+=n();o.push([la/1e6,lo/1e6])}return o};
-const valhalla=async(a,b)=>{const[ok,x]=await get('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify({locations:[a,b].map(p=>({lat:p[0],lon:p[1]})),costing:'pedestrian',costing_options:{pedestrian:{max_hiking_difficulty:6,use_tracks:1,use_hills:1,walkway_factor:.8}},directions_type:'none'})));
- if(!ok){if(/"error_code":\s*(171|442)\b/.test(x))throw new NoPath();throw new Error('valhalla')}return poly6(JSON.parse(x).trip.legs[0].shape)};
-const brouter=async(a,b)=>{const[ok,x]=await get('https://brouter.de/brouter?lonlats='+encodeURIComponent(`${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}`)+'&profile=hiking-mountain&alternativeidx=0&format=geojson');
- if(!ok||x[0]!=='{'){if(/not mapped|no track found|island/i.test(x))throw new NoPath();throw new Error('brouter')}return JSON.parse(x).features[0].geometry.coordinates.map(p=>[p[1],p[0]])};
-const follow=async(a,b)=>{let none=false;for(const m of[valhalla,brouter])try{const p=await m(a,b);
-  if(p.length<2||dist(a,p[0])>300||dist(b,p[p.length-1])>300)throw new NoPath();return p}catch(e){if(e instanceof NoPath)none=true}
- throw none?new NoPath():new Error('service')};
+const valhalla=async(a,b)=>{const[ok,x,n]=await get('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify({locations:[a,b].map(p=>({lat:p[0],lon:p[1]})),costing:'pedestrian',costing_options:{pedestrian:{max_hiking_difficulty:6,use_tracks:1,use_hills:1,walkway_factor:.8}},directions_type:'none'})));
+ if(!ok){if(/"error_code":\s*(171|442)\b/.test(x))throw new NoPath();throw new Error(n)}return poly6(JSON.parse(x).trip.legs[0].shape)};
+const brouter=async(a,b)=>{const[ok,x,n]=await get('https://brouter.de/brouter?lonlats='+encodeURIComponent(`${a[1].toFixed(6)},${a[0].toFixed(6)}|${b[1].toFixed(6)},${b[0].toFixed(6)}`)+'&profile=hiking-mountain&alternativeidx=0&format=geojson');
+ if(!ok||x[0]!=='{'){if(/not mapped|no track found|island/i.test(x))throw new NoPath();throw new Error(n)}return JSON.parse(x).features[0].geometry.coordinates.map(p=>[p[1],p[0]])};
+const ll=p=>p[1].toFixed(6)+','+p[0].toFixed(6);
+const ign=async(a,b)=>{const[ok,x,n]=await get(`https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=pedestrian&optimization=shortest&start=${ll(a)}&end=${ll(b)}&geometryFormat=geojson&getSteps=false`);
+ if(!ok){if(n===404||/no path|not found/i.test(x))throw new NoPath();throw new Error(n)}return JSON.parse(x).geometry.coordinates.map(p=>[p[1],p[0]])};
+const osrm=async(a,b)=>{const[ok,x,n]=await get(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${ll(a)};${ll(b)}?overview=full&geometries=geojson`);
+ if(!ok){if(/NoRoute|NoSegment/.test(x))throw new NoPath();throw new Error(n)}return JSON.parse(x).routes[0].geometry.coordinates.map(p=>[p[1],p[0]])};
+const inFr=p=>inside(SHAPES.fr,...norm([p[1],p[0]]));
+const follow=async(a,b)=>{let none=false;const why=[];
+ for(const[n,m]of[...(inFr(a)&&inFr(b)?[['IGN',ign]]:[]),['BRouter',brouter],['Valhalla',valhalla],['OSRM',osrm]])try{const p=await m(a,b);
+  if(p.length<2||dist(a,p[0])>300||dist(b,p[p.length-1])>300)throw new NoPath();return p}catch(e){if(e instanceof NoPath){none=true;if(n==='IGN')break}else why.push(n+' : '+e.message)}
+ throw none?new NoPath():new Error(why.join(', '))};
 
 const gRoute=L.layerGroup().addTo(map),gPts=L.layerGroup().addTo(map);
 const track=()=>{const o=[];segs.forEach((s,i)=>{for(const p of s.pts||[wps[i],wps[i+1]]){const l=o[o.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])o.push(p)}});return o};
@@ -877,7 +884,7 @@ const run=async()=>{if(busy)return;busy=true;let i;
     // Le tracé commence et finit sur le sentier : les points s'y recalent
     const A=i?a:f[0],B=segs.length===i+1?f[f.length-1]:b;p=[A,...f,B];
     if(segs[i]===s){wps=wps.slice();if(wps[i]===a)wps[i]=A;if(wps[i+1]===b&&segs.length===i+1)wps[i+1]=B;else p[p.length-1]=wps[i+1]}
-   }catch(e){s.snap=false;if(segs[i]===s)say(e instanceof NoPath?'Aucun sentier connu près de ces points : tronçon tracé en ligne droite.':'Le calcul des sentiers ne répond pas : tronçon tracé en ligne droite.',6000)}
+   }catch(e){s.snap=false;if(segs[i]===s)say(e instanceof NoPath?'Aucun sentier connu près de ces points : tronçon tracé en ligne droite.':'Le calcul des sentiers ne répond pas : tronçon tracé en ligne droite. ('+e.message+')',9000)}
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw()}
  busy=false;draw()};
 map.on('click',e=>{if(!tracing)return;keep();wps=[...wps,[e.latlng.lat,e.latlng.lng]];if(wps.length>1)segs=[...segs,{snap:mode==='snap',pts:null}];draw();run()});
