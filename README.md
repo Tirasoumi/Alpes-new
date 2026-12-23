@@ -13,6 +13,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
+- Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
