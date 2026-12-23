@@ -710,7 +710,7 @@ button{cursor:pointer}
 :is(#pin,#sv) small{font-size:13px;color:var(--soft)}
 :is(#pin,#sv) select,#nf,#sz{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:#fff}:is(#pin,#sv) [hidden]{display:none}
 :is(#pin,#sv) button{height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 14px}
-#fo{font-size:15px;background:#fff;border-radius:16px;padding:14px}
+#fo{scroll-margin-top:calc(14px + var(--safe-area-inset-top,env(safe-area-inset-top)));font-size:15px;background:#fff;border-radius:16px;padding:14px}
 #fo[hidden],#fo [hidden]{display:none}
 #fo .tabs{grid-template-columns:1.1fr 1.2fr 1fr;margin:10px 0 4px}#fo .tabs button{background:none;padding:0 4px;font-size:14px}#fo .tabs [aria-pressed=true]{background:var(--ink);color:#fff}#fo .x{width:44px;padding:0;font-size:18px}#fo h2{font-size:19px;margin:0;flex:1;overflow-wrap:anywhere}#fo p{margin:8px 0;color:var(--soft);font-size:14px}
 #fo button{min-height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;padding:0 12px}#fo .go{background:var(--ink);color:#fff}#fo .warn{color:var(--acc)}#fo .wide{width:100%;margin-top:8px}
@@ -1217,7 +1217,7 @@ const trace=on=>{if(on){card(null);sheet(null,true)}else if(rid&&!chg&&wps.lengt
 const create=()=>{if(!tracing&&(wps.length||act)){const n=wps.length;blank();if(n>1)say('Nouvel itinéraire. La flèche remet le précédent.',4000)}trace(true)};
 // Le + ouvre un menu : nouvel itinéraire, itinéraires enregistrés, ou tracé laissé en plan
 const menu=on=>{$('menu').hidden=!on;document.body.classList.toggle('menu',on);$('rt').setAttribute('aria-expanded',on);if(on){say('');panel('');seek(false);$('mq').textContent=`(${routes.length})`;$('mc').hidden=!(wps.length>1&&(chg||!rid))}};
-$('rt').onclick=()=>menu($('menu').hidden);$('veil').onclick=()=>menu(false);$('mn').onclick=()=>{menu(false);create()};$('mc').onclick=()=>{menu(false);trace(true)};$('mk').onclick=()=>{menu(false);tab='i';$('fb').onclick()};
+$('rt').onclick=()=>menu($('menu').hidden);$('veil').onclick=()=>menu(false);$('mn').onclick=()=>{menu(false);create()};$('mc').onclick=()=>{menu(false);trace(true)};$('mk').onclick=()=>{menu(false);tab='i';$('fb').onclick();$('fo').scrollIntoView()};
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('rx').onclick=()=>{trace(false);if(wps.length>1)say('Itinéraire non enregistré.',10000,['Reprendre',()=>trace(true)])};
 const setMode=m=>{mode=m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));freehand();draw()};
@@ -1309,7 +1309,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  $('prof').scrollTop=top};
-$('fb').onclick=()=>{openF=null;card(null);sheet(null,true);panel('fo');$('prof').scrollTop=0;shelf()};
+$('fb').onclick=()=>{say('');openF=null;card(null);sheet(null,true);panel('fo');$('prof').scrollTop=0;shelf()};
 const pickF=(id,sel='pf',inp='nf')=>{const l=$(sel);l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$(inp).hidden=true;$(inp).value=''};
 for(const[sel,inp]of[['pf','nf'],['sf','sz']])$(sel).onchange=e=>{const n=e.target.value==='+';$(inp).hidden=!n;if(n)$(inp).focus()};
 const picked=(sel,inp)=>{const d=$(sel).value;if(d!=='+')return d;const v=$(inp).value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$(inp).focus();return null}return newFolder(v)?.id??null};
