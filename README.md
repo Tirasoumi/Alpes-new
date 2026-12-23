@@ -7,6 +7,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Activité demandée pour chaque itinéraire (randonnée, trail, à pied, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
 - Tracé libre : si le réseau de l'activité ne mène pas au point, l'appli prend les sentiers d'été, puis calcule un passage sur le relief (tirets). Un itinéraire connu écarté est proposé, pas imposé. Le mode « Hors sentier » force le calcul sur le relief ; il ignore barres, crevasses et torrents.
 - Dossiers communs aux points et aux itinéraires : à la couleur du dossier sur la carte, affichables séparément, exportables en un seul GPX.
+- Modification : glisser un point, le toucher pour le supprimer, glisser un « + » pour ajouter une étape.
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
