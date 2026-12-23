@@ -9,4 +9,4 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 
 Tout le code de l'appli est dans `index.html`.
 
-Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : Photon (komoot). Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Relief : Terrain Tiles. Carte affichée avec Leaflet.
+Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Relief : Terrain Tiles. Carte affichée avec Leaflet.

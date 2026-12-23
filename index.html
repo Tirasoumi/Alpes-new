@@ -815,12 +815,22 @@ let dot;$('me').onclick=()=>{if(!navigator.geolocation)return say('Position indi
  say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{const q=[p.coords.latitude,p.coords.longitude];
   if(!ALPS.contains(q))return say('Ta position est hors des Alpes.',5000);say('');dot?.remove();dot=L.marker(q,{icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);map.setView(q,15)},
   ()=>say('Position refusée ou bloquée. Autorise la localisation pour ce site dans Chrome.',7000),{enableHighAccuracy:true,timeout:15000})};
+// Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (Italie), interrogés ensemble
+const js=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const FIND=[
+ ['fr',async q=>(await js('https://data.geopf.fr/geocodage/search?index=poi&limit=20&lon=6.6&lat=45.3&q='+q)).features.map(({properties:p,geometry:g})=>[p.toponym||[].concat(p.name)[0],[[].concat(p.city||[])[0],'France'],g.coordinates[1],g.coordinates[0]])],
+ ['ch',async q=>(await js('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&sr=4326&limit=20&lang=fr&origins=gazetteer&searchText='+q)).results.filter(r=>!/HALTESTELLE/.test(r.attrs.objectclass)).map(({attrs:p})=>{const d=new DOMParser().parseFromString(p.label,'text/html').body,n=d.querySelector('b')?.textContent.trim()||d.textContent.trim(),w=d.textContent.split(' - ').pop().trim();return[n,[w,'Suisse'],p.lat,p.lon]})],
+ ['it',async q=>((await js('https://geocoding-api.open-meteo.com/v1/search?count=50&language=fr&countryCode=IT&name='+q)).results||[]).map(p=>[p.name,[p.admin3,p.admin1,'Italie'],p.latitude,p.longitude])],
+ ['it',async q=>(await js('https://photon.komoot.io/api/?lang=fr&limit=20&bbox=6.6,43.7,13.8,47.1&q='+q)).features.map(({properties:p,geometry:g})=>[p.name||'',[p.city||p.county,p.state,'Italie'],g.coordinates[1],g.coordinates[0]])]];
+const flat=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 $('f').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim(),R=$('res');if(!q)return;R.innerHTML='<p>Recherche…</p>';$('q').blur();
- try{const r=await fetch('https://photon.komoot.io/api/?lang=fr&limit=15&bbox=4.9,43.45,14,47.65&q='+encodeURIComponent(q));if(!r.ok)throw 0;const d=await r.json();R.textContent='';
-  d.features=d.features.filter(f=>Object.values(SHAPES).some(z=>inside(z,...norm(f.geometry.coordinates)))).slice(0,6);
-  if(!d.features.length)R.innerHTML='<p>Aucun lieu trouvé dans les Alpes.</p>';
-  for(const{properties:p,geometry:g}of d.features){const b=document.createElement('button'),s=document.createElement('small');b.textContent=p.name||p.street||q;s.textContent=[p.city||p.county,p.state,p.country].filter(Boolean).join(', ');b.append(s);b.onclick=()=>{R.textContent='';map.setView([g.coordinates[1],g.coordinates[0]],15)};R.append(b)}
- }catch{R.innerHTML='<p>La recherche ne répond pas. Vérifie le réseau.</p>'}};
+ const all=await Promise.allSettled(FIND.map(([,f])=>f(encodeURIComponent(q)))),k=flat(q),out=[];
+ if(all.every(r=>r.status==='rejected')){R.innerHTML='<p>La recherche ne répond pas. Vérifie le réseau.</p>';return}
+ all.forEach((r,i)=>{if(r.status==='fulfilled')r.value.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]);out.push([(n===k?0:n.startsWith(k)?100:n.includes(k)?200:300)+j,v])}})});
+ out.sort((x,y)=>x[0]-y[0]);const seen=[];R.textContent='';
+ for(const[,v]of out){if(seen.length===6)break;if(seen.some(w=>flat(w[0])===flat(v[0])&&Math.hypot(w[2]-v[2],w[3]-v[3])<.03))continue;seen.push(v);
+  const b=document.createElement('button'),m=document.createElement('small');b.type='button';b.textContent=v[0];m.textContent=[...new Set(v[1].filter(Boolean))].join(', ');b.append(m);b.onclick=()=>{R.textContent='';map.setView([v[2],v[3]],15)};R.append(b)}
+ if(!seen.length)R.innerHTML='<p>Aucun lieu trouvé dans la zone.</p>'};
 
 // ---------- Itinéraire ----------
 // wps : points posés. segs[i] relie wps[i] à wps[i+1] : {snap, pts:[[lat,lon,alt]…] ou null tant que le calcul n'est pas fini}.
