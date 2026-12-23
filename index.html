@@ -989,7 +989,7 @@ const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=nul
  const got=(await Promise.all(A.best(g).map(q=>q[0]==='Valhalla'?line=line.then(()=>ask(q)):ask(q)))).flat();
  if(!got.length&&!(none&&!why.length))for(const q of A.use){got.push(...await ask(q));if(got.length)break}
  if(!got.length)throw none||new Error(why.join(', '));
- const all=await Promise.all(got.map(async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null;return{v:g==='court'?d:!z?Infinity:g==='plat'?z[0]+d/1000:hours(d,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/A0.pace[0],up:z&&z[0],p}}));
+ const all=await Promise.all(got.map(async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null,gap=dist(a,p[0])+dist(b,p[p.length-1]),e=d+3*gap;return{v:g==='court'?e:!z?Infinity:g==='plat'?z[0]+gap/4+e/1000:hours(e,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/A0.pace[0],up:z&&z[0],p}}));
  all.sort((x,y)=>x.v===y.v?x.d-y.d:x.v-y.v);all[0].sure=!why.length;return all[0]};
 const ALL={best:g=>[IGN,...foot({max_hiking_difficulty:6,use_hills:1})(g)],use:[BR('hiking-mountain'),OS('foot')]};
 const quiet=e=>{if(e instanceof NoPath)return null;throw e};
