@@ -2,7 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
-const KINDS = ['points', 'routes', 'folders'];
+const KINDS = ['points', 'routes', 'folders', 'prefs'];
 let auth, db;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
