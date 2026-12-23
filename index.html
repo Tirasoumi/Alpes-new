@@ -765,6 +765,7 @@ body.trace :is(#nav,#rt,#chips),body.pin :is(#nav,#rt,#side,#bar,.leaflet-contro
 #wg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}#wg button{height:84px;border:2px solid transparent;border-radius:16px;background:#fff;font-weight:600;font-size:16px;display:grid;justify-items:center;align-content:center;gap:6px;padding:0 6px}#wg svg{width:28px;height:28px}#wg [aria-pressed=true]{background:var(--acc);color:#fff}
 #wo,#wl{width:100%;height:54px;border:0;border-radius:14px;font-weight:600;font-size:17px;background:var(--ink);color:#fff}#wo:disabled{opacity:.35}#wl{background:none;color:var(--soft);font-size:15px;height:48px;margin-top:6px}
 #pa{background:#fff;border-radius:16px;padding:14px}#pa h2{font-size:19px;margin:0}#pa p{margin:4px 0 10px;color:var(--soft);font-size:14px}#pg{display:flex;flex-wrap:wrap;gap:8px}#pg button{height:44px;border:0;border-radius:22px;background:#edf1ee;font-weight:600;font-size:15px;padding:0 15px;display:flex;align-items:center;gap:8px}#pg svg{width:20px;height:20px}#pg [aria-pressed=true]{background:var(--ink);color:#fff}
+.lk{height:auto!important;min-height:0;padding:4px 0!important;background:none!important;color:var(--acc);text-decoration:underline;font-size:13px!important}#pv{background:#fff;border-radius:16px;padding:14px;scroll-margin-top:calc(14px + var(--safe-area-inset-top,env(safe-area-inset-top)))}#pv h2{font-size:19px;margin:0}#pv p{margin:4px 0 10px;color:var(--soft);font-size:14px}#pv [hidden]{display:none!important}#pv select{width:100%;height:46px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;font-weight:600;background:#fff}#pv .v{display:flex;align-items:center;gap:6px;min-height:58px;border-bottom:1px solid var(--line)}#pv .v span{flex:1;font-weight:600;font-size:15px}#pv .v small{display:block;font-weight:400;font-size:13px;color:var(--soft)}#pv .v button{width:46px;height:44px;border:0;border-radius:8px;background:#edf1ee;font-size:22px}#pv .v input{width:72px;height:44px;border:1px solid var(--line);border-radius:8px;text-align:center;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;background:#fff}#pv #vn{margin:10px 0 0}#pv #vr{width:100%;height:44px;border:0;border-radius:8px;background:#edf1ee;font-weight:600;margin-top:10px}
 #prof details{background:#fff;border-radius:16px;padding:0 14px;font-size:14px}#prof summary{min-height:48px;line-height:48px;font-weight:600;cursor:pointer}#prof details label{display:grid;gap:4px;padding-bottom:12px}#prof details input{height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}#prof details a{color:var(--acc);display:block;padding:0 0 14px}
 #top{border-radius:14px}#f>svg{width:22px;height:22px;flex:none;align-self:center;margin-left:14px;color:var(--soft)}#f button{display:none}body.seek #f button{display:block}#q:focus-visible{outline:none}#top:focus-within{outline:3px solid var(--acc)}#f .xx{width:48px;font-size:18px;color:var(--soft)}
 </style></head><body>
@@ -788,6 +789,7 @@ body.trace :is(#nav,#rt,#chips),body.pin :is(#nav,#rt,#side,#bar,.leaflet-contro
 <div id="ai" class="row" hidden><button id="ou" type="button">Se déconnecter</button><button id="rm" type="button">Supprimer le compte</button></div></div>
 <section id="pa" hidden><h2>Mes activités</h2><p>Elles s’affichent sous la barre de recherche, avec leurs itinéraires connus.</p><div id="pg"></div></section>
 <div id="fo" hidden></div>
+<section id="pv"><h2>Mes vitesses</h2><p>Elles servent à estimer le temps de tes itinéraires et à choisir le tracé le plus rapide.</p><select id="vs" aria-label="Activité"></select><div id="v0" class="v"></div><div id="v1" class="v"></div><div id="v2" class="v"></div><p id="vn">À vélo, la descente est comptée comme du plat.</p><button id="vr" type="button" hidden>Revenir aux vitesses de base</button></section>
 <details><summary>Réglages avancés</summary><label>Clé IGN personnelle<input id="k" autocomplete="off" placeholder="Clé partagée utilisée"></label><a href="confidentialite.html">Données personnelles</a></details></div>
 <div id="set" class="card pop" hidden><h2>Fond de carte</h2><div id="fc" role="group" aria-label="Fond de carte"></div><label>Opacité des pentes<input id="so" type="range" min="20" max="100" value="55"></label></div>
 <div id="mas" class="card pop" hidden></div>
@@ -1075,7 +1077,7 @@ const ski=async(a,b)=>{const m=.012,x0=Math.floor((Math.min(a[1],b[1])-m)*10),x1
   const push=v=>{let i=H.push(v)-1;while(i){const u=(i-1)>>1;if(H[u][0]<=H[i][0])break;[H[u],H[i]]=[H[i],H[u]];i=u}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[i][0]<=H[c][0])break;[H[i],H[c]]=[H[c],H[i]];i=c}}return t};
   while(H.length){const[d,i]=pop();if(i===T)break;if(d>D[i])continue;for(const[j,c]of E[i]){const w=d+cost(c,Z?Z[j]-Z[i]:0);if(w<D[j]){D[j]=w;P[j]=i;push([w,j])}}}
   if(D[T]===Infinity)throw new NoPath();const o=[];for(let i=P[T];i>=0&&i!==S;i=P[i])o.push(N[i]);if(o.length<2)throw new NoPath();return o.reverse()};
- const out=[path(c=>c)];if(Z){const[v,u,w]=ACTS.ski.pace;out.push(path(goal==='plat'?(c,z)=>Math.max(z,0)+c*.01:(c,z)=>c/v/1000+(z>0?z/u:-z/w)))}return out};
+ const out=[path(c=>c)];if(Z){const[v,u,w]=pace('ski');out.push(path(goal==='plat'?(c,z)=>Math.max(z,0)+c*.01:(c,z)=>c/v/1000+(z>0?z/u:-z/w)))}return out};
 
 // Chaque activité a son réseau et ses moteurs, essayés dans l'ordre
 // `best` : demandes comparées entre elles selon la priorité. `use` : secours, essayés un par un si aucune n'aboutit.
@@ -1097,13 +1099,18 @@ const ACTS={
  ski:{detour:3,found:'Itinéraire de ski connu',name:'Ski de rando',on:'Sur tracés',none:'tracé de ski de rando',pace:[4,400,2000],best:()=>[['Tracés',ski]],use:[]},
  autre:{detour:3,found:'Chemin connu',name:'Autre',on:'Sur chemins',none:'chemin',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]}};
 const long=t=>{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);return d};
+// Vitesses réglées par l'utilisateur, par activité ; à défaut, celles d'ACTS
+const nd=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1}),LIM=[[1,60],[50,3000],[50,10000]];
+const okPace=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>ACTS[k]&&Array.isArray(v)&&v.length===ACTS[k].pace.length&&v.every((x,i)=>Number.isFinite(x)&&x>=LIM[i][0]&&x<=LIM[i][1])));
+let mine={};try{mine=okPace(JSON.parse(store.get('vitesses')))}catch{}
+const pace=k=>mine[k]||ACTS[k].pace;
 // Temps de marche classique : le plus long des deux temps (plat ou dénivelé), plus la moitié de l'autre
-const hours=(d,up,dn,k)=>{const[v,u,w]=ACTS[k].pace,h=d/1000/v,z=up/u+(w?dn/w:0);return Math.max(h,z)+Math.min(h,z)/2};
+const hours=(d,up,dn,k)=>{const[v,u,w]=pace(k),h=d/1000/v,z=up/u+(w?dn/w:0);return Math.max(h,z)+Math.min(h,z)/2};
 // Temps d'un tracé enregistré ou en cours : hors sentier compté 40 % plus long, portage au rythme de la marche
-const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==null))return null;const d=S.reduce((n,v)=>n+long(v.pts),0),[u,n]=climb(t),off=k!=='ski'&&S.some(v=>v.off),walk=S.some(v=>v.walk),mix=S.some(v=>v.off||v.walk),[a,b,c]=ACTS[k].pace;
+const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==null))return null;const d=S.reduce((n,v)=>n+long(v.pts),0),[u,n]=climb(t),off=k!=='ski'&&S.some(v=>v.off),walk=S.some(v=>v.walk),mix=S.some(v=>v.off||v.walk),[a,b,c]=pace(k);
  return{d,u,n,off,walk,mix,hd:d/1000/a,hz:u/b+(c?n/c:0),h:mix?S.reduce((T,v)=>{const[x,y]=climb(v.pts),q=v.walk?'rando':k;return T+hours(long(v.pts),x,y,q)*(v.off&&q!=='ski'?1.4:1)},0):hours(d,u,n,k)}};
 const clock=h=>{const q=Math.max(1,Math.round(h*12))*5;return q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')};
-const speeds=(k,e)=>{const[a,b,c]=ACTS[k].pace;return`${a} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
+const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[k]?'Tes vitesses':'Hypothèses'} : ${nd.format(a)} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
 const SHY={ski:27,alpi:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
@@ -1134,7 +1141,7 @@ const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=nul
  const got=(await Promise.all(A.best(g).map(q=>q[0]==='Valhalla'?line=line.then(()=>ask(q)):ask(q)))).flat();
  if(!got.length&&(A.tar||!(none&&!why.length)))for(const q of A.use){got.push(...await ask(q));if(got.length)break}
  if(!got.length)throw none||new Error(why.join(', '));
- const rate=async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null,gap=dist(a,p[0])+dist(b,p[p.length-1]),e=d+3*gap;return{v:g==='court'?e:!z?Infinity:g==='plat'?z[0]+gap/4+e/1000:hours(e,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/A0.pace[0],up:z&&z[0],p}};
+ const rate=async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null,gap=dist(a,p[0])+dist(b,p[p.length-1]),e=d+3*gap;return{v:g==='court'?e:!z?Infinity:g==='plat'?z[0]+gap/4+e/1000:hours(e,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/pace(k)[0],up:z&&z[0],p}};
  const all=await Promise.all(got.map(rate));
  all.sort((x,y)=>x.v===y.v?x.d-y.d:x.v-y.v);if(A.tar){// le premier trajet propre dans l'ordre de la priorité ; à défaut, le plus propre
   const seen=[];let sure=!why.length;for(const q of all){if(seen.some(o=>Math.abs(o.d-q.d)<20))continue;const m=await rough(q.p);if(m===null){sure=false;continue}q.bad=m;seen.push(q);if(m<=300)break}
@@ -1148,7 +1155,7 @@ const known=new Map();
 // 1. le réseau de l'activité ; 2. à défaut, ou s'il impose un grand détour, les sentiers d'été ; 3. sinon le terrain.
 // Un itinéraire connu écarté est proposé, jamais imposé.
 const follow=async(a,b)=>{const k=act||'rando',A=ACTS[k],bike=!A.pace[2],D=dist(a,b),near=bike?300:Math.min(300,Math.max(40,24*156543*Math.cos(a[0]*rad)/2**map.getZoom()));
- const id=[k,goal,near,...a,...b].join();if(known.has(id))return known.get(id);
+ const id=[k,goal,pace(k),near,...a,...b].join();if(known.has(id))return known.get(id);
  // Au-delà de la précision du doigt, le point ne bouge pas : il est relié au réseau par le terrain
  const join=async p=>{let off=0;const z=p[p.length-1],side=async(u,v)=>{if(dist(u,v)<=near)return[];let q=[u,v];try{q=(await wild(u,v)).p}catch{}off+=long(q);return q};return{p:[...await side(a,p[0]),...p,...await side(z,b)],off}};
  let lost=null;const N=await net(a,b,A,300).catch(e=>{if(!(e instanceof NoPath)&&k!=='ski')throw e;lost=e;return null});
@@ -1203,7 +1210,7 @@ const draw=()=>{if(grab?.on)return;release();bubble(null);gRoute.clearLayers();g
  else if(!segs.length)h='Touche la carte pour poser le point suivant.';
  else{const d=long(t);h=`<b>${nk.format(d/1000)} km`;
   if(wait)h+='</b><small>Calcul du tracé…';else if(e=estim(segs,act||'rando'))h+=` · ≈ ${clock(e.h)}</b><small>D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m`;else h+='</b><small>Dénivelé indisponible';h+='</small>'}
- $('st').innerHTML=h;$('hy').textContent=e?`Hypothèses : ${speeds(act||'rando',e)}.`:'';$('ru').disabled=!past.length;$('rs').disabled=!segs.length||wait;
+ $('st').innerHTML=h;$('hy').textContent=e?speeds(act||'rando',e)+'.':'';$('ru').disabled=!past.length;$('rs').disabled=!segs.length||wait;
  store.set('route',JSON.stringify({on:tracing&&!!act,rid,chg,act,but:goal,dos,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,wild:s.wild,off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,wild:s.wild,pts:null,raw:s.raw})}))};
 const drawn=v=>!v.snap&&!v.miss;
 // Retire un point : ses deux tronçons n'en font plus qu'un ; un dessin à la main garde sa forme
@@ -1256,7 +1263,20 @@ const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après Op
 let known3=new Set();try{const o=JSON.parse(store.get('connus'));if(Array.isArray(o))known3=new Set(o)}catch{}
 // Les activités appartiennent au compte : sans connexion, il n'y en a pas
 const favs=()=>user?[...new Set((remote.prefs[0]?.acts||[]).map(k=>k==='pied'?'rando':k))].filter(k=>NET[k]):[];
-const setFavs=acts=>saveItem('prefs',{id:'profil',acts,maj:Date.now()});
+const setFavs=acts=>saveItem('prefs',{id:'profil',acts,pace:mine,maj:Date.now()});
+// Mes vitesses : gardées sur l'appareil, et dans le compte quand il y en a un
+let vk=null,vt=0,seenP=null;
+const pullPace=()=>{const p=user&&remote.prefs[0];if(vt||!p||!p.pace||p===seenP)return;seenP=p;const n=okPace(p.pace);if(JSON.stringify(n)===JSON.stringify(mine))return;mine=n;store.set('vitesses',JSON.stringify(mine))};
+const setPace=(i,v)=>{const d=ACTS[vk].pace,p=[...pace(vk)];if(i===null)delete mine[vk];else{p[i]=Math.min(LIM[i][1],Math.max(LIM[i][0],Math.round(v*10)/10));if(p.every((x,j)=>x===d[j]))delete mine[vk];else mine[vk]=p}
+ store.set('vitesses',JSON.stringify(mine));clearTimeout(vt);vt=setTimeout(()=>{vt=0;if(user&&remote.prefs.length)setFavs(remote.prefs[0].acts)},700);speedBox()};
+const speedBox=()=>{if(!vk)vk=favs()[0]||(ACTS[store.get('activite')]?store.get('activite'):'rando');const s=$('vs'),F=favs();s.replaceChildren(...[...F,...Object.keys(ACTS).filter(k=>!F.includes(k))].map(k=>new Option(ACTS[k].name+(mine[k]?' (réglée)':''),k)));s.value=vk;
+ const p=pace(vk),d=ACTS[vk].pace;[0,1,2].forEach(i=>{const R=$('v'+i),n=R.querySelector('input');R.hidden=i>=p.length;if(R.hidden)return;if(document.activeElement!==n)n.value=String(p[i]).replace('.',',');R.querySelector('small').textContent=['km/h','m/h','m/h'][i]+(p[i]===d[i]?'':` · base ${nd.format(d[i])}`)});
+ $('vn').hidden=p.length>2;$('vr').hidden=!mine[vk]};
+[['À plat',0],['Montée',1],['Descente',2]].forEach(([t,i])=>{const n=document.createElement('input'),R=$('v'+i),b=q=>{const x=document.createElement('button');x.type='button';x.textContent=q>0?'+':'−';x.setAttribute('aria-label',(q>0?'Augmenter : ':'Réduire : ')+t.toLowerCase());x.onclick=()=>{const v=pace(vk)[i],st=i===0?(v+q*.01<10?.5:1):i===1?50:100;setPace(i,q>0?Math.floor(v/st+1e-6)*st+st:Math.ceil(v/st-1e-6)*st-st)};return x};
+ n.type='text';n.inputMode='decimal';n.setAttribute('aria-label',t);n.onfocus=()=>n.select();n.onkeydown=e=>{if(e.key==='Enter')n.blur()};n.onblur=()=>{const v=parseFloat(n.value.replace(/\s/g,'').replace(',','.'));if(v>0&&v!==pace(vk)[i])setPace(i,v);else speedBox()};
+ const l=document.createElement('span'),m=document.createElement('small');l.append(t,m);R.append(l,b(-1),n,b(1))});
+$('vs').onchange=()=>{vk=$('vs').value;speedBox()};$('vr').onclick=()=>setPace(null);
+const tune=k=>{vk=k;$('fb').onclick();speedBox();$('pv').scrollIntoView()};
 const netOn=k=>favs().some(a=>known3.has(a)&&NET[a].includes(k))||k==='ski'&&tracing&&act==='ski';
 const nets=()=>{for(const[k,l]of Object.entries(NETS)){const on=netOn(k);l.forEach(x=>on?x.addTo(map):x.remove())}};
 const ICO=(d=>k=>{const e=document.createElement('span');e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d[k]}</svg>`;return e.firstChild})((b=>({route:b,gravel:b,vtt:b,ski:'<path d="M4 20 18 5M9 21 21 9M15 4l5 5"/>',trail:'<circle cx="15" cy="4.500" r="1.800"/><path d="m5 12 3-4 5 1-2 5 4 3-1 5M11 14l-2 4-5 1M13 9l2 3h4"/>',rando:'<circle cx="12" cy="4" r="1.800"/><path d="m12 8-2 6 3 3 1 5M10 14l-2 8M12 9l3 3h2M18 10v12"/>',alpi:'<path d="m2.500 20 6.500-11 3 4.500 3-4.500 6.500 11zM12 9.500V3l4.500 1.700L12 6.500"/>'}))('<circle cx="5.500" cy="16.500" r="3.500"/><circle cx="18.500" cy="16.500" r="3.500"/><path d="M5.500 16.500 9 9h6l3.500 7.500M9 9l3.500 7.500L15 9M8 6.500h2.500M15 9l-.8-3H17"/>'));
@@ -1264,7 +1284,7 @@ const ICO=(d=>k=>{const e=document.createElement('span');e.innerHTML=`<svg viewB
 // Camptocamp n'autorise pas la lecture depuis un autre site : on y ouvre la zone affichée
 const C2C={alpi:['alpinisme','mountain_climbing,snow_ice_mixed'],ski:['ski de rando','skitouring']};
 const c2c=k=>{const b=map.getBounds(),m=p=>{const q=L.CRS.EPSG3857.project(p);return[Math.round(q.x),Math.round(q.y)]};window.open(`https://www.camptocamp.org/routes?bbox=${[...m(b.getSouthWest()),...m(b.getNorthEast())].join(',')}&act=${C2C[k][1]}`,'_blank','noopener')};
-let lastF=null;const prefs=()=>{const F=favs(),k0=F.join();$('pa').hidden=!user;if(k0!==lastF){lastF=k0;document.querySelectorAll('#chips [data-k]').forEach(b=>b.remove());
+let lastF=null;const prefs=()=>{const F=favs(),k0=F.join();$('pa').hidden=!user;pullPace();speedBox();if(k0!==lastF){lastF=k0;document.querySelectorAll('#chips [data-k]').forEach(b=>b.remove());
   $('mb').before(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),ACTS[k].name);b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))say(k==='alpi'?'Sentiers d’approche balisés, d’après OpenStreetMap.':ABOUT[NET[k][0]],5000)};return b}));
   $('pg').replaceChildren(...Object.keys(NET).map(k=>{const b=document.createElement('button');b.type='button';b.dataset.p=k;b.setAttribute('aria-pressed',F.includes(k));b.append(ICO(k),ACTS[k].name);b.onclick=()=>{const f=favs();setFavs(f.includes(k)?f.filter(x=>x!==k):[...f,k])};return b}));
   for(const k of[...F,...Object.keys(ACTS).filter(k=>!F.includes(k))])$('rg').append(document.querySelector(`[data-a=${k}]`))}
@@ -1427,7 +1447,8 @@ const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv'
  $('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=true;
  const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
  $('si').textContent=e?`${nk.format(p.km||0)} km · ≈ ${clock(e.h)}`:`${nk.format(p.km||0)} km`;$('sj').textContent=(e?`D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m · `:'')+ACTS[k].name;
- $('sk').textContent=e?`Hypothèses : ${speeds(k,e)}.${e.mix?'':` Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`:'Altitudes absentes : ni profil ni temps estimé.';
+ $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`:'Altitudes absentes : ni profil ni temps estimé. ';
+ if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
  trails();profile(p);$('sv').scrollTop=0;if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
 // Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte
