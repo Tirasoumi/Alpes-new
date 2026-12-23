@@ -55,7 +55,12 @@ jobs:
         run: |
           cp app/android/app/build/outputs/apk/release/app-release.apk alpes-topo.apk
           gh release create "v1.0.$APP_BUILD" alpes-topo.apk --target "$GITHUB_SHA" --latest --title "Alpes topo 1.0.$APP_BUILD" --notes "Appli Android. Télécharge alpes-topo.apk et ouvre-le sur ton téléphone."
-      - name: Témoin sans clé
+      - name: APK à signer (sans clé dans GitHub)
         if: env.ANDROID_KEY == ''
         run: |
-          echo "::warning::Compilation réussie, mais la clé ANDROID_KEY manque : aucun APK publié."
+          mkdir "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && git init -q -b a-signer
+          cp "$GITHUB_WORKSPACE/app/android/app/build/outputs/apk/release/app-release-unsigned.apk" .
+          cp "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar" .
+          echo "$GITHUB_SHA $APP_BUILD" > version.txt
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "APK non signé $APP_BUILD"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" a-signer
