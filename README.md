@@ -1,4 +1,4 @@
-# Alpes topo
+# GrosseCarte
 
 Carte topographique des Alpes françaises, suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap en Italie.
 

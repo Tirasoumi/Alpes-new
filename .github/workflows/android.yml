@@ -53,8 +53,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/android/app/build/outputs/apk/release/app-release.apk alpes-topo.apk
-          gh release create "v1.0.$APP_BUILD" alpes-topo.apk --target "$GITHUB_SHA" --latest --title "Alpes topo 1.0.$APP_BUILD" --notes "Appli Android. Télécharge alpes-topo.apk et ouvre-le sur ton téléphone."
+          cp app/android/app/build/outputs/apk/release/app-release.apk GrosseCarte.apk
+          gh release create "v2.0.$APP_BUILD" GrosseCarte.apk --target "$GITHUB_SHA" --latest --title "GrosseCarte 2.0.$APP_BUILD" --notes "Appli Android. Télécharge GrosseCarte.apk et ouvre-le sur ton téléphone."
       - name: APK à signer (sans clé dans GitHub)
         if: env.ANDROID_KEY == ''
         run: |

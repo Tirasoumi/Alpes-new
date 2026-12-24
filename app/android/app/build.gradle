@@ -14,7 +14,7 @@ android {
         applicationId "fr.tirasoumi.alpestopo"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv('APP_BUILD') ?: '1') as Integer)
-        versionName "1.0.${System.getenv('APP_BUILD') ?: '0'}"
+        versionName "2.0.${System.getenv('APP_BUILD') ?: '0'}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
