@@ -74,10 +74,28 @@ with sync_playwright() as p:
     egal(th+' : retenue par le téléphone',T['garde']!='' and T['garde']==T['base'],True);relance(pg);egal(th+' : toujours là après fermeture',ver(pg),NUM+1)
     S['F']=site(NUM+2);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : deuxième mise à jour',ver(pg),NUM+2)
     egal(th+' : ancien dossier effacé',len({k[len(DATA):].split('/')[1] for k in T['disque']}),1);egal(th+' : page sans erreur',pg.err,[]);pg.context.close()
+  # Annonce à l'ouverture
+  pop=lambda pg:pg.is_visible('#mjp')
+  def attend_pop(pg):
+    if pg.is_visible('#wel'):pg.click('#wl')
+    pg.wait_for_selector('#mjp',state='visible',timeout=15000)
+  for th in ('jour','nuit'):
+    S['F']=site(NUM);pg=tel(th);pg.wait_for_timeout(4000);egal(th+' annonce : rien si à jour',pop(pg),False)
+    S['panne']=True;relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : rien sans réseau',pop(pg),False);S['panne']=False
+    S['F']=site(NUM+1);relance(pg);attend_pop(pg);dit(th+' annonce : titre',pg.inner_text('#mjh'),f'La version {NUM+1} est sortie');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop.png')
+    egal(th+' annonce : boutons assez grands',pg.evaluate("[mjo,mjn].every(e=>e.offsetHeight>=48)"),True)
+    pg.click('#mjn');egal(th+' annonce : passer ferme et garde la version',(pop(pg),ver(pg),T['base']),(False,NUM,'public'));relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : passée, pas répétée',pop(pg),False)
+    S['F']=site(NUM+2);relance(pg);attend_pop(pg);egal(th+' annonce : retour ferme',(pg.evaluate('retour()'),pop(pg)),(True,False))
+    S['F']=site(NUM+3);relance(pg);attend_pop(pg);bon=S['F']['index.html'];S['F']['index.html']=bon+b' ';pg.click('#mjo');pg.wait_for_function("mjq.textContent.includes('reste en place')");egal(th+' annonce : échec dit dans le popup',(pop(pg),pg.is_enabled('#mjo')),(True,True))
+    S['F']['index.html']=bon;pg.click('#mjo');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' annonce : télécharger installe',ver(pg),NUM+3)
+    S['F']=site(NUM+4,natif=99);relance(pg);attend_pop(pg);dit(th+' annonce : APK nécessaire',pg.inner_text('#mjq'),'fichier APK');egal(th+' annonce : pas de téléchargement',pg.is_visible('#mjo'),False);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop-apk.png')
+    S['F']=site(NUM+5);relance(pg);pg.evaluate("document.querySelector('#enr').hidden=false");pg.wait_for_timeout(5000);egal(th+' annonce : pas pendant un enregistrement',pop(pg),False);egal(th+' annonce : page sans erreur',pg.err,[]);pg.context.close()
+  S['F']=site(NUM)
   # Page cassée : elle ne démarre pas, l'ancienne revient seule
   casse=lambda s:s.replace(b'window.pret=true',b'throw Error("cassee");window.pret=true',1)
   pg=tel();S['F']=site(NUM+1,casse);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')",timeout=60000)
   egal('page cassée : ancienne version remise',(ver(pg),T['base'],T['garde']),(NUM,'public',''));egal('page cassée : dossier effacé',T['disque'],{});pg.screenshot(path=f'{OUT}/t57-echec.png')
+  pg.wait_for_timeout(4000);egal('page cassée : pas proposée à nouveau',pop(pg),False)
   # Même chose, mais l'appli est fermée avant le retour automatique
   regl(pg);pg.click('#mjb');
   while T['base']=='public':pg.wait_for_timeout(100)
