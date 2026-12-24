@@ -904,7 +904,7 @@ const scenes=(lo,la)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return on
  if(!r.ok)throw new Error(r.status);const seen=new Set();
  return(await r.json()).features.map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
 let sday=null; // date choisie, sinon la plus récente assez dégagée
-const rank=s=>{const age=(Date.now()-Date.parse(s.day))/864e5;return sday?Math.abs(Date.parse(s.day)-Date.parse(sday))/864e5+s.cloud/1e3:s.cloud+age*.7};
+const rank=s=>{const age=(Date.now()-Date.parse(s.day))/864e5;return sday?Math.abs(Date.parse(s.day)-Date.parse(sday))/864e5+s.cloud/1e3:s.cloud+age*1.5};
 const TONE=Uint8Array.from({length:4096},(_,i)=>Math.round(30+225*(1-Math.exp(-1.9*(i*5/1e4)**.8)))); // la neige au soleil garde ses nuances
 const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas');t.width=t.height=S;const g=t.getContext('2d'),I=g.createImageData(S,S),D=I.data;
  const lo=lngOf((c.x+.5)/n),la=latOf((c.y+.5)/n),corners=[[lo,la],...[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)])];
@@ -919,7 +919,7 @@ const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas')
   if(!need.size)continue;const A={},B={};try{await Promise.all([...[...need].map(async i=>{A[i]=await block(s.rgb,lv,i)}),...[...nk].map(async i=>{B[i]=await block(s.g,lv,i)})])}catch{continue}
   for(let o=0;o<S*S;o++){if(X[o]<0)continue;const a=X[o],b=Y[o],q=((b%h.t)*h.t+a%h.t)*3,T=A[(b/h.t|0)*ch+(a/h.t|0)],e=B[(b/k.t|0)*ck+(a/k.t|0)][(b%k.t)*k.t+a%k.t];
    const r=T[q],v=T[q+1],l=T[q+2];if(!r&&!v&&!l)continue;const L=TONE[Math.min(4095,e/5|0)],w=v>248||!v?0:1,i=o*4; // teinte de l'image couleur, luminosité de la bande verte : la neige n'est plus brûlée
-   D[i]=w?Math.min(255,L*(.35+.65*r/v)):L;D[i+1]=L;D[i+2]=w?Math.min(255,L*(.35+.65*Math.min(1.5,l/v))):L;D[i+3]=255;hole--;if(o===32896)t.img=s}}
+   D[i]=w?Math.min(255,L*(.35+.65*(r+12)/(v+12))):L;D[i+1]=L;D[i+2]=w?Math.min(255,L*(.35+.65*Math.min(1.5,(l+12)/(v+12)))):L;D[i+3]=255;hole--;if(o===32896)t.img=s}}
  if(hole===S*S)throw new Error('image');g.putImageData(I,0,0);return t};
 // Tuiles déjà calculées : au-delà du zoom 14, on agrandit celle du dessus
 const SNW=new Map();const snow=c=>{const k=[sday,c.z,c.x,c.y].join('/');if(SNW.size>60)SNW.delete(SNW.keys().next().value);return once(SNW,k,()=>satNeige(c))};
@@ -930,7 +930,7 @@ const neige=async(c,signal)=>{const[t,g]=sheet256(),[q,f,i,j]=up(c,14);
  const[a,b]=await Promise.allSettled([c.z<9?fetchTile(SAT.it.url(c),signal):snow(q),c.z<12?null:assemble(DRAPE.relief(),c,signal)]);if(a.status==='rejected'&&!b.value)throw a.reason;
  g.imageSmoothingQuality='high';if(a.value)g.drawImage(a.value,i*f,j*f,f,f,0,0,256,256);if(!b.value)return t;
  if(!a.value){g.drawImage(b.value,0,0);return t}
- g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.drawImage(b.value,0,0);g.globalCompositeOperation='soft-light';g.globalAlpha=.8;g.drawImage(b.value,0,0);return t};
+ g.globalCompositeOperation='multiply';g.globalAlpha=.36;g.drawImage(b.value,0,0);g.globalCompositeOperation='soft-light';g.globalAlpha=.8;g.drawImage(b.value,0,0);return t};
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
 // Ombrage calculé là où aucun service LiDAR libre n'existe (Italie)
 const terra=async(c,signal)=>{const im=await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`,signal),[,g]=sheet256();g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H};
