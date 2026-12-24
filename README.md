@@ -30,6 +30,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
+- Fiche d'un refuge en deux onglets : « Infos », et « Communauté », où toute personne connectée publie son passage (équipement vu, avis, quatre photos). Règlement accepté à la première publication, mots et photos filtrés sur l'appareil (NSFWJS, licence MIT), passage masqué après trois signalements, contestation relue par un modérateur.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 
@@ -38,7 +39,12 @@ Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliot
     npm install firebase esbuild
     npx esbuild src/cloud.js --bundle --minify --format=iife --global-name=Cloud --target=es2020 --outfile=firebase.js
 
-La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (chacun ne lit et n'écrit que sous `users/{uid}`).
+`filtre-photos.js` (examen des photos sur l'appareil, lu seulement à la première photo) se reconstruit de même depuis `src/filtre-photos.js` :
+
+    npm install nsfwjs@4.3.0 @tensorflow/tfjs-core@4.22.0 @tensorflow/tfjs-layers@4.22.0 @tensorflow/tfjs-backend-webgl@4.22.0 @tensorflow/tfjs-backend-cpu@4.22.0 esbuild
+    npx esbuild src/filtre-photos.js --bundle --minify --format=iife --global-name=FiltrePhotos --target=es2020 --define:global=globalThis --outfile=filtre-photos.js
+
+La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (`regles/firestore.rules` : chacun ne lit et n'écrit que sous `users/{uid}`, sauf les passages publiés sur les refuges, lisibles par tous).
 
 Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Carte affichée avec Leaflet.
 

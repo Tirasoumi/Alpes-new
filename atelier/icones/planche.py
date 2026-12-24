@@ -14,7 +14,7 @@ for k in USAGE:
 import json
 T=json.load(open(os.path.join(ICI,'trait.json')))
 # Au trait : les menus seulement. Tout le reste est plein
-MENUS='recherche itineraires enregistrer importer nouveau carte profil auto soleil lune activites sauvegardes vitesses sorties avalanche livre cotations reglages'.split()
+MENUS='recherche itineraires enregistrer importer nouveau carte profil auto soleil lune activites sauvegardes vitesses sorties avalanche livre cotations reglages refuge'.split()
 for k in MENUS:
     d=T.get(k)
     if d:
