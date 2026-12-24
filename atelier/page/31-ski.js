@@ -109,4 +109,13 @@ const STA=(()=>{
   for(const x of['p','r'])for(const o of D[x]){if(o.a)continue;for(let i=1;i<o.l.length;i++){const a=pt(o.l[i-1]),b=pt(o.l[i]),dx=b[0]-a[0],dy=b[1]-a[1],f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(a[0]+f*dx,a[1]+f*dy);if(d<m){m=d;w=o;t=x}}}
   if(!w)return'';if(t==='r'){const g=MONTE[MONTE[w.t]?w.t:'drag'][0].split(' (')[0],n=w.n||w.f;return n?dedans(g,n)?n:`${g} ${n}`:g}
   const r=D.q.find(z=>z.m.includes(w.id)),n=w.n||r?.n||w.f||r?.f,c2=PISTE[w.c||r?.c]?.[0];return n?/^piste/i.test(n)?n:`Piste ${n}`:c2?`Piste ${c2}`:'Piste sans nom'};
- return{maj,clic,proche,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
+ // Des descentes (listes de points) : r, faite en remontée ; p, pistes nommées suivies sur 150 m au moins. Échoue si les pistes du coin ne sont pas lisibles
+ const descentes=async D=>{if(!D.length)return[];const K=new Map();for(const q of D.flat()){const c=norm([q[1],q[0]]).map(v=>Math.floor(v*2048));K.set(c.join('/'),c)}await domaine([...K.values()],()=>{});if([...K.keys()].some(k=>!cases.has(k)))throw new Error('pistes');
+  const o=D[0][0],kx=111195*Math.cos(o[0]*rad),pt=p=>[(p[1]-o[1])*kx,(p[0]-o[0])*111195],W=new Map(),Q=new Map();for(const k of K.keys()){const c=cases.get(k);c.q.forEach(q=>q.m.forEach(i=>Q.set(i,q)));for(const t of['p','r'])for(const w of c[t])if(!w.a)W.set(t+w.id,{w,t})}
+  const V=[...W.values()].flatMap(({w,t})=>{const r=Q.get(w.id),n=t==='r'?'r'+w.id:w.n||r?.n||w.f||r?.f;if(!n)return[];const L=w.l.map(pt),X=L.map(p=>p[0]),Y=L.map(p=>p[1]);return[{t,n:t==='r'?n:n+'|'+(w.c||r?.c||''),L,b:[Math.min(...X)-40,Math.min(...Y)-40,Math.max(...X)+40,Math.max(...Y)+40]}]});
+  const loin=(w,p)=>{let m=1/0;if(p[0]<w.b[0]||p[1]<w.b[1]||p[0]>w.b[2]||p[1]>w.b[3])return m;for(let i=1;i<w.L.length;i++){const a=w.L[i-1],dx=w.L[i][0]-a[0],dy=w.L[i][1]-a[1],f=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(a[0]+f*dx-p[0],a[1]+f*dy-p[1]))}return m};
+  return D.map(l=>{const S=[pt(l[0])];let T=0;for(const q of l){const p=pt(q),a=S[S.length-1];if(Math.hypot(p[0]-a[0],p[1]-a[1])>=12)S.push(p)}const N=new Map(),U=new Map();
+   for(let i=1;i<S.length;i++){const d=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);T+=d;let m=35,n='';for(const w of V){const e=loin(w,S[i]);if(w.t==='r'){if(e<25)U.set(w.n,(U.get(w.n)||0)+1)}else if(e<m){m=e;n=w.n}}if(n)N.set(n,(N.get(n)||0)+d)}
+   // Une descente en cabine suit le câble, tout droit ; un skieur sous le câble tourne
+   const f=S[S.length-1],droit=T<1.06*Math.hypot(f[0]-S[0][0],f[1]-S[0][1]);return{r:droit&&S.length>5&&Math.max(0,...U.values())>=.85*(S.length-1),p:[...N].filter(x=>x[1]>=150).map(x=>x[0])}})};
+ return{maj,clic,proche,descentes,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();

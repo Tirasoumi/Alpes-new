@@ -5,7 +5,8 @@
   python3 atelier/version.py --controle   refuse si version.json ne correspond plus aux fichiers
 
 La version vient de sw.js : l'augmenter AVANT de fabriquer. L'empreinte de chaque fichier permet à l'appli
-de refuser un téléchargement abîmé ou à moitié publié, et de ne reprendre que ce qui a changé."""
+de refuser un téléchargement abîmé ou à moitié publié, et de ne reprendre que ce qui a changé.
+Les nouveautés montrées à l'ouverture de l'appli viennent de atelier/nouveautes.json : une version sans texte est refusée."""
 import hashlib, json, os, re, sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Tout ce que app/www.sh met dans l'APK, sauf native.js qui appartient à l'APK
@@ -16,11 +17,20 @@ NATIF = 1
 
 lire = lambda f: open(os.path.join(RACINE, f), 'rb').read()
 v = int(re.search(rb"alpes-topo-v(\d+)'", lire('sw.js'))[1])
-d = json.dumps({'version': v, 'natif': NATIF, 'fichiers': {f: hashlib.sha256(lire(f)).hexdigest() for f in FICHIERS}}, indent=1) + '\n'
+d = {'version': v, 'natif': NATIF, 'fichiers': {f: hashlib.sha256(lire(f)).hexdigest() for f in FICHIERS}}
 sortie = os.path.join(RACINE, 'version.json')
 if '--controle' in sys.argv:
-    if not os.path.exists(sortie) or open(sortie, encoding='utf-8').read() != d:
+    vu = json.load(open(sortie, encoding='utf-8')) if os.path.exists(sortie) else {}
+    if {k: vu.get(k) for k in d} != d:
         sys.exit('version.json ne correspond plus aux fichiers : relance atelier/fabriquer.sh')
 else:
-    open(sortie, 'w', encoding='utf-8').write(d)
+    N = {int(k): t for k, t in json.loads(lire('atelier/nouveautes.json')).items()}
+    for k, t in N.items():
+        if not 1 <= len(t) <= 4 or any(not isinstance(x, str) or not x or len(x) > 80 for x in t):
+            sys.exit(f'nouveautes.json, version {k} : de une à quatre lignes, 80 caractères au plus')
+    if v not in N:
+        sys.exit(f'nouveautes.json : écris en une à quatre lignes ce que la version {v} apporte')
+    # Les dix dernières : quelqu'un qui en a sauté plusieurs voit tout ce qu'il a manqué
+    d['nouveautes'] = [{'v': k, 't': N[k]} for k in sorted(N, reverse=True) if k <= v][:10]
+    open(sortie, 'w', encoding='utf-8').write(json.dumps(d, indent=1, ensure_ascii=False) + '\n')
 print('version.json : version', v)

@@ -12,7 +12,7 @@ MAP=b'<div id="map"></div>';assert EMB['index.html'].count(MAP)==1
 EMB['index.html']=EMB['index.html'].replace(MAP,b'<script src="native.js"></script>'+MAP)
 def site(n,page=None,natif=1):
   F={f:lu(f'{RAC}/{f}') for f in V['fichiers']};F['index.html']=(page or (lambda s:s))(F['index.html'].replace(b'<title>',b'<!--v%d--><title>'%n,1))
-  F['version.json']=json.dumps({'version':n,'natif':natif,'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
+  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
 DATA='/data/user/0/fr.tirasoumi.alpestopo/files/'
 T={};S={}
 def neuf():T.clear();T.update(base='public',garde='',disque={})
@@ -36,7 +36,7 @@ def natif(source,g,m,o):
 PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o)}}"""
 TY={'html':'text/html','js':'text/javascript','css':'text/css','json':'application/json','webmanifest':'application/json','png':'image/png','woff2':'font/woff2'}
 def rt2(r):
-  u=r.request.url.split('?')[0]
+  u=r.request.url.split('#')[0].split('?')[0]
   if u.startswith('https://localhost/'):
     n=u[18:] or 'index.html';o=EMB.get(n) if T['base']=='public' else T['disque'].get(T['base']+'/'+n)
     return r.fulfill(body=o,content_type=TY.get(n.split('.')[-1],'text/plain')) if o is not None else r.fulfill(status=404,body='')
@@ -74,10 +74,31 @@ with sync_playwright() as p:
     egal(th+' : retenue par le téléphone',T['garde']!='' and T['garde']==T['base'],True);relance(pg);egal(th+' : toujours là après fermeture',ver(pg),NUM+1)
     S['F']=site(NUM+2);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : deuxième mise à jour',ver(pg),NUM+2)
     egal(th+' : ancien dossier effacé',len({k[len(DATA):].split('/')[1] for k in T['disque']}),1);egal(th+' : page sans erreur',pg.err,[]);pg.context.close()
+  # Annonce à l'ouverture
+  pop=lambda pg:pg.is_visible('#mjp')
+  def attend_pop(pg):
+    if pg.is_visible('#wel'):pg.click('#wl')
+    pg.wait_for_selector('#mjp',state='visible',timeout=15000)
+  for th in ('jour','nuit'):
+    S['F']=site(NUM);pg=tel(th);pg.wait_for_timeout(4000);egal(th+' annonce : rien si à jour',pop(pg),False)
+    S['panne']=True;relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : rien sans réseau',pop(pg),False);S['panne']=False
+    S['F']=site(NUM+1);relance(pg);attend_pop(pg);dit(th+' annonce : titre',pg.inner_text('#mjp'),f'La version {NUM+1} est prête');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop.png')
+    egal(th+' annonce : nouveautés de la seule version manquée',pg.locator('#mjl li').all_inner_texts(),[f'Nouveauté de la {NUM+1}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {NUM+1}'])
+    egal(th+' annonce : boutons assez grands',pg.evaluate("[mjo,mjn].every(e=>e.offsetHeight>=48)"),True)
+    pg.click('#mjn');egal(th+' annonce : passer ferme et garde la version',(pop(pg),ver(pg),T['base']),(False,NUM,'public'));relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : passée, pas répétée',pop(pg),False)
+    S['F']=site(NUM+2);relance(pg);attend_pop(pg);egal(th+' annonce : retour ferme',(pg.evaluate('retour()'),pop(pg)),(True,False))
+    S['F']=site(NUM+3);relance(pg);attend_pop(pg);egal(th+' annonce : trois versions manquées',pg.locator('#mjl li').count(),6);pg.set_viewport_size({'width':320,'height':560});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles sur petit écran',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight&&mjl.scrollHeight>mjl.clientHeight&&mjl.clientHeight>=96'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-petit.png');pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles téléphone couché',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight-18&&mjp.firstElementChild.scrollHeight<=mjp.firstElementChild.clientHeight'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-couche.png');pg.set_viewport_size({'width':390,'height':800});bon=S['F']['index.html'];S['F']['index.html']=bon+b' ';pg.click('#mjo');pg.wait_for_function("mjq.textContent.includes('reste en place')");egal(th+' annonce : échec dit dans le popup',(pop(pg),pg.is_enabled('#mjo')),(True,True))
+    S['F']['index.html']=bon;pg.click('#mjo');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' annonce : télécharger installe',ver(pg),NUM+3)
+    S['F']=site(NUM+4,natif=99);relance(pg);attend_pop(pg);dit(th+' annonce : APK nécessaire',pg.inner_text('#mjq'),'fichier APK');egal(th+' annonce : pas de téléchargement',pg.is_visible('#mjo'),False);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop-apk.png')
+    S['F']=site(NUM+5);relance(pg);pg.evaluate("document.querySelector('#enr').hidden=false");pg.wait_for_timeout(5000);egal(th+' annonce : pas pendant un enregistrement',pop(pg),False);
+    relance(pg);pg.evaluate("document.querySelector('#pil').hidden=false");pg.wait_for_timeout(4500);egal(th+' annonce : pas pendant un partage de position',pop(pg),False)
+    pg.add_init_script('Cloud.mesGroupes=async()=>[]');pg.goto('https://localhost/?i#groupe=ABCDE23456');pg.wait_for_function('window.pret');pg.wait_for_timeout(4500);egal(th+' annonce : pas par-dessus une invitation',pop(pg),False);egal(th+' annonce : page sans erreur',pg.err,[]);pg.context.close()
+  S['F']=site(NUM)
   # Page cassée : elle ne démarre pas, l'ancienne revient seule
   casse=lambda s:s.replace(b'window.pret=true',b'throw Error("cassee");window.pret=true',1)
   pg=tel();S['F']=site(NUM+1,casse);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')",timeout=60000)
   egal('page cassée : ancienne version remise',(ver(pg),T['base'],T['garde']),(NUM,'public',''));egal('page cassée : dossier effacé',T['disque'],{});pg.screenshot(path=f'{OUT}/t57-echec.png')
+  pg.wait_for_timeout(4000);egal('page cassée : pas proposée à nouveau',pop(pg),False)
   # Même chose, mais l'appli est fermée avant le retour automatique
   regl(pg);pg.click('#mjb');
   while T['base']=='public':pg.wait_for_timeout(100)

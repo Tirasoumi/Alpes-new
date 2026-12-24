@@ -3,7 +3,7 @@ name: Contrôle Android
 on:
   push:
     branches-ignore: [main, donnees, apk, a-signer, journal]
-    paths: ['app/android/**', 'app/package*.json', 'src/native.js', '.github/workflows/android-controle.yml']
+    paths: ['app/android/**', 'app/package*.json', 'src/native.js', 'src/cloud.js', '.github/workflows/android-controle.yml']
 permissions:
   contents: read
 jobs:
@@ -16,6 +16,8 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Les branches n'envoient pas la page fabriquée : on la refait ici, sans la garder
+      - run: atelier/fabriquer.sh
       - working-directory: app
         run: |
           npm ci
