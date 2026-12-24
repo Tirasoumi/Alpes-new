@@ -44,7 +44,7 @@ details p{margin:0 0 8px}
 <footer><p id="dit"></p>
 <details><summary>D'où viennent les images</summary><div>
 <p>L'enneigement et la lumière viennent du satellite Sentinel-2, qui passe tous les quelques jours vers 11 h 40. Un pixel fait 10 m. Entre le 1er et le 24 décembre 2026, tous les passages sont en partie ou entièrement couverts.</p>
-<p>De près, dans les carrés en pointillé, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. La limite entre neige et rocher est calculée : elle suit ce que voit le satellite, mais n'est pas exacte au mètre près.</p>
+<p>De près, dans la zone en pointillé, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. La limite entre neige et rocher est calculée : elle suit ce que voit le satellite, mais n'est pas exacte au mètre près.</p>
 <p>Aucun détail n'est créé par IA. Sur les glaciers, des crevasses de l'été peuvent apparaître et d'autres manquer : ne t'y fie pas. À l'ombre, la mesure du satellite est moins sûre.</p>
 <p>L'enneigement est celui du jour indiqué : une chute de neige ou un redoux depuis ne se voit pas. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
 <p>Contient des données Copernicus Sentinel modifiées (2026). Altitudes : Terrain Tiles (Mapzen, archive publique AWS). Photos aériennes : © IGN. Affichage : Leaflet.</p>
@@ -52,12 +52,12 @@ details p{margin:0 0 8px}
 <script src="leaflet.js"></script>
 <script>{
 const V=[['dec','1er décembre 2026','Le dernier passage du satellite vraiment dégagé sur le massif, au 24 décembre. À gauche du massif, la nappe grise est un nuage bas sur la vallée.'],
- ['ombres','19 mars 2026','La fin de l’hiver dernier, avec un soleil bien plus haut : moins d’ombres, mais ce n’est pas la neige du moment.']];
+ ['ombres','19 mars 2026','La fin de l’hiver dernier, avec un soleil bien plus haut : moins d’ombres, mais ce n’est pas la neige du moment. Nette de près sur trois secteurs seulement.']];
 // Positions en pixels de l'image, 10 m par pixel
-const P=[['Mont Blanc',1614,2133],['Aiguille du Midi',1799,1629],['Aiguille Verte',2457,1018],['Grandes Jorasses',2580,1763],['Le Brévent',1431,1003],['Chamonix',1679,1122],['Argentière',2139,468],['Courmayeur',2416,2553]];
-const LIEUX=[['Vue large'],['Aiguille du Midi',1799,1650,1.6],['Vallée Blanche',1900,1800,.6],['Chamonix',1690,1130,1.6],['Aiguille Verte',2400,930,.6]];
+const P=[['Mont Blanc',1614,2133],['Aiguille du Midi',1799,1629],['Aiguille Verte',2457,1018],['Grandes Jorasses',2580,1763],['Le Brévent',1431,1003],['Chamonix',1679,1122],['Les Houches',1122,1475],['La Flégère',1827,715],['Argentière',2139,468],['Courmayeur',2416,2553]];
+const LIEUX=[['Vue large'],['Aiguille du Midi',1799,1650,1.6],['Vallée Blanche',1900,1800,.6],['Chamonix',1690,1130,1.6],['Aiguille Verte',2400,930,.6],['La Flégère',1827,715,1],['Les Houches',1122,1440,1]];
 // Secteurs nets : coin nord-ouest en pixels, 512 de côté
-const Q=[[1536,1536],[1536,1024],[2048,512]];
+const QM=[[1536,1536],[1536,1024],[2048,512]],Q={ombres:QM,dec:[...QM,[1024,1024],[1536,512],[2048,1024],[1024,1536]]};
 const $=i=>document.getElementById(i),W=3400,H=3300,ll=(x,y)=>L.latLng(-y,x),cadre=L.latLngBounds(ll(0,H),ll(W,0)),fin=devicePixelRatio>1.4?1:0;
 let vue=2,suit=false;
 document.querySelector('main').innerHTML=V.map(([k,n])=>`<section><div class="vue" id="${k}" role="region" aria-label="Carte, ${n.toLowerCase()}"></div><h2><span>${n}</span></h2></section>`).join('');
@@ -66,8 +66,9 @@ const M=V.map(([k])=>{const m=L.map(k,{crs:L.CRS.Simple,zoomControl:false,attrib
  const T=L.TileLayer.extend({getTileUrl:c=>`img/${k}-${-(c.z+fin)}-${c.x}-${c.y}.jpg`});
  new T('',{tileSize:1024>>fin,minZoom:-5,maxZoom:3,minNativeZoom:-2-fin,maxNativeZoom:-fin,bounds:cadre,keepBuffer:1}).addTo(m);
  {const N=L.TileLayer.extend({getTileUrl:c=>`img/${k}net-${c.z+fin}-${c.x}-${c.y}.jpg`});
-  for(const[x,y]of Q){const b=L.latLngBounds(ll(x+.01,y+511.99),ll(x+511.99,y+.01));new N('',{tileSize:1024>>fin,minZoom:1-fin,maxZoom:3,minNativeZoom:1-fin,maxNativeZoom:3-fin,bounds:b,zIndex:2,keepBuffer:1}).addTo(m);
-   L.rectangle(L.latLngBounds(ll(x,y+512),ll(x+512,y)),{interactive:false,fill:false,color:'#fff',weight:2,dashArray:'6 6'}).addTo(m)}}
+  for(const[x,y]of Q[k]){const b=L.latLngBounds(ll(x+.01,y+511.99),ll(x+511.99,y+.01));new N('',{tileSize:1024>>fin,minZoom:1-fin,maxZoom:3,minNativeZoom:1-fin,maxNativeZoom:3-fin,bounds:b,zIndex:2,keepBuffer:1}).addTo(m);
+   // Contour de la zone nette, sans les traits entre deux carrés voisins
+   for(const[i,j,a,b]of[[0,-1,[0,0],[1,0]],[0,1,[0,1],[1,1]],[-1,0,[0,0],[0,1]],[1,0,[1,0],[1,1]]])if(!Q[k].some(q=>q[0]===x+i*512&&q[1]===y+j*512))L.polyline([a,b].map(p=>ll(x+p[0]*512,y+p[1]*512)),{interactive:false,color:'#fff',weight:2,dashArray:'6 6'}).addTo(m)}}
  for(const[n,x,y]of P)L.marker(ll(x,y),{interactive:false,keyboard:false,icon:L.divIcon({className:'nom',iconSize:[0,0],html:`<b>${n}</b>`})}).addTo(m);
  return m});
 const ech=document.createElement('div');ech.id='ech';

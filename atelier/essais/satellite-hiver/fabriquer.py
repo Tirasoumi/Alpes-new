@@ -30,7 +30,8 @@ CADRE = (318000, 5066000, 352000, 5099000)  # UTM 32 nord, en mètres
 L, H = 3400, 3300  # 10 m par pixel, la finesse d'origine
 TUILE = 1024
 # Secteurs nets de près : carrés de 5,12 km, comptés depuis le coin nord-ouest du cadre, côté France
-SECTEURS = {"midi": (3, 3), "chamonix": (3, 2), "montets": (4, 1)}
+SECTEURS = {"midi": (3, 3), "chamonix": (3, 2), "montets": (4, 1),
+            "houches": (2, 2), "flegere": (3, 1), "leschaux": (4, 2), "gouter": (2, 3)}
 COTE, FIN = 512, 8  # côté en pixels satellite ; 8 fois plus fin, soit 1,25 m
 
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
@@ -98,11 +99,11 @@ def ombres(R, garde=.45):
     a = v / (v + .5)
     base = moyenne(a, 41) * l + moyenne(m - a * m, 41)
     ref = math.log2(.85)
-    y = 2 ** (ref + (base - ref) * garde + (l - base) * 1.25)
+    y = 2 ** (ref + (base - ref) * garde + (l - base) * (.5 + .75 * pente(.006, .03, Y)))  # presque noir : surtout du bruit, on ne le renforce pas
     sur = np.clip((Y - .02) / .10, 0, 1)[..., None]  # presque noir : couleur peu sûre, on la retient
     c = R / Y[..., None]
     bleu = pente(1.05, 1.5, c[..., 2] / np.maximum(c[..., 0], .05))[..., None]  # neige à l'ombre : bleu du ciel, adouci
-    return ton(y[..., None] * (1 + (c - 1) * (.25 + .65 * sur) * (1 - .5 * bleu)), 1.25, 1.9)
+    return ton(y[..., None] * (1 + (c - 1) * (.06 + .84 * sur) * (1 - .5 * bleu)), 1.25, 1.9)
 
 
 def tuiles(a, nom, sortie):
@@ -178,7 +179,7 @@ def net(O, part, P, i, j):
     grain = 1 + .35 * np.clip(h / (m + .12), -.4, .25) * (1 - plein)
     c = al * .93 * grain + (1 - al) * (.04 + .62 * Y)
     bas = np.asarray(Image.fromarray(c.astype("f4")).resize((COTE, COTE), Image.BOX))
-    k = np.clip(c / np.maximum(agrandir(np.pad(bas, 4, "edge"), 4, 4), .03), .25, 1.9)[..., None]
+    k = np.clip(c / np.maximum(agrandir(np.pad(bas, 4, "edge"), 4, 4), .03), .25, 1.35 + .55 * pente(.12, .5, p))[..., None]  # peu de neige : pas de points blancs isolés
     # La couleur vient du satellite ; celle de la photo ne teinte qu'un peu ce qui n'est pas enneigé
     teinte = 1 + (np.clip(P / np.maximum(Y, .05)[..., None], .7, 1.4) - 1) * (.35 * (1 - al))[..., None]
     # Couleur du satellite un peu adoucie : les bandes ne se superposent pas parfaitement, d'où des points colorés
