@@ -25,12 +25,14 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
  const pret=lire('version.json',15000).then(r=>r.json()).then(v=>{if(!Number.isInteger(v.version)||!v.fichiers)return;ici=v;$('mj').hidden=false;$('mjb').hidden=!N;dire(`Version ${v.version}.${N?'':' Sur le site, la dernière version se charge à chaque ouverture.'}`)}).catch(()=>{});
  N?.verdict.then(async v=>{if(!v)return;await pret;if(v.ok)say(`GROSSECARTE est à jour : version ${v.ok}.`,6000);else say(`La version ${v.echec} n’a pas démarré. La version d’avant a été remise.`,9000)});
  // À l'ouverture de l'appli : annonce une nouvelle version, une seule fois si on la passe. Rien sans réseau, ni par-dessus autre chose
- let vue=0,plus=0;const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','mjp'].every(i=>$(i).hidden)&&!tracing&&!cur&&!document.hidden;
+ let vue=0,plus=0;const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp'].every(i=>$(i).hidden)&&!GR.invite&&!tracing&&!cur&&!document.hidden;
  const annoncer=async()=>{if(!N||!ici||occupe||Date.now()-vue<36e5)return;let la;try{la=await(await lire(SITE+'version.json',15000)).json()}catch{return}
   if(!(la.version>ici.version)||+store.get('maj.passe')>=la.version){vue=Date.now();return}
   if(occupe||!calme()){clearTimeout(plus);plus=setTimeout(annoncer,60000);return}
   vue=Date.now();const apk=la.natif>Native.niveau;$('mjh').textContent='Nouvelle version !';
   dire(apk?`La version ${la.version} change la partie Android. Pour l’avoir, installe le nouveau fichier APK par-dessus l’appli, sans la désinstaller.`:`La version ${la.version} est prête. Tes itinéraires et ton compte restent en place.`);
+  // Tout ce qui est arrivé depuis la version installée, la plus récente d'abord
+  const T=(Array.isArray(la.nouveautes)?la.nouveautes:[]).filter(n=>n?.v>ici.version&&n.v<=la.version&&Array.isArray(n.t)).flatMap(n=>n.t).filter(t=>typeof t==='string');$('mjl').hidden=!T.length;$('mjl').lastChild.replaceChildren(...T.map(t=>el('li',{},t)));$('mjl').scrollTop=0;
   $('mjo').hidden=apk;$('mjn').textContent=apk?'Fermer':'Passer';$('mjn').onclick=()=>{store.set('maj.passe',String(la.version));$('mjp').hidden=true;dire(`Version ${ici.version}. La version ${la.version} est disponible.`)};
   $('mjp').hidden=false;$('mjp').focus({preventScroll:true})};
  $('mjo').onclick=chercher;

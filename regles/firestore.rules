@@ -106,5 +106,72 @@ service cloud.firestore {
         && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.masque == true
         && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.retire == false;
     }
+
+    // ----- Groupes d'amis. Un groupe n'est lisible que par ses membres ; retiré ou parti, on ne lit plus rien -----
+    // n : nombre de membres, 12 au plus. code : pour entrer. sj : séjours, le dernier est le séjour en cours. vit : classement de vitesse montré
+    match /groupes/{g} {
+      function gr() { return /databases/$(base)/documents/groupes/$(g); }
+      function place(u) { return /databases/$(base)/documents/groupes/$(g)/membres/$(u); }
+      function membreG() { return request.auth != null && exists(place(request.auth.uid)); }
+      function actif() { return request.auth != null && !exists(/databases/$(base)/documents/bloques/$(request.auth.uid)); }
+      function reglages(d) {
+        return d.nom is string && d.nom.size() >= 2 && d.nom.size() <= 40 && d.vit is bool
+          && d.code is string && d.code.matches('^[A-HJ-NP-Z2-9]{10}$') && d.sj is list && d.sj.size() >= 1 && d.sj.size() <= 20;
+      }
+      function change(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(champs); }
+
+      allow get: if membreG();
+      allow create: if actif() && request.resource.data.keys().hasOnly(['nom', 'u', 'code', 'sj', 'vit', 'n', 'le']) && reglages(request.resource.data)
+        && request.resource.data.u == moi() && request.resource.data.n == 1 && request.resource.data.le == request.time && existsAfter(place(moi()));
+      allow update: if
+        // Le créateur règle le groupe, retire quelqu'un (un de moins, et le code change) ou passe la main à un membre
+        resource.data.u == moi() && change(['nom', 'sj', 'vit', 'code', 'u', 'n']) && reglages(request.resource.data) && (
+          request.resource.data.u == moi() && request.resource.data.n == resource.data.n
+          || request.resource.data.u == moi() && request.resource.data.n == resource.data.n - 1 && request.resource.data.code != resource.data.code
+          || request.resource.data.u != moi() && request.resource.data.n == resource.data.n - 1 && existsAfter(place(request.resource.data.u)) && !existsAfter(place(moi())))
+        // Quelqu'un entre
+        || actif() && change(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 12 && !exists(place(moi())) && existsAfter(place(moi()))
+        // Un membre part
+        || request.auth != null && resource.data.u != moi() && change(['n']) && request.resource.data.n == resource.data.n - 1 && exists(place(moi())) && !existsAfter(place(moi()));
+      allow delete: if resource.data.u == moi();
+
+      // Un membre : son pseudo (celui de son profil) et sa photo réduite, facultative
+      match /membres/{u} {
+        function fiche(d) {
+          return d.keys().hasOnly(['a', 'p', 'code', 'le']) && d.a == getAfter(profil(u)).data.pseudo && (!('p' in d) || d.p is bytes && d.p.size() <= 40000);
+        }
+        allow read: if membreG();
+        // Pour entrer, il faut le code du moment
+        allow create: if actif() && moi() == u && fiche(request.resource.data) && request.resource.data.le == request.time
+          && request.resource.data.code == getAfter(gr()).data.code
+          && getAfter(gr()).data.n == (exists(gr()) ? get(gr()).data.n + 1 : 1);
+        allow update: if actif() && moi() == u && fiche(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'p']);
+        // Partir soi-même, ou être retiré par le créateur ; tout s'efface avec le groupe
+        allow delete: if moi() == u && (!existsAfter(gr()) || getAfter(gr()).data.n == get(gr()).data.n - 1 && getAfter(gr()).data.u != u)
+          || request.auth != null && moi() != u && get(gr()).data.u == moi() && (!existsAfter(gr()) || getAfter(gr()).data.n == get(gr()).data.n - 1);
+      }
+
+      // Où est un membre : sa dernière position seulement, jamais d'historique. Passé l'heure de fin, plus personne ne la lit et n'importe quel membre peut l'effacer
+      match /positions/{u} {
+        allow get: if membreG() && (resource == null || resource.data.fin > request.time);
+        allow create, update: if actif() && moi() == u && membreG() && request.resource.data.keys().hasOnly(['la', 'lo', 'p', 't', 'fin']) && request.resource.data.keys().hasAll(['la', 'lo', 'p', 't', 'fin'])
+          && request.resource.data.la is number && request.resource.data.la >= -90 && request.resource.data.la <= 90 && request.resource.data.lo is number && request.resource.data.lo >= -180 && request.resource.data.lo <= 180
+          && request.resource.data.p is number && request.resource.data.p >= 0 && request.resource.data.p <= 5000 && request.resource.data.t == request.time
+          && request.resource.data.fin is timestamp && request.resource.data.fin > request.time && request.resource.data.fin <= request.time + duration.value(14, 'h');
+        allow delete: if moi() == u && request.auth != null || request.auth != null && get(gr()).data.u == moi() || membreG() && resource.data.fin <= request.time;
+      }
+    }
+
+    // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste
+    match /codes/{c} {
+      function vers(g) { return /databases/$(base)/documents/groupes/$(g); }
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['g', 'nom']) && request.resource.data.g is string
+        && getAfter(vers(request.resource.data.g)).data.u == moi() && getAfter(vers(request.resource.data.g)).data.code == c
+        && request.resource.data.nom == getAfter(vers(request.resource.data.g)).data.nom;
+      allow update: if request.auth != null && request.resource.data.g == resource.data.g && request.resource.data.keys().hasOnly(['g', 'nom'])
+        && get(vers(resource.data.g)).data.u == moi() && request.resource.data.nom == getAfter(vers(resource.data.g)).data.nom;
+      allow delete: if request.auth != null && get(vers(resource.data.g)).data.u == moi();
+    }
   }
 }
