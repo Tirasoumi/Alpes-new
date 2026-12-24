@@ -6,7 +6,7 @@
 DOSSIER_2D est la sortie de fabriquer.py. N'entre pas dans l'appli. Autour du massif, pour l'horizon :
 l'image du 19 mars seule, à 20 m. Relief : IGN LiDAR HD et RGE ALTI en France, Terrain Tiles ailleurs.
 """
-import io, json, math, shutil, sys, threading, time, urllib.request
+import functools, io, json, math, shutil, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np, rasterio
@@ -14,7 +14,7 @@ from PIL import Image
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds as grille
 from rasterio.warp import reproject, transform_bounds
-from scipy.ndimage import binary_erosion, gaussian_filter as flou, map_coordinates
+from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter as flou, map_coordinates, minimum_filter
 import fabriquer as F
 
 LARGE = (284000, 5028000, 384000, 5128000)  # UTM 32 nord : 100 km de côté, à 20 m
@@ -108,11 +108,11 @@ def lire_relief(f):
     return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
 
 
-def raccorder(source, sortie):
+def raccorder(V):
     """Refait chaque carré de relief pour que ses bords tombent pile sur la limite avec le voisin :
-    sans cela, une marche apparaît entre deux carrés dans les pentes raides. À ne passer qu'une fois."""
-    V = {f.stem: lire_relief(f) for f in source.glob("r-*.png")}
-    p = np.linspace(.5, 512.5, 512)
+    sans cela, une marche apparaît entre deux carrés dans les pentes raides."""
+    pris = {-1: (slice(0, 1), slice(-1, None)), 0: (slice(1, -1), slice(None)), 1: (slice(-1, None), slice(0, 1))}
+    S = {}
     for nom, H in V.items():
         _, z, x, y = nom.split("-")
         B = np.pad(H, 1, "edge")
@@ -120,9 +120,10 @@ def raccorder(source, sortie):
             for dy in (-1, 0, 1):
                 W = V.get(f"r-{z}-{int(x) + dx}-{int(y) + dy}")
                 if W is not None and (dx or dy):
-                    pris = lambda d: {-1: (slice(0, 1), slice(-1, None)), 0: (slice(1, -1), slice(None)), 1: (slice(-1, None), slice(0, 1))}[d]
-                    B[pris(dy)[0], pris(dx)[0]] = W[pris(dy)[1], pris(dx)[1]]
-        ecrire_relief(map_coordinates(B, np.meshgrid(p, p, indexing="ij"), order=1), sortie / f"{nom}.png")
+                    B[pris[dy][0], pris[dx][0]] = W[pris[dy][1], pris[dx][1]]
+        p = np.linspace(.5, H.shape[0] + .5, H.shape[0])
+        S[nom] = map_coordinates(B, np.meshgrid(p, p, indexing="ij"), order=1)
+    return S
 
 
 def horizon():
@@ -213,9 +214,10 @@ def habiller(d, sortie):
         list(f.map(une, sorted(q)))
 
 
-# Faces vues de très près : tuiles de niveau 15, image à 40 cm et relief à 1,7 m, de l'Aiguille du Midi à l'Aiguille Verte
-FACES = [(15, x, y) for X, Y in (((17008, 17013), (11671, 11674)), ((17013, 17016), (11668, 11670)), ((17016, 17019), (11664, 11667)))
-         for x in range(X[0], X[1] + 1) for y in range(Y[0], Y[1] + 1)]
+# Vu de très près : tuiles de niveau 15, image à 40 cm et relief à 1,7 m, sur tout le versant français du massif
+RANGS = {61: (16, 23), 62: (16, 23), 63: (16, 23), 64: (15, 23), 65: (15, 23), 66: (15, 23), 67: (15, 23), 68: (12, 22), 69: (12, 22), 70: (12, 22),
+         71: (8, 21), 72: (8, 21), 73: (8, 21), 74: (3, 20), 75: (2, 19), 76: (2, 17), 77: (2, 16), 78: (2, 15), 79: (2, 9), 80: (2, 9)}
+FACES = [(15, 17000 + x, 11600 + y) for y, (a, b) in RANGS.items() for x in range(a, b + 1)]
 
 
 UNE = threading.Lock()  # une demande à la fois à l'IGN
@@ -238,8 +240,17 @@ def face(c, O, part, sortie):
     p = 2 * M / 2**15 / N * .696  # mètres par pixel
     P = np.asarray(Image.open(io.BytesIO(wms(c, N, G, "ORTHOIMAGERY.ORTHOPHOTOS", "STYLES=&FORMAT=image/jpeg"))).convert("RGB")).astype("f4") / 255
     Z = np.frombuffer(wms(c, N // 2, G // 2, "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "STYLES=normal&FORMAT=image/x-bil;bits=32"), "<f4").reshape(n // 2, n // 2)
-    if (Z < 1).any():
-        return print(c, "relief incomplet, tuile laissée de côté")
+    trou = (Z < 1) | (Z > 4900)
+    vide = np.asarray(Image.fromarray(P.min(-1)).resize((n // 2, n // 2), Image.BOX)) > .995
+    vide = minimum_filter(vide, 41)  # blanc parfait sur 30 m : pas de photo
+    if trou.mean() > .9 or vide.mean() > .9:
+        return print(c, "pas de mesure fine ici, tuile laissée de côté")
+    if trou.any():  # au-delà de la frontière : relief moins fin, raccordé en douceur
+        A = assembler(13, c[1] >> 2, c[2] >> 2, 1)
+        u, w = ((c[k] % 4 + (np.arange(n // 2) + .5 - G // 2) / (N // 2)) * 64 + 256 - .5 for k in (1, 2))
+        A = map_coordinates(A, np.meshgrid(w, u, indexing="ij"), order=1)
+        f = np.clip(flou(binary_erosion(~trou, iterations=40, border_value=1).astype("f4"), 15), 0, 1) * ~trou
+        Z = np.where(trou, A, A + (Z - A) * f).astype("f4")
     Z = flou(Z, .7)
     ecrire_relief(np.asarray(Image.fromarray(Z).resize((512, 512), Image.BOX, box=(G // 2, G // 2, G // 2 + N // 2, G // 2 + N // 2))), sortie / "r-{}-{}-{}.png".format(*c))
     gd = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((n, n), Image.BICUBIC))
@@ -277,7 +288,11 @@ def face(c, O, part, sortie):
     k = np.where(k > 1, 1 + np.tanh((k - 1) / .9) * .9, k)
     coul = np.dstack([lg(lum[..., i] / l, 12) for i in range(3)])
     teinte = 1 + (np.clip(P / np.maximum(Y, .05)[..., None], .75, 1.3) - 1) * (.6 * (1 - al))[..., None]
-    T = np.clip((lg(l, 18) * k)[..., None] * coul * teinte, 0, 1)[G:-G, G:-G] ** .8
+    T = np.clip((lg(l, 18) * k)[..., None] * coul * teinte, 0, 1)
+    if vide.any() or trou.any():  # là où il manque la photo ou le relief fin, l'image du satellite reste
+        g = np.clip(lg(gd(~binary_dilation(vide | trou, iterations=30)), 12), 0, 1)[..., None]
+        T = T * g + np.clip(lum, 0, 1) * (1 - g)
+    T = T[G:-G, G:-G] ** .8
     im = Image.fromarray((T * 255 + .5).astype("u1"))
     im.save(sortie / "i-{}-{}-{}.jpg".format(*c), quality=84)
     return im
@@ -286,28 +301,74 @@ def face(c, O, part, sortie):
 def faces(neige, sortie):
     D = np.load(neige)
     O, part = D["O"], D["part"]
+
+    def une(c):
+        nom = "{}-{}-{}".format(*c)
+        if not ((sortie / f"i-{nom}.jpg").exists() and (sortie / f"r-{nom}.png").exists()):
+            face(c, O, part, sortie)
+
     with ThreadPoolExecutor(3) as f:
-        fait = [(c, im) for c, im in zip(FACES, f.map(lambda c: face(c, O, part, sortie), FACES)) if im]
-    for z in (14, 13):  # les tuiles plus larges reprennent le même dessin
-        f, m = 2 ** (15 - z), 1024 >> (15 - z)
-        G = {}
-        for (_, x, y), im in fait:
-            t = sortie / f"i-{z}-{x // f}-{y // f}.jpg"
-            if t.exists():
-                T = G.setdefault(t, Image.open(t).convert("RGB"))
-                T.paste(im.resize((m, m), Image.LANCZOS), (x % f * m, y % f * m))
-        for t, T in G.items():
-            T.save(t, quality=84)
+        list(f.map(une, FACES))
+
+
+def emballer(t, sortie):
+    """Regroupe les tuiles par quatre et leur donne un nom court : la page ne peut pas dépasser 512 fichiers.
+    Une tuile qui manque dans un groupe est remplie par la tuile plus large qui la contient."""
+    a = sortie / "a"
+    shutil.rmtree(a, ignore_errors=True)
+    a.mkdir(parents=True)
+    P = {f.stem: f for f in t.iterdir()}
+
+    @functools.lru_cache(maxsize=60)
+    def ouvrir(nom):
+        return Image.fromarray(lire_relief(P[nom])) if nom[0] == "r" else Image.open(P[nom]).convert("RGB")
+
+    def morceau(k, z, x, y, n):
+        f = 1
+        while f"{k}-{z}-{x // f}-{y // f}" not in P:
+            z, f = z - 1, f * 2
+        im = ouvrir(f"{k}-{z}-{x // f}-{y // f}")
+        s = im.width / f
+        o = (x % f * s, y % f * s)
+        return im.resize((n, n), Image.LANCZOS if s > n else Image.BICUBIC, box=(*o, o[0] + s, o[1] + s))
+
+    def groupe(k, z, x, y, n):
+        """La tuile z/x/y en 2n pixels, faite des quatre tuiles du niveau suivant."""
+        G = Image.new("F" if k == "r" else "RGB", (2 * n, 2 * n))
+        for i in (0, 1):
+            for j in (0, 1):
+                e = [f"i-15-{4 * x + 2 * i + u}-{4 * y + 2 * j + w}" for w in (0, 1) for u in (0, 1)] if (k, z) == ("i", 13) else []
+                m = morceau(k, z + 1, 2 * x + i, 2 * y + j, n)
+                for q, nom in enumerate(e):  # le dessin le plus fin l'emporte
+                    if nom in P:
+                        m.paste(ouvrir(nom).resize((n // 2, n // 2), Image.LANCZOS), (q % 2 * n // 2, q // 2 * n // 2))
+                G.paste(m, (i * n, j * n))
+        return G
+
+    parents = lambda k, z: {tuple(int(v) >> 1 for v in q.split("-")[2:]) for q in P if q.startswith(f"{k}-{z}-")}
+    I = {q: ouvrir(q) for q in P if q[:4] in ("i-8-", "i-9-", "i-12")} | {f"i-10-{x}-{y}": groupe("i", 10, x, y, 1024) for x, y in parents("i", 11)}
+    I |= {f"i-13-{x}-{y}": groupe("i", 13, x, y, 1024) for x, y in parents("i", 14) | {(x >> 1, y >> 1) for x, y in parents("i", 15)}}
+    R = {q: lire_relief(P[q]) for q in P if q.startswith("r-10")}
+    R |= {f"r-{z}-{x}-{y}": np.asarray(groupe("r", z, x, y, 512)) for z in (12, 14) for x, y in parents("r", z + 1)}
+    noms = {}
+    for q in sorted(I) + sorted(q for q in P if q.startswith("i-15")) + sorted(R):
+        noms[q] = f"a/{len(noms):03d}." + ("png" if q[0] == "r" else "jpg")
+        if q in I:
+            I[q].save(sortie / noms[q], quality=84)
+        elif q in P and q[0] == "i":
+            shutil.copy(P[q], sortie / noms[q])
+    for q, H in raccorder(R).items():
+        ecrire_relief(H, sortie / noms[q])
+    (sortie / "tuiles.json").write_text(json.dumps(noms))
 
 
 def main(d, sortie):
-    t = sortie / "tuiles"
+    t = sortie / "tuiles"  # atelier : la page ne se sert que du dossier « a »
     t.mkdir(parents=True, exist_ok=True)
     relief(t)
     habiller(d / "img", t)
     faces(d / "neige.npz", t)
-    raccorder(t, t)
-    (sortie / "tuiles.json").write_text(json.dumps(sorted(p.stem for p in t.iterdir())))
+    emballer(t, sortie)
     shutil.copy(F.ICI / "vue3d.html", sortie / "index.html")
     for p in ("maplibre-gl.js", "maplibre-gl.css", "red-hat-display.woff2", "red-hat-text.woff2"):
         shutil.copy(F.RACINE / p, sortie)

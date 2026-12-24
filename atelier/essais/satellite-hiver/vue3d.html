@@ -36,40 +36,40 @@ details p{margin:0 0 8px}
 <footer><details><summary>D'où viennent l'image et le relief</summary><div>
 <p><b>L'image est un assemblage de deux images réelles</b>, pas la photo d'un seul jour : la lumière et le dessin du 19 mars 2026, avec la neige vue le 1er décembre 2026, dernier passage bien dégagé du satellite. Là où décembre est trop sombre ou nuageux, la neige reste celle de mars.</p>
 <p>Autour du massif, pour l'horizon, c'est l'image du 19 mars seule, moins fine : la neige y est celle de mars.</p>
-<p>De Montroc au Goûter, côté français, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. Des crevasses de l'été peuvent apparaître et d'autres manquer : ne t'y fie pas. Ailleurs, un pixel fait 10 m et l'image devient floue de près.</p>
-<p><b>De l'Aiguille du Midi à l'Aiguille Verte</b>, la photo est à 40 cm et le relief à 2 m environ. La forme des couloirs est mesurée. La neige, elle, est répartie par calcul : le satellite n'en donne que la quantité, tous les 10 m, et le calcul la place dans les creux et les pentes les moins raides. <b>L'image ne dit donc pas si un couloir est rempli, en glace ou coupé par un ressaut.</b> La photo d'été montre aussi des névés et des rimayes de ce jour-là.</p>
-<p>Le relief est à l'échelle, sans être exagéré. En France, il vient des mesures de l'IGN, un point tous les 7 m environ. En Italie et en Suisse, il est moins précis et les arêtes sont plus rondes. Dans les parois très raides, l'image, prise d'en haut, est étirée.</p>
+<p><b>Sur le versant français des hauts sommets</b>, d'Argentière aux aiguilles de Bionnassay, la photo de l'IGN est à 40 cm et le relief à 2 m environ. La forme des faces et des couloirs est mesurée. La neige, elle, est répartie par calcul : le satellite n'en donne que la quantité, tous les 10 m, et le calcul la place dans les creux et les pentes les moins raides. <b>L'image ne dit donc pas si un couloir est rempli, en glace ou coupé par un ressaut.</b></p>
+<p><b>Crevasses, séracs et rimayes sont ceux du jour des photos et des mesures de l'IGN</b>, pas ceux d'aujourd'hui, et un pont de neige peut les cacher. Les traces visibles sont anciennes : ne les suis pas.</p>
+<p>Dans la vallée et sur les Aiguilles Rouges, la photo est à 1,25 m. En Italie et en Suisse, un pixel fait 10 m et l'image devient floue de près.</p>
+<p>Le relief est à l'échelle, sans être exagéré. En France, il vient des mesures de l'IGN, un point tous les 2 à 7 m environ. En Italie et en Suisse, il est moins précis et les arêtes sont plus rondes. Dans les parois très raides, l'image, prise d'en haut, est étirée.</p>
 <p>Aucun détail n'est créé par IA. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
 <p>Contient des données Copernicus Sentinel modifiées (2026). Photos aériennes et relief : © IGN (LiDAR HD, RGE ALTI). Relief hors de France : Terrain Tiles (Mapzen, archive publique AWS). Affichage : MapLibre.</p>
 </div></details></footer>
 <script src="maplibre-gl.js"></script>
 <script>{
+let fichiers; // nom de tuile → fichier
 const $=i=>document.getElementById(i),etat=t=>{$('etat').hidden=!t;$('etat').textContent=t};
-const NOMS=[['Mont Blanc',6.8644,45.8326],['Aiguille du Midi',6.8865,45.8784],['Aiguille Verte',6.9692,45.9349],['Grandes Jorasses',6.9875,45.8682],['Le Brévent',6.8369,45.9338],['Chamonix',6.8693,45.9237],['Les Houches',6.7988,45.8906],['La Flégère',6.887,45.9607],['Argentière',6.9264,45.9836],['Courmayeur',6.969,45.7967]];
+const NOMS=[['Mont Blanc',6.8651,45.8327],['Dôme du Goûter',6.8434,45.8428],['Mont Blanc du Tacul',6.8879,45.8566],['Mont Maudit',6.876,45.8474],['Aiguille de Bionnassay',6.8183,45.836],['Aiguille du Midi',6.8865,45.8784],['Aiguille Verte',6.9692,45.9349],['Grandes Jorasses',6.9875,45.8682],['Le Brévent',6.8369,45.9338],['Chamonix',6.8693,45.9237],['Les Houches',6.7988,45.8906],['La Flégère',6.887,45.9607],['Argentière',6.9264,45.9836],['Courmayeur',6.969,45.7967]];
 // Vues : longitude, latitude, zoom, orientation, inclinaison
-const LIEUX=[['Vue large',6.9,45.895,11.1,150,66],['Mont Blanc',6.868,45.845,12.7,165,70],['Aiguille du Midi',6.885,45.8825,14.1,165,68],['Couloirs du Midi',6.8795,45.8800,15.1,135,62],['Vallée Blanche',6.915,45.878,13,215,68],['Chamonix',6.866,45.918,13.1,215,62],['Aiguille Verte',6.965,45.93,13,130,70],['Couloir Couturier',6.9745,45.9395,14.8,215,62],['La Flégère',6.885,45.958,13.4,320,66],['Les Houches',6.805,45.89,13.1,75,64]];
+const LIEUX=[['Vue large',6.9,45.895,11.1,150,66],['Mont Blanc',6.866,45.839,13.8,160,66],['Goûter et Dôme',6.838,45.847,14,120,62],['Tacul et Maudit',6.879,45.853,14.1,195,62],['Aiguille du Midi',6.885,45.8825,14.1,165,68],['Couloirs du Midi',6.8795,45.8800,15.1,135,62],['Vallée Blanche',6.915,45.878,13,215,68],['Chamonix',6.866,45.918,13.1,215,62],['Aiguille Verte',6.965,45.93,13,130,70],['Couloir Couturier',6.9745,45.9395,14.8,215,62],['La Flégère',6.885,45.958,13.4,320,66],['Les Houches',6.805,45.89,13.1,75,64]];
 const charger=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error(src));i.src=src});
 // Une tuile absente est découpée dans la tuile plus large qui la contient
 const parent=(k,z,x,y,la)=>{for(let f=1;z>=0;z--,x>>=1,y>>=1,f*=2)if(la.has(`${k}-${z}-${x}-${y}`))return{nom:`${k}-${z}-${x}-${y}`,f}};
-const garde=new Map(),lire=nom=>{let p=garde.get(nom);if(p)garde.delete(nom);else{p=charger(`tuiles/${nom}.${nom[0]==='r'?'png':'jpg'}`);p.catch(()=>garde.delete(nom))}garde.set(nom,p);if(garde.size>16)garde.delete(garde.keys().next().value);return p};
+const garde=new Map(),lire=nom=>{let p=garde.get(nom);if(p)garde.delete(nom);else{p=charger(fichiers.get(nom));p.catch(()=>garde.delete(nom))}garde.set(nom,p);if(garde.size>16)garde.delete(garde.keys().next().value);return p};
 const toile=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const uni=(w,c)=>{const t=toile(w),g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,w,w);return createImageBitmap(t)};
 const image=async(z,x,y,la)=>{const p=parent('i',z,x,y,la);if(!p)return uni(8,'#dbe7ef');const im=await lire(p.nom);if(p.f===1&&im.width<=1024)return createImageBitmap(im);
  const s=im.width/p.f,o=Math.max(512,Math.min(1024,s)),t=toile(o),g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x%p.f*s,y%p.f*s,s,s,0,0,o,o);return createImageBitmap(t)};
-const HAUT=new Map(),altitudes=nom=>{let p=HAUT.get(nom);if(!p){p=charger(`tuiles/${nom}.png`).then(im=>{const t=toile(512),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,512,512).data,H=new Float32Array(262144);for(let i=0;i<262144;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H});p.catch(()=>HAUT.delete(nom));HAUT.set(nom,p);if(HAUT.size>40)HAUT.delete(HAUT.keys().next().value)}return p};
+const HAUT=new Map(),altitudes=nom=>{let p=HAUT.get(nom);if(!p){p=charger(fichiers.get(nom)).then(im=>{const w=im.width,t=toile(w),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H});p.catch(()=>HAUT.delete(nom));HAUT.set(nom,p);if(HAUT.size>24)HAUT.delete(HAUT.keys().next().value)}return p};
 const relief=async(z,x,y,la)=>{let p=parent('r',z,x,y,la);const t=toile(256),g=t.getContext('2d'),I=g.createImageData(256,256),D=I.data,brut={colorSpaceConversion:'none',premultiplyAlpha:'none'};
  const mettre=(k,h)=>{const v=h+32768;D[k*4]=v>>8;D[k*4+1]=v&255;D[k*4+2]=(v%1)*256;D[k*4+3]=255};
- const copier=async(q,X,Y,n,i0,j0,m)=>{const H=await altitudes(q),pos=(X,i)=>(X+n*(i===0?0:i===m-1?1:(i+.5)/m))/512*511; // les bords tombent pile sur la limite, pour que deux carrés voisins se touchent
-  for(let j=0;j<m;j++)for(let i=0;i<m;i++){const u=pos(X,i),v=pos(Y,j),a=Math.min(510,u|0),b=Math.min(510,v|0),r=u-a,s=v-b,o=b*512+a;
-   mettre((j0+j)*256+i0+i,(H[o]*(1-r)+H[o+1]*r)*(1-s)+(H[o+512]*(1-r)+H[o+513]*r)*s)}};
- if(p){const s=512/p.f;await copier(p.nom,x%p.f*s,y%p.f*s,s,0,0,256);
-  // Juste au-dessus du niveau 13, on réduit le relief fin : passer au relief lointain ferait une marche entre deux carrés
-  if(z===12)await Promise.all([0,1,2,3].map(k=>{const q=`r-13-${2*x+k%2}-${2*y+(k>>1)}`;return la.has(q)&&copier(q,0,0,512,k%2*128,(k>>1)*128,128)}))}
+ const copier=async(q,X,Y,n,i0,j0,m)=>{const H=await altitudes(q),w=Math.sqrt(H.length),pos=(X,i)=>(X+n*(i===0?0:i===m-1?1:(i+.5)/m))*(w-1); // les bords tombent pile sur la limite, pour que deux carrés voisins se touchent
+  for(let j=0;j<m;j++)for(let i=0;i<m;i++){const u=pos(X,i),v=pos(Y,j),a=Math.min(w-2,u|0),b=Math.min(w-2,v|0),r=u-a,s=v-b,o=b*w+a;
+   mettre((j0+j)*256+i0+i,(H[o]*(1-r)+H[o+1]*r)*(1-s)+(H[o+w]*(1-r)+H[o+w+1]*r)*s)}};
+ if(p){const s=1/p.f;await copier(p.nom,x%p.f*s,y%p.f*s,s,0,0,256);}
  else{for(let k=0;k<65536;k++)mettre(k,1000); // vue lointaine : assemblée avec les tuiles plus fines
-  const f=2**(10-z),m=256/f;if(f>1&&f<=8)await Promise.all(Array.from({length:f*f},(_,k)=>{const i=k%f,j=k/f|0,q=`r-10-${x*f+i}-${y*f+j}`;return la.has(q)&&copier(q,0,0,512,i*m,j*m,m)}))}
+  const f=2**(10-z),m=256/f;if(f>1&&f<=8)await Promise.all(Array.from({length:f*f},(_,k)=>{const i=k%f,j=k/f|0,q=`r-10-${x*f+i}-${y*f+j}`;return la.has(q)&&copier(q,0,0,1,i*m,j*m,m)}))}
  g.putImageData(I,0,0);return createImageBitmap(t,brut)};
 const ouvrir=async()=>{
- const la=new Set(await(await fetch('tuiles.json')).json());
+ const la=fichiers=new Map(Object.entries(await(await fetch('tuiles.json')).json()));
  maplibregl.addProtocol('hiver',async({url})=>{const[,k,z,x,y]=url.match(/(\w)\/(\d+)\/(\d+)\/(\d+)/);return{data:await(k==='r'?relief:image)(+z,+x,+y,la)}});
  const vue=([,lon,lat,zoom,bearing,pitch])=>({center:[lon,lat],zoom:zoom-(innerWidth<700?.7:0),bearing,pitch});
  const m=new maplibregl.Map({container:'carte',...vue(LIEUX[0]),minZoom:9.5,maxZoom:17.5,maxPitch:80,maxBounds:[[6.55,45.7],[7.2,46.08]],attributionControl:false,canvasContextAttributes:{antialias:true},
@@ -81,8 +81,9 @@ const ouvrir=async()=>{
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
  // Un nom ne s'affiche que si aucune montagne ne le cache : on suit la ligne de vue sur le relief. Replacé à chaque fois, car le relief arrive après l'image
  const E=NOMS.map(([n,lon,lat])=>{const e=document.createElement('div');e.className='nom';e.textContent=n;return new maplibregl.Marker({element:e,anchor:'bottom',opacityWhenCovered:'1'}).setLngLat([lon,lat]).addTo(m)});
- const noms=()=>{const c=m.transform.getCameraLngLat(),h=m.transform.getCameraAltitude();NOMS.forEach(([,lon,lat],i)=>{const b=(m.queryTerrainElevation([lon,lat])??0)+90;let vu=true;
-  for(let k=1;k<60&&vu;k++){const t=k/61;vu=(m.queryTerrainElevation([c.lng+(lon-c.lng)*t,c.lat+(lat-c.lat)*t])??0)<h+(b-h)*t}E[i].getElement().style.visibility=vu?'':'hidden';E[i].setLngLat([lon,lat])})};
+ const noms=()=>{const c=m.transform.getCameraLngLat(),h=m.transform.getCameraAltitude(),pris=[];NOMS.forEach(([,lon,lat],i)=>{const b=(m.queryTerrainElevation([lon,lat])??0)+90;let vu=true;
+  for(let k=1;k<60&&vu;k++){const t=k/61;vu=(m.queryTerrainElevation([c.lng+(lon-c.lng)*t,c.lat+(lat-c.lat)*t])??0)<h+(b-h)*t}const e=E[i].getElement(),q=m.project([lon,lat]),l=e.offsetWidth/2; // le premier de la liste garde sa place
+  vu&&=!pris.some(p=>Math.abs(p.x-q.x)<p.l+l+4&&Math.abs(p.y-q.y)<20);if(vu)pris.push({x:q.x,y:q.y,l});e.style.visibility=vu?'':'hidden';E[i].setLngLat([lon,lat])})};
  let att=0;m.on('render',()=>{att||=setTimeout(()=>{att=0;noms()},150)});
  let pret=false,but=null; // tant que le relief n'est pas là, la caméra pourrait finir sous la montagne : le départ attend
  const partir=()=>{if(but)m.flyTo({...vue(but),duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:3500});but=null};m.once('idle',()=>{pret=true;partir()});
