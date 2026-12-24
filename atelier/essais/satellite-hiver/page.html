@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Essai satellite hiver</title>
-<meta name="claude:search" content="Comparateur de deux versions d'une image satellite d'hiver du massif du Mont-Blanc, avec et sans photo aérienne de près. On déplace et on zoome les deux vues ensemble, ou on en affiche une seule en plein écran. Page d'essai cartographique, façon avant/après.">
+<meta name="claude:search" content="Comparateur de deux dates d'une image satellite d'hiver du massif du Mont-Blanc, le dernier passage dégagé et la fin de l'hiver précédent. On déplace et on zoome les deux vues ensemble, ou on en affiche une seule en plein écran. Page d'essai cartographique, façon avant/après.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
 <style>
@@ -37,22 +37,22 @@ details p{margin:0 0 8px}
 @media(orientation:portrait){main{flex-direction:column}}
 @media(max-width:600px){h1{width:100%;font-size:19px}header{gap:6px;padding:8px 12px}button{padding:0 12px;font-size:14px}footer{padding:4px 12px 6px}}
 </style></head><body>
-<header><h1>Satellite hiver, net de près</h1>
+<header><h1>Satellite hiver, neige du moment</h1>
 <div class="choix" id="vues" role="group" aria-label="Vues affichées"></div>
 <div class="choix" id="lieux" role="group" aria-label="Aller à un endroit"></div></header>
 <main></main>
 <footer><p id="dit"></p>
 <details><summary>D'où viennent les images</summary><div>
-<p>L'enneigement et la lumière viennent du satellite Sentinel-2, le 19 mars 2026 vers 11 h 40, presque sans nuage. Un pixel fait 10 m.</p>
-<p>De près, dans les carrés en pointillé, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. La limite entre neige et rocher est calculée : elle suit la part de neige vue par le satellite, mais n'est pas exacte au mètre près.</p>
-<p>Aucun détail n'est créé par IA. Là où la neige est continue, la photo d'été n'est pas utilisée : les crevasses n'y apparaissent pas, même s'il y en a. Dans les versants à l'ombre, la mesure du satellite est moins sûre.</p>
-<p>L'enneigement est celui de ce jour-là. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
+<p>L'enneigement et la lumière viennent du satellite Sentinel-2, qui passe tous les quelques jours vers 11 h 40. Un pixel fait 10 m. Entre le 1er et le 24 décembre 2026, tous les passages sont en partie ou entièrement couverts.</p>
+<p>De près, dans les carrés en pointillé, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. La limite entre neige et rocher est calculée : elle suit ce que voit le satellite, mais n'est pas exacte au mètre près.</p>
+<p>Aucun détail n'est créé par IA. Sur les glaciers, des crevasses de l'été peuvent apparaître et d'autres manquer : ne t'y fie pas. À l'ombre, la mesure du satellite est moins sûre.</p>
+<p>L'enneigement est celui du jour indiqué : une chute de neige ou un redoux depuis ne se voit pas. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
 <p>Contient des données Copernicus Sentinel modifiées (2026). Altitudes : Terrain Tiles (Mapzen, archive publique AWS). Photos aériennes : © IGN. Affichage : Leaflet.</p>
 </div></details></footer>
 <script src="leaflet.js"></script>
 <script>{
-const V=[['net','Net de près','De loin, l’image satellite aux ombres éclaircies. De près, dans les carrés en pointillé, les photos aériennes de l’IGN, enneigées d’après le satellite.'],
- ['ombres','Satellite seul','L’image satellite aux ombres éclaircies, sans photo aérienne : floue de près, car un pixel fait 10 m.']];
+const V=[['dec','1er décembre 2026','Le dernier passage du satellite vraiment dégagé sur le massif, au 24 décembre. À gauche du massif, la nappe grise est un nuage bas sur la vallée.'],
+ ['ombres','19 mars 2026','La fin de l’hiver dernier, avec un soleil bien plus haut : moins d’ombres, mais ce n’est pas la neige du moment.']];
 // Positions en pixels de l'image, 10 m par pixel
 const P=[['Mont Blanc',1614,2133],['Aiguille du Midi',1799,1629],['Aiguille Verte',2457,1018],['Grandes Jorasses',2580,1763],['Le Brévent',1431,1003],['Chamonix',1679,1122],['Argentière',2139,468],['Courmayeur',2416,2553]];
 const LIEUX=[['Vue large'],['Aiguille du Midi',1799,1650,1.6],['Vallée Blanche',1900,1800,.6],['Chamonix',1690,1130,1.6],['Aiguille Verte',2400,930,.6]];
@@ -63,9 +63,9 @@ let vue=2,suit=false;
 document.querySelector('main').innerHTML=V.map(([k,n])=>`<section><div class="vue" id="${k}" role="region" aria-label="Carte, ${n.toLowerCase()}"></div><h2><span>${n}</span></h2></section>`).join('');
 const S=[...document.querySelectorAll('section')];
 const M=V.map(([k])=>{const m=L.map(k,{crs:L.CRS.Simple,zoomControl:false,attributionControl:false,zoomSnap:0,zoomAnimation:false,fadeAnimation:false,inertia:false,minZoom:-5,maxZoom:3,maxBounds:cadre,maxBoundsViscosity:1});
- const T=L.TileLayer.extend({getTileUrl:c=>`img/ombres-${-(c.z+fin)}-${c.x}-${c.y}.jpg`});
+ const T=L.TileLayer.extend({getTileUrl:c=>`img/${k}-${-(c.z+fin)}-${c.x}-${c.y}.jpg`});
  new T('',{tileSize:1024>>fin,minZoom:-5,maxZoom:3,minNativeZoom:-2-fin,maxNativeZoom:-fin,bounds:cadre,keepBuffer:1}).addTo(m);
- if(k==='net'){const N=L.TileLayer.extend({getTileUrl:c=>`img/net-${c.z+fin}-${c.x}-${c.y}.jpg`});
+ {const N=L.TileLayer.extend({getTileUrl:c=>`img/${k}net-${c.z+fin}-${c.x}-${c.y}.jpg`});
   for(const[x,y]of Q){const b=L.latLngBounds(ll(x+.01,y+511.99),ll(x+511.99,y+.01));new N('',{tileSize:1024>>fin,minZoom:1-fin,maxZoom:3,minNativeZoom:1-fin,maxNativeZoom:3-fin,bounds:b,zIndex:2,keepBuffer:1}).addTo(m);
    L.rectangle(L.latLngBounds(ll(x,y+512),ll(x+512,y)),{interactive:false,fill:false,color:'#fff',weight:2,dashArray:'6 6'}).addTo(m)}}
  for(const[n,x,y]of P)L.marker(ll(x,y),{interactive:false,keyboard:false,icon:L.divIcon({className:'nom',iconSize:[0,0],html:`<b>${n}</b>`})}).addTo(m);

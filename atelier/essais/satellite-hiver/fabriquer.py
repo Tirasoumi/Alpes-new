@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Essai « satellite hiver » : trois traitements d'une même image Sentinel-2 sur le Mont-Blanc.
+"""Essai « satellite hiver » : neige du 1er décembre et du 19 mars 2026 (Sentinel-2) sur le Mont-Blanc.
 
   pip install numpy scipy pillow rasterio
   python3 atelier/essais/satellite-hiver/fabriquer.py DOSSIER
@@ -20,9 +20,12 @@ from scipy.ndimage import gaussian_filter as flou, maximum_filter as maxi, unifo
 
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parents[2]
-IMAGE = "32/T/LR/2026/3/S2B_32TLR_20260319_0_L2A"  # 19 mars 2026, 0,06 % de nuages
 ARCHIVE = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/"
-AZIMUT, HAUTEUR = 159.276, 42.065  # soleil au passage, lu dans la fiche de l'image
+# nom : image, azimut et hauteur du soleil au passage (lus dans sa fiche), part de l'écart d'ombre gardée
+IMAGES = {
+    "dec": ("32/T/LR/2026/12/S2A_32TLR_20261201_1_L2A", 169.486, 21.944, .3),  # 1er décembre 2026, dernier passage dégagé au 24
+    "ombres": ("32/T/LR/2026/3/S2B_32TLR_20260319_0_L2A", 159.276, 42.065, .45),  # 19 mars 2026
+}
 CADRE = (318000, 5066000, 352000, 5099000)  # UTM 32 nord, en mètres
 L, H = 3400, 3300  # 10 m par pixel, la finesse d'origine
 TUILE = 1024
@@ -36,8 +39,8 @@ if os.environ.get("SSL_CERT_FILE"):
     os.environ.setdefault("CURL_CA_BUNDLE", os.environ["SSL_CERT_FILE"])
 
 
-def bande(nom):
-    with rasterio.open(f"/vsicurl/{ARCHIVE}{IMAGE}/{nom}.tif") as d:
+def bande(image, nom):
+    with rasterio.open(f"/vsicurl/{ARCHIVE}{image}/{nom}.tif") as d:
         return d.read(1, window=fenetre(*CADRE, d.transform), out_shape=(H, L), resampling=Resampling.cubic).astype("f4") * 1e-4
 
 
@@ -86,11 +89,7 @@ def saturer(a, s):
     return l + (a - l) * s
 
 
-def naturel(R):
-    return saturer(ton(R, 1.22, 2.), .95)
-
-
-def ombres(R):
+def ombres(R, garde=.45):
     """Mêmes mesures : l'écart entre versants est réduit, le dessin fin est un peu renforcé."""
     Y = np.maximum(clarte(R), .004)
     l = np.log2(Y)
@@ -99,17 +98,11 @@ def ombres(R):
     a = v / (v + .5)
     base = moyenne(a, 41) * l + moyenne(m - a * m, 41)
     ref = math.log2(.85)
-    y = 2 ** (ref + (base - ref) * .45 + (l - base) * 1.25)
+    y = 2 ** (ref + (base - ref) * garde + (l - base) * 1.25)
     sur = np.clip((Y - .02) / .10, 0, 1)[..., None]  # presque noir : couleur peu sûre, on la retient
-    return ton(y[..., None] * (1 + (R / Y[..., None] - 1) * (.25 + .65 * sur)), 1.25, 1.9)
-
-
-def relief(rgb, A):
-    """Image d'origine, plus un ombrage de carte (lumière du nord-ouest) calculé sur les altitudes."""
-    S = flou(A, 3.5)
-    g = sum(p * eclairement(az, 45, S) for az, p in ((315, .6), (270, .2), (0, .2))) / math.sin(math.radians(45))
-    a = saturer(ton(rgb, 1.15, 2.1), .55) * np.clip(.7 + .3 * g, .62, 1.1)[..., None]
-    return a * (1 + (np.array([.80, .90, 1.06], "f4") - 1) * np.clip(1 - g, 0, 1)[..., None] * .8)
+    c = R / Y[..., None]
+    bleu = pente(1.05, 1.5, c[..., 2] / np.maximum(c[..., 0], .05))[..., None]  # neige à l'ombre : bleu du ciel, adouci
+    return ton(y[..., None] * (1 + (c - 1) * (.25 + .65 * sur) * (1 - .5 * bleu)), 1.25, 1.9)
 
 
 def tuiles(a, nom, sortie):
@@ -147,8 +140,13 @@ def enneigement(rgb, b11, O):
     f = np.clip((d - .05) / .42, 0, 1) * np.clip((rgb[..., 1] - .015) / .05, 0, 1)
     l = clarte(O)
     q = l / flou(maxi(l, 7), 3)  # comparé à la neige la plus claire des environs
-    k = pente(.72, .9, d) * pente(.2, .6, q)  # la neige à l'ombre reste de la neige
-    return f * (k + (1 - k) * pente(.35, .92, q))
+    k = pente(.72, .9, d) * pente(.2, .6, q)
+    p = k + (1 - k) * pente(.35, .92, q)
+    # À l'ombre (lumière bleue du ciel), le rocher est plus sombre que la neige à l'ombre des environs
+    g = rgb[..., 1]
+    ombre = flou(pente(1.12, 1.35, rgb[..., 2] / np.maximum(rgb[..., 0], .005)), 1)
+    r = g / np.maximum(flou(maxi(g * (ombre > .5), 11), 4), .02)
+    return f * (p * (1 - ombre) + pente(.42, .85, r) * ombre)
 
 
 def agrandir(a, x, y, m=4):
@@ -189,34 +187,35 @@ def net(O, part, P, i, j):
     return agrandir(lO, i * COTE, j * COTE)[..., None] * agrandir(coul, i * COTE, j * COTE) * k * teinte
 
 
-def secteur(O, part, i, j, sortie):
-    im = Image.fromarray((np.clip(net(O, part, photo(i, j), i, j), 0, 1) * 255 + .5).astype("u1"))
+def secteur(O, part, P, nom, i, j, sortie):
+    im = Image.fromarray((np.clip(net(O, part, P, i, j), 0, 1) * 255 + .5).astype("u1"))
     for z in (1, 2, 3):  # 5 m, 2,5 m, 1,25 m
         n = 2 ** (z - 1)
         r = im.resize((n * TUILE, n * TUILE), Image.LANCZOS) if z < 3 else im
         for y in range(n):
             for x in range(n):
-                r.crop((x * TUILE, y * TUILE, (x + 1) * TUILE, (y + 1) * TUILE)).save(sortie / "img" / f"net-{z}-{i * n + x}-{j * n + y}.jpg", quality=84)
+                r.crop((x * TUILE, y * TUILE, (x + 1) * TUILE, (y + 1) * TUILE)).save(sortie / "img" / f"{nom}net-{z}-{i * n + x}-{j * n + y}.jpg", quality=84)
+
+
+def preparer(rgb, b11, A, az, el, garde):
+    # Les images publiées sont « corrigées du relief » : on rétablit la lumière reçue par chaque pente
+    s = math.sin(math.radians(el))
+    k = np.clip((np.maximum(eclairement(az, el, flou(A, 3)), 0) + .3) / (s + .3), .36, 1.25)[..., None]
+    O = np.clip(ombres(rgb * k, garde), 0, 1).astype("f4")
+    return O, enneigement(rgb, b11, O).astype("f4")
 
 
 def main(sortie):
     (sortie / "img").mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(4) as f:
-        J = [f.submit(bande, b) for b in ("B04", "B03", "B02", "B11")]
-        A = f.submit(altitudes)
-        *J, b11 = [j.result() for j in J]
-        rgb, A = np.stack(J, -1), A.result()
-    # Les images publiées sont « corrigées du relief » : on rétablit la lumière reçue par chaque pente
-    s = math.sin(math.radians(HAUTEUR))
-    k = np.clip((np.maximum(eclairement(AZIMUT, HAUTEUR, flou(A, 3)), 0) + .3) / (s + .3), .36, 1.25)[..., None]
-    R = rgb * k
-    faits = (("naturel", lambda: naturel(R)), ("ombres", lambda: ombres(R)), ("relief", lambda: relief(rgb, A)))
-    with ThreadPoolExecutor(3) as f:
-        list(f.map(lambda t: tuiles(t[1](), t[0], sortie), faits))
-    O = np.clip(ombres(R), 0, 1).astype("f4")
-    part = enneigement(rgb, b11, O).astype("f4")
-    for i, j in SECTEURS.values():
-        secteur(O, part, i, j, sortie)
+    A = altitudes()
+    photos = {q: photo(*q) for q in SECTEURS.values()}
+    for nom, (image, az, el, garde) in IMAGES.items():
+        with ThreadPoolExecutor(4) as f:
+            *rgb, b11 = f.map(lambda b: bande(image, b), ("B04", "B03", "B02", "B11"))
+        O, part = preparer(np.stack(rgb, -1), b11, A, az, el, garde)
+        tuiles(O, nom, sortie)
+        for (i, j), P in photos.items():
+            secteur(O, part, P, nom, i, j, sortie)
     shutil.copy(ICI / "page.html", sortie / "index.html")
     for p in ("atelier/lib/leaflet.js", "atelier/lib/leaflet.css", "red-hat-display.woff2", "red-hat-text.woff2"):
         shutil.copy(RACINE / p, sortie)
