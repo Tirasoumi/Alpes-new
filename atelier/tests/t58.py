@@ -4,7 +4,7 @@ ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t55.p
 MOCK=MOCK.replace("uid:'u'","uid:localStorage.getItem('zMoi')||'u'")+"""
 (()=>{const lire=()=>JSON.parse(localStorage.getItem('zG')||'null')||{G:{},prof:{},ph:{}},ab=new Set(),S=d=>{localStorage.setItem('zG',JSON.stringify(d));ab.forEach(f=>f())},moi=()=>localStorage.getItem('zU')?(localStorage.getItem('zMoi')||'u'):null,o=b=>b&&Array.from(b),B=a=>a?new Uint8Array(a):null,non=()=>{throw{code:'permission-denied'}},code=()=>Array.from({length:10},()=>'ABCDEFGH23456789'[Math.random()*16|0]).join('');
 const ici=f=>async(...a)=>{if(localStorage.getItem('zPanne'))throw{code:'unavailable'};return f(...a)};
-Object.assign(window.Cloud,{profil:async()=>lire().prof[moi()]||null,accepter:async(pseudo,regl)=>{const d=lire();d.prof[moi()]={pseudo,regl,n:0};S(d)},moderateur:async()=>false,
+Object.assign(window.Cloud,{profil:async()=>lire().prof[moi()]||null,maPhoto:async()=>B(lire().ph[moi()]),moderateur:async()=>false,
 mesGroupes:ici(async()=>Object.entries(lire().G).filter(([,g])=>g.m[moi()]).map(([id,g])=>({id,nom:g.nom}))),
 creerGroupe:ici(async(nom,s,a)=>{const d=lire(),id='g'+Object.keys(d.G).length;d.G[id]={nom,u:moi(),code:code(),sj:[s],vit:true,m:{[moi()]:{a,p:d.ph[moi()]||null,le:Date.now()}}};S(d);return id}),
 chercherCode:ici(async c=>{const e=Object.entries(lire().G).find(([,g])=>g.code===c);return e?{id:e[0],nom:e[1].nom,code:c}:null}),
@@ -13,7 +13,7 @@ suivreGroupe:(id,n,perdu,f)=>{if(localStorage.getItem('zPanne')){setTimeout(f,50
 oublierGroupe:async()=>{},reglerGroupe:ici(async(G,v)=>{const d=lire();Object.assign(d.G[G.id],v);S(d)}),renouveler:ici(async G=>{const d=lire();d.G[G.id].code=code();S(d)}),
 retirer:ici(async(G,u)=>{const d=lire();delete d.G[G.id].m[u];d.G[G.id].code=code();S(d)}),supprimerGroupe:ici(async g=>{const d=lire();delete d.G[g];S(d)}),
 quitter:ici(async g=>{const d=lire(),v=d.G[g];delete v.m[moi()];const k=Object.entries(v.m).sort((a,b)=>a[1].le-b[1].le)[0];if(!k)delete d.G[g];else if(v.u===moi())v.u=k[0];S(d)}),
-changerFiche:ici(async(a,r,p)=>{const d=lire();d.prof[moi()].pseudo=a;d.ph[moi()]=o(p);window.__photo=p?.length;for(const g of Object.values(d.G))if(g.m[moi()])Object.assign(g.m[moi()],{a,p:o(p)});S(d)})})})();
+changerFiche:ici(async(a,r,p)=>{const d=lire();d.prof[moi()]={n:0,...d.prof[moi()],pseudo:a,regl:r};d.ph[moi()]=o(p);window.__photo=p?.length;for(const g of Object.values(d.G))if(g.m[moi()])Object.assign(g.m[moi()],{a,p:o(p)});S(d)})})})();
 """
 # Le vrai dessin du QR code, pris dans firebase.js
 QR=open(os.path.join(ICI,'..','..','firebase.js')).read()
@@ -39,8 +39,8 @@ with sync_playwright() as p:
     def fermeWel():
       if pg.is_visible('#wel'):pg.click('#wl')
     # Sans compte
-    pg.click('#fb');dit('rubrique du profil',pg.inner_text('#pm'),'Mes groupes');ph('profil');pg.locator('#pm button',has_text='Mes groupes').click();dit('sans compte',gd(),'Skier entre amis','Créer un groupe','J’ai un code');ph('vide');bt('Créer un groupe').click();dit('compte demandé',pg.inner_text('#gt'),'Pour créer un groupe, il faut un compte');pg.click('#gto');pg.wait_for_timeout(500);fermeWel()
-    dit('règlement et pseudo',gd(),'Ton pseudo','15 ans');pg.fill('#ap','Thibault');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(300)
+    pg.click('#fb');dit('rubrique du profil',pg.inner_text('#pm'),'Mes groupes');ph('profil');pg.locator('#pm button',has_text='Mes groupes').click();dit('sans compte',gd(),'Skier entre amis','Créer un groupe','J’ai un code');ph('vide');bt('Créer un groupe').click();dit('compte demandé',pg.inner_text('#gt'),'Pour créer un groupe, il faut un compte');pg.click('#gto');pg.wait_for_timeout(500)
+    dit('pseudo à la création',gd(),'Ton pseudo','15 ans');pg.fill('#ap','Thibault');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(400);fermeWel()
     # Créer
     dit('formulaire',gd(),'Nom du groupe','Premier jour');bt('Créer le groupe').click();dit('nom exigé',gd(),'Donne un nom');pg.fill('#grn','Bande de connards');bt('Créer le groupe').click();dit('mot refusé',gd(),'n’est pas permis')
     pg.fill('#grn','La Plagne');pg.fill('#grd','2026-12-26');pg.fill('#grf','2026-12-20');bt('Créer le groupe').click();dit('dates à l’envers',gd(),'Vérifie les dates');pg.fill('#grf','2027-01-02');zones('créer');ph('creer');bt('Créer le groupe').click();pg.wait_for_timeout(500)
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     # Photo et pseudo
     bt('Mon pseudo et ma photo').click();dit('ma fiche',gd(),'Facultative','Choisir une photo');pg.set_input_files('#gri',{'name':'moi.jpg','mimeType':'image/jpeg','buffer':img((100,150,200))});pg.wait_for_selector('.moi2 img',timeout=60000);zones('fiche');ph('fiche')
     pg.evaluate("window.__j=FiltrePhotos.juger;window.FiltrePhotos={juger:async()=>({porno:.9,dessinX:0,sexy:0})}");pg.set_input_files('#gri',{'name':'non.jpg','mimeType':'image/jpeg','buffer':img((200,50,50))});pg.wait_for_timeout(500);dit('photo refusée',gd(),'Photo refusée');egal('ancienne photo gardée',pg.locator('.moi2 img').count(),1);pg.evaluate("window.FiltrePhotos={juger:window.__j}")
-    pg.fill('#grp','Putain_74');bt('Enregistrer').click();dit('pseudo refusé',gd(),'Ce pseudo n’est pas permis');pg.fill('#grp','Thib74');bt('Enregistrer').click();pg.wait_for_timeout(400);egal('photo réduite',0<pg.evaluate('__photo')<=38000,True);egal('pseudo partout',G('m')['u']['a'],'Thib74');egal('revenu au groupe',pg.inner_text('#gdh'),'La Plagne');egal('six portraits',pg.locator('.grm img').count(),6)
+    pg.fill('#ap','Putain_74');bt('Enregistrer').click();dit('pseudo refusé',gd(),'Ce pseudo n’est pas permis');pg.fill('#ap','Thib74');bt('Enregistrer').click();pg.wait_for_timeout(400);egal('photo réduite',0<pg.evaluate('__photo')<=38000,True);egal('pseudo partout',G('m')['u']['a'],'Thib74');egal('revenu au groupe',pg.inner_text('#gdh'),'La Plagne');egal('six portraits',pg.locator('.grm img').count(),6)
     # Gérer
     bt('Gérer le groupe').click();egal('gérer : en haut',pg.evaluate('gd.scrollTop'),0);dit('gérer',gd(),'Membres','Retirer','Renouveler le code','Supprimer le groupe');zones('gérer');ph('gerer');pg.evaluate("gd.scrollTop=420");ph('gerer-membres')
     pg.fill('#grn','Les Plagnards');pg.locator('#gdb .bt',has_text='Enregistrer').click();pg.wait_for_timeout(300);egal('renommé',G('nom'),'Les Plagnards')
@@ -65,7 +65,7 @@ with sync_playwright() as p:
     # Un ami arrive par le lien, sans compte
     def autre(u,h='',compte=True):
       pg.evaluate("([u,c])=>{localStorage.zMoi=u;c?localStorage.zU='1':localStorage.removeItem('zU')}",[u,compte]);N[0]+=0;pg.goto(f'http://localhost:8124/index.html?{u}{h}');pg.wait_for_timeout(1500)
-    code=G('code');autre('ami','#groupe='+code,False);dit('invité sans compte',pg.inner_text('#gt'),'Un ami t’invite');ph('invite');pg.click('#gto');pg.wait_for_timeout(500);fermeWel();pg.fill('#ap','Paul');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(600)
+    code=G('code');autre('ami','#groupe='+code,False);dit('invité sans compte',pg.inner_text('#gt'),'Un ami t’invite');ph('invite');pg.click('#gto');pg.wait_for_timeout(500);pg.fill('#ap','Paul');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(600);fermeWel()
     dit('accueil',gd(),'Les Plagnards','« Paul »','Ta position reste éteinte');egal('code retiré de l’adresse',pg.evaluate('location.hash'),'');zones('accueil');ph('accueil');bt('Rejoindre le groupe').click();pg.wait_for_timeout(400);dit('entré',gd(),'8 membres','Léa');egal('pas de gestion','Gérer le groupe' in gd(),False);dit('bienvenue',msg(),'Bienvenue')
     # Retiré pendant qu'il regarde
     pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);delete d.G.g0.m.ami;localStorage.zG=JSON.stringify(d);[...__ecoutes].forEach(f=>f())})()");pg.wait_for_timeout(400);dit('prévenu',msg(),'Tu ne fais plus partie');egal('plus rien à lire','Léa' in gd(),False)
