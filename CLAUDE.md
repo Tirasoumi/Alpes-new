@@ -19,6 +19,8 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `atelier/tests/` | tests dans un vrai navigateur, serveurs factices |
 | `src/calc.js` | calculs partagés, y compris en arrière-plan |
 | `src/partage.js` | code commun à l'appli et au robot |
+| `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
+| `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs` |
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `app/` | enveloppe Android (Capacitor) |
@@ -32,7 +34,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
-| `32` | refuges |
+| `32`, `34` | refuges ; onglet Communauté (passages publiés, règlement, filtres, modération) |
 | `33` | calques et activités |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `50`, `51` | guides Camptocamp, avalanche |

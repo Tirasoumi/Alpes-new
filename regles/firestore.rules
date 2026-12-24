@@ -1,0 +1,110 @@
+rules_version = '2';
+// Règles de la base de GROSSECARTE. À recopier dans Firebase, Firestore, Règles, seulement avec l'accord de Thibault.
+// Ce fichier est public : aucun identifiant de compte ici. Un modérateur est un document « moderateurs/<identifiant> » créé à la main dans Firebase.
+service cloud.firestore {
+  match /databases/{base}/documents {
+    function moi() { return request.auth != null ? request.auth.uid : ''; }
+    function profil(u) { return /databases/$(base)/documents/profils/$(u); }
+    function modo() { return request.auth != null && exists(/databases/$(base)/documents/moderateurs/$(request.auth.uid)); }
+
+    // Données personnelles : chacun les siennes
+    match /users/{u}/{reste=**} {
+      allow read, write: if moi() == u;
+    }
+
+    match /moderateurs/{u} {
+      allow get: if moi() == u;
+    }
+    match /bloques/{u} {
+      allow get: if moi() == u || modo();
+      allow create, delete: if modo();
+    }
+
+    // Pseudo et règlement accepté. n : nombre de passages publiés, 100 au plus par compte
+    match /profils/{u} {
+      function propre(d) {
+        return d.keys().hasOnly(['pseudo', 'regl', 'le', 'n']) && d.pseudo is string && d.pseudo.size() >= 2 && d.pseudo.size() <= 24
+          && d.regl is int && d.regl >= 1 && d.le == request.time && d.n is int;
+      }
+      allow get: if moi() == u;
+      allow create: if moi() == u && propre(request.resource.data) && request.resource.data.n == 0;
+      allow update: if moi() == u && (
+        propre(request.resource.data) && request.resource.data.n == resource.data.n
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 100);
+      // Effacer son profil ne remet pas le compteur à zéro pour un compte bloqué : « bloques » reste
+      allow delete: if moi() == u;
+    }
+
+    match /refuges/{r}/passages/{p} {
+      function ici() { return /databases/$(base)/documents/refuges/$(r)/passages/$(p); }
+      // Ce que l'auteur écrit : date passée, période, équipement, avis, vignettes
+      function contenu(d) {
+        return d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && timestamp.date(int(d.d[0:4]), int(d.d[5:7]), int(d.d[8:10])) <= request.time + duration.value(1, 'd')
+          && d.s in ['g', 'h'] && d.e is map && d.e.keys().hasOnly(['couv', 'mat', 'eau', 'douche', 'wc', 'repas', 'cuis', 'gaz', 'poele', 'bois', 'elec', 'wifi', 'cb', 'chien'])
+          && d.e.values().hasOnly([true, false])
+          && d.t is string && d.t.size() <= 600
+          && d.v is list && d.v.size() <= 4
+          && (d.v.size() < 1 || vignette(d.v[0])) && (d.v.size() < 2 || vignette(d.v[1])) && (d.v.size() < 3 || vignette(d.v[2])) && (d.v.size() < 4 || vignette(d.v[3]))
+          && (d.e.size() > 0 || d.t.size() > 0 || d.v.size() > 0);
+      }
+      function vignette(b) { return b is bytes && b.size() <= 40000; }
+      function membre() {
+        return request.auth != null && !exists(/databases/$(base)/documents/bloques/$(request.auth.uid));
+      }
+      function touche(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(champs); }
+
+      allow read: if resource.data.masque == false || resource.data.u == moi() || modo();
+
+      allow create: if membre() && request.resource.data.keys().hasOnly(['u', 'a', 'd', 's', 'e', 't', 'v', 'le', 'masque', 'n', 'raison', 'corr', 'retire'])
+        && request.resource.data.u == moi() && request.resource.data.a == getAfter(profil(moi())).data.pseudo
+        && getAfter(profil(moi())).data.n == get(profil(moi())).data.n + 1
+        && request.resource.data.le == request.time && request.resource.data.masque == false && request.resource.data.n == 0
+        && request.resource.data.raison == '' && request.resource.data.corr == false && request.resource.data.retire == false
+        && contenu(request.resource.data);
+
+      allow update: if
+        // L'auteur corrige. Un passage masqué revient une seule fois ; ensuite, il faut contester
+        membre() && resource.data.u == moi() && resource.data.retire == false && contenu(request.resource.data) && (
+          resource.data.masque == false && touche(['d', 's', 'e', 't', 'v'])
+          || resource.data.masque == true && resource.data.corr == false && touche(['d', 's', 'e', 't', 'v', 'masque', 'n', 'raison', 'corr'])
+             && request.resource.data.masque == false && request.resource.data.n == 0 && request.resource.data.raison == '' && request.resource.data.corr == true)
+        // Quelqu'un d'autre signale : une fois par compte, le troisième signalement masque
+        || membre() && resource.data.u != moi() && resource.data.masque == false && touche(['n', 'raison', 'masque'])
+          && existsAfter(/databases/$(base)/documents/refuges/$(r)/passages/$(p)/signalements/$(moi()))
+          && !exists(/databases/$(base)/documents/refuges/$(r)/passages/$(p)/signalements/$(moi()))
+          && request.resource.data.raison == getAfter(/databases/$(base)/documents/refuges/$(r)/passages/$(p)/signalements/$(moi())).data.m
+          && request.resource.data.n == resource.data.n + 1 && request.resource.data.masque == (request.resource.data.n >= 3 || modo())
+        // Le modérateur remet en ligne, ou retire et vide le passage
+        || modo() && touche(['masque', 'n', 'raison', 'retire', 'e', 't', 'v']) && (
+          touche(['masque', 'n', 'raison']) && request.resource.data.masque == false && request.resource.data.n == 0
+          || request.resource.data.retire == true && request.resource.data.masque == true && request.resource.data.t == '' && request.resource.data.v.size() == 0 && request.resource.data.e.size() == 0);
+
+      allow delete: if resource.data.u == moi();
+
+      // Photos en grand, lues seulement quand on les ouvre
+      match /photos/{i} {
+        allow get: if get(ici()).data.masque == false || get(ici()).data.u == moi() || modo();
+        allow create, update: if membre() && i in ['0', '1', '2', '3'] && getAfter(ici()).data.u == moi() && getAfter(ici()).data.retire == false
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes && request.resource.data.b.size() <= 600000;
+        allow delete: if !exists(ici()) || get(ici()).data.u == moi() || modo();
+      }
+      match /signalements/{u} {
+        allow get: if moi() == u;
+        allow create: if moi() == u && request.resource.data.keys().hasOnly(['m', 'le']) && request.resource.data.le == request.time
+          && request.resource.data.m in ['obscene', 'insulte', 'faux', 'prive', 'pub']
+          && getAfter(ici()).data.n == get(ici()).data.n + 1;
+      }
+    }
+
+    // Contestations : écrites par l'auteur d'un passage masqué, lues par le modérateur
+    match /contestations/{p} {
+      allow get: if resource == null && request.auth != null || resource.data.u == moi() || modo();
+      allow list, delete: if modo();
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['r', 'nom', 'u', 'le']) && request.resource.data.u == moi()
+        && request.resource.data.le == request.time && request.resource.data.r is string && request.resource.data.nom is string && request.resource.data.nom.size() <= 120
+        && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.u == moi()
+        && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.masque == true
+        && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.retire == false;
+    }
+  }
+}
