@@ -50,4 +50,10 @@ Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub com
 
 ## Charte graphique
 
+Charte « Adret », en jour et en nuit (Profil, Réglages : Automatique selon le soleil, Jour ou Nuit). Icônes dans `charte/icones.svg`. Polices Red Hat Text et Red Hat Display, licence SIL OFL 1.1, © Red Hat, Inc.
+
 Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/charte.py` contrôle la page : il tourne avant chaque fabrication de l'appli et l'arrête en cas d'écart. L'agent `.claude/agents/charte.md` relit le reste (icônes, contraste, zones à toucher, textes).
+
+## Robot des données
+
+Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges et courses (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.

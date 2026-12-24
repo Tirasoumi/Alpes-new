@@ -18,8 +18,8 @@ jobs:
       ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Charte graphique
-        run: python3 outils/charte.py
+      - name: Charte graphique et accord avec le robot
+        run: python3 outils/charte.py && python3 outils/robot.py
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - uses: actions/setup-java@v4

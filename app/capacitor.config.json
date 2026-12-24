@@ -2,7 +2,7 @@
   "appId": "fr.tirasoumi.alpestopo",
   "appName": "GrosseCarte",
   "webDir": "www",
-  "backgroundColor": "#e9ece8",
+  "backgroundColor": "#eaf2f7",
   "plugins": {
     "FirebaseAuthentication": {
       "skipNativeAuth": true,

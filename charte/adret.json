@@ -1,0 +1,140 @@
+{
+ "nom": "Adret",
+ "roles": {
+  "jour": {
+   "fond": "#eaf2f7",
+   "panneau": "#ffffff",
+   "case": "#e1edf5",
+   "trait": "#d3e1ea",
+   "encre": "#17364f",
+   "doux": "#4b677c",
+   "actif": "#17364f",
+   "sur actif": "#ffffff",
+   "lien": "#0f6296",
+   "danger": "#b3261e",
+   "trace": "#f2612b"
+  },
+  "nuit": {
+   "fond": "#0c1a28",
+   "panneau": "#13293d",
+   "case": "#21405a",
+   "trait": "#2b4861",
+   "encre": "#f4fbff",
+   "doux": "#a9c0d2",
+   "actif": "#8ee3ff",
+   "sur actif": "#08202e",
+   "lien": "#8ee3ff",
+   "danger": "#ffb4a6",
+   "trace": "#ff7a45"
+  },
+  "les deux": {
+   "feu": "#ff7a45",
+   "sur feu": "#1d0a02",
+   "tracé sur la carte": "#ff4d00"
+  }
+ },
+ "couleurs": [
+  "#040c14",
+  "#08202e",
+  "#0c1a28",
+  "#0f6296",
+  "#13293d",
+  "#17364f",
+  "#1d0a02",
+  "#21405a",
+  "#2a668f",
+  "#2b4861",
+  "#3a6c8c",
+  "#3a7aa3",
+  "#3d2f00",
+  "#48637a",
+  "#4a3a10",
+  "#4b677c",
+  "#5e7a90",
+  "#4a83a8",
+  "#7fb2d3",
+  "#8ee3ff",
+  "#a8becd",
+  "#a9c0d2",
+  "#a9cfe4",
+  "#b3261e",
+  "#b5d6ea",
+  "#c2d3de",
+  "#d3e1ea",
+  "#d43f0c",
+  "#e1edf5",
+  "#eaf2f7",
+  "#f2612b",
+  "#f4fbff",
+  "#ff4d00",
+  "#ff7a45",
+  "#ffb4a6",
+  "#fff3c4",
+  "#ffffff"
+ ],
+ "arrondis": [
+  "6px",
+  "10px",
+  "14px",
+  "18px",
+  "22px",
+  "24px",
+  "26px",
+  "28px",
+  "34px",
+  "50%",
+  "3px"
+ ],
+ "textes": [
+  "10px",
+  "11px",
+  "12px",
+  "13px",
+  "14px",
+  "15px",
+  "16px",
+  "17px",
+  "18px",
+  "20px",
+  "22px",
+  "24px",
+  "26px"
+ ],
+ "graisses": [
+  "400",
+  "500",
+  "600",
+  "700",
+  "800"
+ ],
+ "traits": [
+  "1",
+  "1.5",
+  "2",
+  "2.2",
+  "2.4"
+ ],
+ "ombres": [
+  "var(--omb)",
+  "var(--omb2)",
+  "none",
+  "0 0 0 1px #0c1a288c",
+  "0 0 0 1.5px var(--soft)",
+  "0 0 0 1px var(--line)"
+ ],
+ "polices": [
+  "'Red Hat Text',Roboto,Arial,sans-serif",
+  "'Red Hat Display',Roboto,Arial,sans-serif",
+  "'Red Hat Text'",
+  "'Red Hat Display'",
+  "inherit"
+ ],
+ "bordure": "1px solid var(--line)",
+ "icones": [
+  "Grille de 48, dessin entre 4 et 44 : rien ne dépasse.",
+  "Formes pleines en deux tons, encre et ciel, comme un relief éclairé d'un côté.",
+  "L'orange porte toujours un sens : tracé, position, feu, refuge gardé. Jamais une décoration.",
+  "Les signes d'interface (fermer, retour, valider, corriger) restent au trait de 2, couleur du texte.",
+  "Une seule source : charte/icones.svg, appelée par AD('nom') dans la page et par la 3D."
+ ]
+}
