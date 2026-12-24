@@ -2468,7 +2468,7 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
   occupe=$('mjb').disabled=true;dire('Recherche de la dernière version…');
   try{let la;try{la=await(await lire(SITE+'version.json',15000)).json()}catch{return dire('Impossible de joindre le site. Vérifie le réseau, puis réessaie.')}
    if(!(la.version>ici.version))return dire(`Version ${ici.version}. C’est la dernière.`);
-   if(la.natif>Native.niveau)return dire(`La version ${la.version} change la partie Android. Pour l’avoir, il faut réinstaller l’appli avec un nouveau fichier APK.`);
+   if(la.natif>Native.niveau)return dire(`La version ${la.version} change la partie Android. Pour l’avoir, installe le nouveau fichier APK par-dessus l’appli, sans la désinstaller.`);
    const L=Object.entries(la.fichiers),F={},neufs=L.filter(([n,e])=>ici.fichiers[n]!==e).length;let i=0;
    if(!L.every(([n])=>/^[\w-][\w.-]*$/.test(n))||!la.fichiers['index.html'])throw Error('liste inattendue');
    for(const[n,e]of L){let o=null;
