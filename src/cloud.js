@@ -1,7 +1,8 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, Bytes, increment, serverTimestamp, runTransaction, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, Bytes, increment, serverTimestamp, runTransaction, deleteField, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs'];
 let auth, db;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
@@ -34,6 +35,8 @@ export const remove = async () => {
     for (let i = 0; i < all.length; i += 400) { const b = writeBatch(db); all.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
   }
   for (const d of (await getDocs(col('passages'))).docs) await effacer(d.data().r, d.id);
+  for (const g of await mesGroupes()) await quitter(g.id);
+  for (const d of (await getDocs(col('moi'))).docs) await deleteDoc(d.ref);
   await deleteDoc(monProfil());
   await deleteUser(auth.currentUser); await forget();
 };
@@ -89,3 +92,63 @@ export const juger = (c, garder) => {
   b.delete(doc(db, 'contestations', c.id)); return b.commit();
 };
 export const bloquer = u => setDoc(doc(db, 'bloques', u), { le: serverTimestamp() });
+
+// ----- Groupes d'amis. Les droits sont dans regles/firestore.rules. « users/…/groupes » garde la liste de mes groupes, « users/…/moi/photo » ma photo -----
+const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'groupes', g), membres = g => collection(db, 'groupes', g, 'membres'), membre = (g, u) => doc(membres(g), u), monGroupe = g => doc(col('groupes'), g), code = c => doc(db, 'codes', c);
+// Dix lettres tirées au hasard parmi 32 : plus d'un million de milliards de codes
+const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => LETTRES[v % 32]).join('');
+const fiche = (pseudo, photo, c) => ({ a: pseudo, code: c, le: serverTimestamp(), ...(photo ? { p: Bytes.fromUint8Array(photo) } : {}) });
+export const maPhoto = async () => { const d = await getDoc(doc(col('moi'), 'photo')); return d.exists() ? d.data().b.toUint8Array() : null; };
+export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom }));
+export const creerGroupe = async (nom, sejour, pseudo) => {
+  const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
+  b.set(groupe(g), { nom, u, code: c, sj: [sejour], vit: true, n: 1, le: serverTimestamp() });
+  b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom });
+  await b.commit(); return g;
+};
+// Le groupe derrière un code, ou rien
+export const chercherCode = async c => { const d = await getDoc(code(c)); return d.exists() ? { id: d.data().g, nom: d.data().nom, code: c } : null; };
+export const rejoindre = async (i, pseudo) => {
+  if ((await getDoc(monGroupe(i.id))).exists() && await getDoc(membre(i.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) return;
+  const photo = await maPhoto(), b = writeBatch(db);
+  b.set(membre(i.id, auth.currentUser.uid), fiche(pseudo, photo, i.code)); b.update(groupe(i.id), { n: increment(1) }); b.set(monGroupe(i.id), { nom: i.nom });
+  await b.commit();
+};
+// Écoute un groupe tant que sa page est ouverte. perdu : on n'en fait plus partie, ou il n'existe plus
+export const suivreGroupe = (g, next, perdu, fail) => {
+  let G = null, M = null; const dire = () => G && M && next({ ...G, id: g, moi: auth.currentUser?.uid, membres: M }), non = e => e.code === 'permission-denied' ? perdu() : fail(e);
+  const S = [onSnapshot(groupe(g), d => { if (!d.exists()) return d.metadata.fromCache ? null : perdu(); G = d.data(); dire(); }, non),
+    onSnapshot(membres(g), s => { M = s.docs.map(d => { const v = d.data({ serverTimestamps: 'estimate' }); return { u: d.id, a: v.a, p: v.p ? v.p.toUint8Array() : null, le: v.le?.toMillis?.() || 0 }; }).sort((a, b) => a.le - b.le); dire(); }, non)];
+  return () => S.forEach(f => f());
+};
+export const oublierGroupe = g => deleteDoc(monGroupe(g));
+export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }); } return b.commit(); };
+export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+// Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
+export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+export const supprimerGroupe = async g => {
+  const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
+  M.forEach(m => b.delete(m.ref)); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
+};
+// Le créateur qui part passe la main au plus ancien membre ; seul, il emporte le groupe
+export const quitter = async g => {
+  const u = auth.currentUser.uid; let d; try { d = await getDoc(groupe(g)); } catch (e) { if (e.code !== 'permission-denied') throw e; }
+  if (!d?.exists()) return oublierGroupe(g);
+  const b = writeBatch(db), v = { n: increment(-1) };
+  if (d.data().u === u) {
+    const suite = (await getDocs(membres(g))).docs.filter(m => m.id !== u).sort((x, y) => x.data().le.toMillis() - y.data().le.toMillis())[0];
+    if (!suite) return supprimerGroupe(g);
+    v.u = suite.id;
+  }
+  b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(monGroupe(g)); await b.commit();
+};
+// Pseudo et photo, changés d'un coup partout. photo : null pour l'enlever
+export const changerFiche = async (pseudo, regl, photo) => {
+  const G = await mesGroupes(), p = await getDoc(monProfil()), b = writeBatch(db);
+  if (p.data()?.pseudo !== pseudo) b.set(monProfil(), { pseudo, regl, le: serverTimestamp(), n: p.data()?.n || 0 });
+  if (photo) b.set(doc(col('moi'), 'photo'), { b: Bytes.fromUint8Array(photo) }); else b.delete(doc(col('moi'), 'photo'));
+  for (const g of G) if (await getDoc(membre(g.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) b.update(membre(g.id, auth.currentUser.uid), { a: pseudo, p: photo ? Bytes.fromUint8Array(photo) : deleteField() });
+  await b.commit();
+};
+// QR code d'un texte : un tracé SVG et son côté, en cases
+export const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return { n, d }; };

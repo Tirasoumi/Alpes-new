@@ -67,6 +67,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes et sauvegardes | direct : données privées, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
+| `tirasoumi.github.io` | adresse du site, écrite dans les liens d’invitation aux groupes ; rien n’y est lu | non concerné : les groupes sont des données de comptes (Firestore) |
 
 ## Journal
 

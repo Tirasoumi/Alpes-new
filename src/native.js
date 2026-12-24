@@ -26,6 +26,7 @@ window.Native = {
   },
   reglages: () => Suivi.openSettings(),
   notifications: () => Appareil.notifications().catch(() => {}),
+  partager: (title, text, url) => Share.share({ title, text, url }),
   async share(name, text) {
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
     await Share.share({ title: name, files: [uri], dialogTitle: 'Enregistrer ou partager le GPX' });
