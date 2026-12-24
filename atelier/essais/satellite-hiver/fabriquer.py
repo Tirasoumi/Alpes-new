@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Essai « satellite hiver » : neige du 1er décembre et du 19 mars 2026 (Sentinel-2) sur le Mont-Blanc.
+"""Essai « satellite hiver » : neige du 1er décembre 2026 dans la lumière du 19 mars (Sentinel-2), sur le Mont-Blanc.
 
   pip install numpy scipy pillow rasterio
   python3 atelier/essais/satellite-hiver/fabriquer.py DOSSIER
@@ -198,22 +198,51 @@ def secteur(O, part, P, nom, i, j, sortie):
                 r.crop((x * TUILE, y * TUILE, (x + 1) * TUILE, (y + 1) * TUILE)).save(sortie / "img" / f"{nom}net-{z}-{i * n + x}-{j * n + y}.jpg", quality=84)
 
 
-def preparer(rgb, b11, A, az, el, garde):
-    # Les images publiées sont « corrigées du relief » : on rétablit la lumière reçue par chaque pente
+def lumiere(A, az, el):
+    """Les images publiées sont « corrigées du relief » : on rétablit la lumière reçue par chaque pente."""
     s = math.sin(math.radians(el))
-    k = np.clip((np.maximum(eclairement(az, el, flou(A, 3)), 0) + .3) / (s + .3), .36, 1.25)[..., None]
-    O = np.clip(ombres(rgb * k, garde), 0, 1).astype("f4")
+    return np.clip((np.maximum(eclairement(az, el, flou(A, 3)), 0) + .3) / (s + .3), .36, 1.25)[..., None]
+
+
+def preparer(rgb, b11, A, az, el, garde):
+    O = np.clip(ombres(rgb * lumiere(A, az, el), garde), 0, 1).astype("f4")
     return O, enneigement(rgb, b11, O).astype("f4")
+
+
+def actualiser(mars, dec, b11, nuage, pm, pd, A):
+    """La neige de décembre dans la lumière du 19 mars. Ne change mars que là où décembre dit clairement autre chose ;
+    sous un nuage, ou dans une ombre trop noire pour trancher, mars reste."""
+    _, az, el, garde = IMAGES["ombres"]
+    k = lumiere(A, az, el)
+    g = dec[..., 1]
+    d = (g - b11) / (g + b11 + 1e-4)
+    e = flou(pd, 1) - flou(pm, 1)
+    clair = 1 - flou((maxi(nuage.astype("u1"), 41) > 0).astype("f4"), 6)
+    plus = flou(pente(.25, .55, e) * pente(.08, .2, g) * clair, .8)[..., None]
+    moins = flou(pente(.25, .55, -e) * (1 - pente(.25, .5, d)) * clair, .8)[..., None]
+    q = pd[..., None]
+    neuve = q * np.array([.80, .81, .83], "f4") + (1 - q) * np.minimum(mars, .25)
+    R = mars * (1 - plus) + neuve * plus
+    R = (R * (1 - moins) + np.minimum(dec, .35) * moins) * k
+    part = pm + (pd - pm) * np.maximum(plus, moins)[..., 0]
+    print("neige ajoutée %.1f %%, retirée %.1f %% de la surface" % (100 * (plus > .5).mean(), 100 * (moins > .5).mean()))
+    return np.clip(ombres(R, garde), 0, 1).astype("f4"), part.astype("f4")
 
 
 def main(sortie):
     (sortie / "img").mkdir(parents=True, exist_ok=True)
     A = altitudes()
     photos = {q: photo(*q) for q in SECTEURS.values()}
+    L_ = {}
     for nom, (image, az, el, garde) in IMAGES.items():
         with ThreadPoolExecutor(4) as f:
             *rgb, b11 = f.map(lambda b: bande(image, b), ("B04", "B03", "B02", "B11"))
-        O, part = preparer(np.stack(rgb, -1), b11, A, az, el, garde)
+        rgb = np.stack(rgb, -1)
+        L_[nom] = rgb, b11, *preparer(rgb, b11, A, az, el, garde)
+    with rasterio.open(f"/vsicurl/{ARCHIVE}{IMAGES['dec'][0]}/SCL.tif") as d:
+        nuage = np.isin(d.read(1, window=fenetre(*CADRE, d.transform), out_shape=(H, L)), (8, 9, 10))
+    (dec, b11, O, pd), (mars, _, _, pm) = L_["dec"], L_["ombres"]
+    for nom, (O, part) in {"mix": actualiser(mars, dec, b11, nuage, pm, pd, A), "dec": (O, pd)}.items():
         tuiles(O, nom, sortie)
         for (i, j), P in photos.items():
             secteur(O, part, P, nom, i, j, sortie)
