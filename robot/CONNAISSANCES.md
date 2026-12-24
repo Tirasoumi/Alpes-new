@@ -66,6 +66,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `meteofrance.com`, `whiterisk.ch`, `bollettini.aineva.it` | bulletins officiels | liens seulement |
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes et sauvegardes | direct : données privées, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
+| `tirasoumi.github.io` | la page elle-même : l’appli Android y prend ses mises à jour | direct, seulement quand on touche le bouton |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 
 ## Journal
