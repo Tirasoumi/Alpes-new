@@ -1,13 +1,13 @@
 {
- "version": 71,
+ "version": 72,
  "natif": 1,
  "fichiers": {
-  "index.html": "80ece1175da2cf5fba373009eaa93931af1e0356304f36500b6fb99f7bd382a9",
-  "firebase.js": "bbe8f01faad917d17b8150f11536b59c9881c896b97dead9b7d0934af0a437f7",
+  "index.html": "52e5fece62fe7673b0c82a0e9aab56a5169843a83d5ea77006ef82c9d03b9fa5",
+  "firebase.js": "e24cc55bba49c5be40573daef618b6b79d9c47a8b90c27fb8109f4e820ebad10",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "16ad20470634278ce1a7f14a306d7bcc37d31816127a76fb8c252fb750f0382b",
+  "confidentialite.html": "c2c73d5459fbc0e403a7a72b65e61b4c6ea297f734db23930abb9cd3c88ceb0f",
   "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
   "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -15,6 +15,13 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 72,
+   "t": [
+    "Un seul pseudo, le même dans tes groupes et sur les refuges",
+    "Une photo de profil, vue seulement par les membres de tes groupes"
+   ]
+  },
   {
    "v": 71,
    "t": [
