@@ -34,6 +34,8 @@ const ENR=(()=>{
  const pause=()=>{if(E?.etat!=='cours')return;E.ec+=Date.now()-E.dep;E.etat='pause';trou=true;relacher();verrou?.release?.();garder();panneau()},reprendre=()=>{if(!E)return;E.etat='cours';E.dep=Date.now();signal=Date.now();trou=true;suivi=true;garder();capter();battre()};
  // ---- Analyse
  const mediane=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
+ // Descentes d'un profil : débuts et fins, 30 m perdus d'affilée au moins
+ const descentes=Z=>{const R=[];let dir=0,h=0,l=0;for(let i=1;i<Z.length;i++){if(dir>=0){if(Z[i]>Z[h])h=i;if(Z[h]-Z[i]>=30){dir=-1;l=i}}if(dir<=0){if(Z[i]<Z[l])l=i;if(Z[i]-Z[l]>=30){if(dir<0)R.push([h,l]);dir=1;h=i}}}if(dir<0)R.push([h,l]);return R};
  const analyser=async(P,act)=>{const n=P.length,T=[0],C=[0],B=[0];for(let i=1;i<n;i++)B.push(B[i-1]+(P[i][5]?1:0));
   // Le tremblement du GPS allonge la distance : on le lisse, plus fort quand on va lentement
   const W=/rando|alpi|trail|ski|autre/.test(act)?4.5:act==='piste'?1.5:2.5,Q=P.map((q,i)=>{let a=0,b=0,k=0;const m=Math.min(...[-1,1].map(s=>{let j=i;while(P[j+s]&&B[j+s]===B[i]&&Math.abs(P[j+s][3]-q[3])<=W)j+=s;return Math.abs(j-i)}));for(let j=i-m;j<=i+m;j++){a+=P[j][0];b+=P[j][1];k++}return[a/k,b/k]});
@@ -45,9 +47,14 @@ const ENR=(()=>{
   if(Z){let r=Z[0];for(let i=1;i<n;i++){if(P[i][5]){r=Z[i]}else if(Z[i]-r>=8){u+=Z[i]-r;r=Z[i]}else if(r-Z[i]>=8){d+=r-Z[i];r=Z[i]}V.push(u)}let a=1/0,b=-1/0;for(const z of Z){a=Math.min(a,z);b=Math.max(b,z)}g.lo=Math.round(a);g.hi=Math.round(b)}
   g.u=Math.round(u);g.n=Math.round(d);const lent=/rando|alpi|trail|ski/.test(act)?.3:.8;let m=0;for(let i=1;i<n;i++){const t=T[i]-T[i-1];if(t>0&&(C[i]-C[i-1])/t>lent)m+=t}g.mov=Math.round(m);
   // Descentes : au moins 30 m perdus d'affilée
-  const R=[];if(Z&&/ski|piste/.test(act)){let dir=0,h=0,l=0;for(let i=1;i<n;i++){if(dir>=0){if(Z[i]>Z[h])h=i;if(Z[h]-Z[i]>=30){dir=-1;l=i}}if(dir<=0){if(Z[i]<Z[l])l=i;if(Z[i]-Z[l]>=30){if(dir<0)R.push([h,l]);dir=1;h=i}}}if(dir<0)R.push([h,l]);g.nb=R.length;g.ds=Math.round(R.reduce((a,[x,y])=>a+C[y]-C[x],0));g.dd=Math.round(Math.max(0,...R.map(([x,y])=>Z[x]-Z[y])))}
+  let R=[];if(Z&&/ski|piste/.test(act)){R=descentes(Z);
+   // Avec les pistes de la carte : descendre en cabine n'est pas skier, et on compte les pistes suivies
+   try{const S=await Promise.race([STA.descentes(R.map(([x,y])=>Q.slice(x,y+1))),new Promise((_,k)=>setTimeout(()=>k(new Error('lent')),8000))]);R=R.filter((_,i)=>!S[i].r);g.pi=[...new Set(S.flatMap(x=>x.r?[]:x.p))]}catch{}
+   g.nb=R.length;g.dr=Math.round(R.reduce((a,[x,y])=>a+Z[x]-Z[y],0));g.ds=Math.round(R.reduce((a,[x,y])=>a+C[y]-C[x],0));g.dd=Math.round(Math.max(0,...R.map(([x,y])=>Z[x]-Z[y])))}
   // Vitesse max tenue 3 secondes, d'après la vitesse Doppler du GPS quand elle existe
-  const dans=act==='piste'?i=>R.some(([x,y])=>i>=x&&i<=y):()=>true;let vm=0;for(let j=1,i=0;j<n;j++){if(P[j][5]||P[j][3]-P[j-1][3]>4){i=j;continue}while(i<j-1&&T[j]-T[i+1]>=3)i++;const t=T[j]-T[i];if(t<3||t>8||!dans(j))continue;let v=(C[j]-C[i])/t;const w=[];for(let k=i;k<=j;k++)if(P[k][4]!=null)w.push(P[k][4]);if(w.length===j-i+1)v=Math.min(w.reduce((a,x)=>a+x,0)/w.length,v*1.35+1);vm=Math.max(vm,v)}g.vm=Math.round(vm*36)/10;
+  const dans=act==='piste'?i=>R.some(([x,y])=>i>=x&&i<=y):()=>true,brute=P.map((q,i)=>i&&!q[5]?dist(P[i-1],q)/Math.max(.5,q[3]-P[i-1][3]):0),
+  // Sans vitesse Doppler, un point bien plus rapide que ses voisins est un saut du GPS
+  saut=j=>P[j][4]==null&&brute[j]>5+1.5*mediane(brute.slice(Math.max(1,j-5),j+6).filter((_,k,a)=>a.length>1));let vm=0;for(let j=1,i=0;j<n;j++){if(P[j][5]||P[j][3]-P[j-1][3]>4||saut(j)){i=j;continue}while(i<j-1&&T[j]-T[i+1]>=3)i++;const t=T[j]-T[i];if(t<3||t>8||!dans(j))continue;let v=(C[j]-C[i])/t;const w=[];for(let k=i;k<=j;k++)if(P[k][4]!=null)w.push(P[k][4]);if(w.length===j-i+1)v=Math.min(w.reduce((a,x)=>a+x,0)/w.length,v*1.35+1);vm=Math.max(vm,v)}g.vm=Math.round(vm*36)/10;
   // Temps le plus court pour gagner X sur une grandeur croissante (distance ou montée)
   const vite=(A,X)=>{let b=null;for(let j=1,i=0;j<n;j++){while(i<j&&A[j]-A[i+1]>=X)i++;if(A[j]-A[i]<X)continue;const k=A[i+1]-A[i],t0=k>0?T[i]+(T[i+1]-T[i])*Math.min(1,(A[j]-X-A[i])/k):T[i],t=T[j]-t0;if(b==null||t<b)b=t}return b&&Math.round(b)};
   g.k={};for(const x of KM[act]||[]){const t=vite(C,x*1000);if(t)g.k[x]=t}g.m={};if(Z)for(const x of UP[act]||[]){const t=vite(V,x);if(t)g.m[x]=t}
@@ -55,7 +62,7 @@ const ENR=(()=>{
   let tol=3,I;const c0=Math.cos(P[0][0]*Math.PI/180)*111195,pt=P.map((q,i)=>Object.assign(L.point(q[1]*c0,q[0]*111195),{i}));do{I=L.LineUtil.simplify(pt,tol).map(p=>p.i);tol*=1.6}while(I.length>4000);
   return{g,pts:I.map(i=>Z?[P[i][0],P[i][1],Math.round(Z[i]*10)/10]:[P[i][0],P[i][1]])}};
  const allure=(k,t,act)=>/trail|rando/.test(act)?`${chrono(t/k)} /km`:v1(k/t*3600),
- chiffres=(g,act,court)=>{const v=g.mov?g.d/g.mov*3.6:0,s=act==='piste';return[...(court?[]:[[s?'Distance avec remontées':'Distance',`${nk.format(g.d/1000)} km`],['Durée',duree(g.dur)]]),...(s?[['Descentes',g.nb?String(g.nb):''],['Distance skiée',g.ds?`${nk.format(g.ds/1000)} km`:''],['Dénivelé skié',g.n?`${nf.format(g.n)} m`:''],['Plus longue descente',g.dd?`${nf.format(g.dd)} m`:'']]:[...(court?[]:[['Dénivelé',`+${nf.format(g.u)} m, −${nf.format(g.n)} m`]]),['Vitesse moyenne',v?v1(v):'']]),['En mouvement',duree(g.mov)],['Vitesse max',g.vm>0&&!/rando|alpi/.test(act)?v1(g.vm):''],['Altitude',g.hi!=null?`${nf.format(g.lo)} à ${nf.format(g.hi)} m`:''],
+ chiffres=(g,act,court)=>{const v=g.mov?g.d/g.mov*3.6:0,s=act==='piste';return[...(court?[]:[[s?'Distance avec remontées':'Distance',`${nk.format(g.d/1000)} km`],['Durée',duree(g.dur)]]),...(s?[['Descentes',g.nb?String(g.nb):''],['Distance skiée',g.ds?`${nk.format(g.ds/1000)} km`:''],['Dénivelé skié',g.n?`${nf.format(g.dr??g.n)} m`:''],['Plus longue descente',g.dd?`${nf.format(g.dd)} m`:'']]:[...(court?[]:[['Dénivelé',`+${nf.format(g.u)} m, −${nf.format(g.n)} m`]]),['Vitesse moyenne',v?v1(v):'']]),['En mouvement',duree(g.mov)],['Vitesse max',g.vm>0&&!/rando|alpi/.test(act)?v1(g.vm):''],['Altitude',g.hi!=null?`${nf.format(g.lo)} à ${nf.format(g.hi)} m`:''],
   ...Object.entries(g.k||{}).sort((a,b)=>a[0]-b[0]).map(([k,t])=>[`${nd.format(k)} km le plus rapide`,`${chrono(t)} (${allure(k,t,act)})`]),...Object.entries(g.m||{}).sort((a,b)=>a[0]-b[0]).map(([k,t])=>[`${nf.format(k)} m D+ le plus rapide`,`${chrono(t)} (${nf.format(k/t*3600)} m/h)`])].filter(x=>x[1])},
  bref=(g,act)=>[`${nk.format((act==='piste'&&g.ds||g.d)/1000)} km`,duree(g.dur),act==='piste'?`${nf.format(g.n)} m de descente`:`D+ ${nf.format(g.u)} m`,g.vm>0&&!/rando|alpi/.test(act)?`max ${v1(g.vm)}`:''].filter(Boolean).join(' · ');
  const finir=async()=>{if(!E)return;const act=E.act;relacher();if(vu&&P.length&&vu[3]>P[P.length-1][3]&&!vu[5])P.push(vu);if(P.length<3||D<30){E=null;vider();gE.clearLayers();panneau();return say('Trace trop courte : rien n’a été enregistré.',6000)}
@@ -82,7 +89,7 @@ const ENR=(()=>{
  // Enregistrement interrompu (appli fermée, page rechargée) : on le retrouve
  const retrouver=()=>{let e=null;try{e=JSON.parse(store.get('enr'))}catch{}if(!e?.act)return;E=e;P=[];for(let b=0;;b++){const t=store.get('enr.'+b);if(t==null)break;try{P.push(...JSON.parse(t))}catch{break}}const Q=P;P=[];for(const q of Q){P.push(q);compter(q)}vu=P[P.length-1]||null;trou=true;
   if(E.etat==='cours'){const f=P.length?E.t0+P[P.length-1][3]*1000:E.dep;E.ec+=Math.max(0,f-E.dep);E.dep=Date.now();reprendre();say('Enregistrement retrouvé, le suivi reprend. Ce que tu as fait entre-temps n’est pas compté.',7000)}else{E.etat='pause';battre()}dessiner()};
- return{choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true}}})();
+ return{descentes,choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true}}})();
 const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null;
 const rub=k=>{here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;$('ac').hidden=$('pm').hidden=!!k;$('prb').hidden=!k;$('prof').classList.toggle('tete',!k);$('pst').hidden=!!k;$('prt').textContent=k?RUB[k][1]:'Profil';$('prof').scrollTop=0;rows()};
 $('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null)};
@@ -93,7 +100,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
  ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
  ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)),()=>carnet(),'sorties'],
- ['Mes groupes',POS.dit()||'Skier entre amis : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
+ ['Mes groupes',SOR.dit()||POS.dit()||'Sorties, classement : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
  ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
  ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
  ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],
@@ -110,7 +117,7 @@ const card=p=>{cur=p;if(p){panel('');sheet(null,true)}$('pin').hidden=!p;documen
  $('pn').value=p.name;$('pt').value=p.note;pickF(p.dossier||'');$('pd').hidden=!pts.some(x=>x.id===p.id);
  const info=()=>{if(cur===p)$('pi').textContent=(p.alt!=null?nf.format(p.alt)+' m · ':'')+p.lat.toFixed(5)+', '+p.lon.toFixed(5)};info();
  if(p.alt==null)alt([p.lat,p.lon]).then(h=>{p.alt=Math.round(h);info()}).catch(()=>{})};
-const newPin=q=>{held=Date.now();down=fingers.size>0;if(cur&&($('pn').value||$('pt').value))return; // ne perd pas une saisie en cours
+const newPin=q=>{if(SOR.vise)return;held=Date.now();down=fingers.size>0;if(cur&&($('pn').value||$('pt').value))return; // ne perd pas une saisie en cours
  if(full('points')){down=false;return gate('points',()=>newPin(q))}
  navigator.vibrate?.(15);card({id:uid(),name:'',note:'',lat:q.lat,lon:q.lng,alt:null,dossier:folders.some(f=>f.id===store.get('dossier'))?store.get('dossier'):'',maj:0})};
 $('pin').onsubmit=e=>{e.preventDefault();const d=picked('pf','nf');if(d===null)return;

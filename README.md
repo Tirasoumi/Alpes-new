@@ -31,9 +31,11 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
 - Fiche d'un refuge en deux onglets : « Infos », et « Communauté », où toute personne connectée publie son passage (équipement vu, avis, quatre photos). Règlement accepté à la première publication, mots et photos filtrés sur l'appareil (NSFWJS, licence MIT), passage masqué après trois signalements, contestation relue par un modérateur.
-- Groupes d'amis (Profil, « Mes groupes ») : douze personnes au plus, invitation par lien, QR code ou code à taper, renouvelable. Pseudo et photo facultative, vus des seuls membres.
-- Position partagée avec un groupe : éteinte par défaut, un seul groupe à la fois, arrêt automatique à 17 h 30. Dernière position seulement, jamais de trajet. Dans un navigateur, la page doit rester ouverte ; téléphone verrouillé, il faut l'appli Android. Ce n'est pas un outil de secours.
-- Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
+- Groupes d'amis (Profil, « Mes groupes ») : cent personnes au plus, pour un séjour ou à l'année, invitation par lien, QR code ou code à taper, renouvelable. Les membres y voient le pseudo et la photo de chacun. Le créateur nomme jusqu'à dix administrateurs.
+- Sorties proposées à un groupe : activité, date, heure, rendez-vous sur la carte, itinéraire, ce qu'il faut prendre. Chacun répond « je viens », « peut-être » ou « non ». L'annonce paraît à l'ouverture de l'appli ; il n'y a pas encore de notification appli fermée.
+- Position partagée avec un groupe : éteinte par défaut, un seul groupe à la fois, de vingt personnes au plus, arrêt automatique à 17 h 30. Dernière position seulement, jamais de trajet. Dans un navigateur, la page doit rester ouverte ; téléphone verrouillé, il faut l'appli Android. Ce n'est pas un outil de secours.
+- Classement d'un groupe, propre à chaque activité (aucun en alpinisme) : aujourd'hui, séjour ou mois, saison ou année, trophées du jour, séjours passés. Des chiffres seulement, tirés des sorties enregistrées au GPS ; jamais de tracé. Chacun peut ne pas compter, et le créateur ou un administrateur peut cacher vitesses et chronos.
+- Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils. À la création, on choisit un pseudo, le même partout (groupes, avis sur les refuges), et une photo facultative vue des seuls membres de ses groupes ; les deux se changent dans Profil.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 
 Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliothèque Firebase et `src/cloud.js` ; pour le reconstruire :
@@ -56,7 +58,7 @@ Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.ap
 
 Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub compile un APK non signé (branche `a-signer`) ; la version signée est publiée dans la branche `apk`. Avec un secret `ANDROID_KEY`, la signature et la publication deviennent automatiques.
 
-**Mise à jour sans APK** (Profil, Réglages, « Mettre à jour l’appli ») : l'appli compare sa `version.json` à celle du site, télécharge les fichiers changés, contrôle leur empreinte et ouvre la nouvelle page à l'essai. Si elle ne démarre pas, la page d'avant revient. Un nouvel APK reste nécessaire quand la partie Android change (`app/`, `src/native.js`) : augmenter alors `niveau` dans `src/native.js`, et `NATIF` dans `atelier/version.py` si la page en a besoin.
+**Mise à jour sans APK** (Profil, Réglages, « Mettre à jour l’appli ») : l'appli compare sa `version.json` à celle du site, télécharge les fichiers changés, contrôle leur empreinte et ouvre la nouvelle page à l'essai. Si elle ne démarre pas, la page d'avant revient. À l'ouverture, un popup annonce chaque nouvelle version : « Télécharger » ou « Passer », avec les nouveautés écrites dans `atelier/nouveautes.json`. Un nouvel APK reste nécessaire quand la partie Android change (`app/`, `src/native.js`) : augmenter alors `niveau` dans `src/native.js`, et `NATIF` dans `atelier/version.py` si la page en a besoin.
 
 ## Charte graphique
 

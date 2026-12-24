@@ -60,7 +60,7 @@ const tuto=k=>{const st=(n,t,...p)=>el('section',{className:'st'},el('span',{},S
 // Pages plein écran (guide, avalanches, journal) : « retour » annule le dernier clic, puis ferme
 let NOW=null,retro=false;const GH=[];
 const page=(k,f)=>{GR.fermer(k);if($('gd').hidden)GH.length=0;else if(NOW&&!retro&&NOW[0]!==k)GH.push([NOW,$('gd').scrollTop]);NOW=[k,f]};
-const close=()=>{GR.fermer();$('gd').hidden=true;GH.length=0;NOW=null};
+const close=()=>{GR.fermer();$('gd').hidden=true;GH.length=0;NOW=null;MOI.quitte()};
 const reculer=()=>{const h=GH.pop();if(!h)return close();retro=true;try{h[0][1]()}finally{retro=false}$('gd').scrollTop=h[1]};
 const guide=(k,act)=>{page('guide '+k,()=>guide(k,act));const c=k==='c2c',G=GUIDE[k];say('');menu(false);$('gdh').textContent=c?'Débuter sur Camptocamp':'Comprendre les cotations';
  $('gdn').replaceChildren(...(c?[]:Object.entries(GUIDE).map(([n,v])=>el('button',{type:'button','aria-pressed':String(n===k),onclick:()=>guide(n)},v[0]))));

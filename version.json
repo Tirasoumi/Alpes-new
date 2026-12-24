@@ -1,17 +1,60 @@
 {
- "version": 70,
+ "version": 73,
  "natif": 1,
  "fichiers": {
-  "index.html": "8053983f09cceba18405ce09699a08e16afd1f885f374be2bae62b1c605970fa",
-  "firebase.js": "65533b7ecdc005b4c3c4c973931338c6c3f1719d9c23361da3a8764064ea6ba6",
+  "index.html": "89be291e5e016ad4d85768e2b4f55b94831cd04be7ad9e17fbe3ad19fccaea68",
+  "firebase.js": "a017d770c00efe46508f46cf499c3dfd61fdc7fa42a82093304b433df93bc124",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "e3f2001033f3b19af748bcf4ca5a472af933aec404030a6f77cf04d524cd8f7f",
+  "confidentialite.html": "943c6c157f192da48702545eddbf3eb5f82639368e1d8d7392dadc1d74367887",
   "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
   "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
   "red-hat-text.woff2": "59826f39dcb265c6aa94d978cc0941a083df5acc7f447324ecf6f58ad19d6b7c",
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
- }
+ },
+ "nouveautes": [
+  {
+   "v": 73,
+   "t": [
+    "Propose une sortie à ton groupe : activité, date, rendez-vous, matériel",
+    "Groupes jusqu’à 100 personnes, avec des administrateurs",
+    "Un classement pour chaque activité, sauf l’alpinisme"
+   ]
+  },
+  {
+   "v": 72,
+   "t": [
+    "Un seul pseudo, le même dans tes groupes et sur les refuges",
+    "Une photo de profil, vue seulement par les membres de tes groupes"
+   ]
+  },
+  {
+   "v": 71,
+   "t": [
+    "Le classement de ton groupe, avec les trophées du jour et tes séjours passés",
+    "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"
+   ]
+  },
+  {
+   "v": 70,
+   "t": [
+    "Des groupes d’amis : crée le tien et invite avec un lien ou un QR code",
+    "Partage ta position avec ton groupe, sur la carte"
+   ]
+  },
+  {
+   "v": 69,
+   "t": [
+    "Un bouton dans les réglages pour mettre à jour l’appli Android"
+   ]
+  },
+  {
+   "v": 68,
+   "t": [
+    "Refuges : lis et publie des passages, avec photos et équipements"
+   ]
+  }
+ ]
 }
