@@ -68,6 +68,8 @@ service cloud.firestore {
           resource.data.masque == false && touche(['d', 's', 'e', 't', 'v'])
           || resource.data.masque == true && resource.data.corr == false && touche(['d', 's', 'e', 't', 'v', 'masque', 'n', 'raison', 'corr'])
              && request.resource.data.masque == false && request.resource.data.n == 0 && request.resource.data.raison == '' && request.resource.data.corr == true)
+        // L'auteur a changé de pseudo : ses passages prennent celui de son profil, rien d'autre
+        || membre() && resource.data.u == moi() && touche(['a']) && request.resource.data.a == getAfter(profil(moi())).data.pseudo
         // Quelqu'un d'autre signale : une fois par compte, le troisième signalement masque
         || membre() && resource.data.u != moi() && resource.data.masque == false && touche(['n', 'raison', 'masque'])
           && existsAfter(/databases/$(base)/documents/refuges/$(r)/passages/$(p)/signalements/$(moi()))

@@ -3,7 +3,7 @@ import os,sys
 ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t55.py')).read().split('with sync_playwright')[0])
 MOCK=MOCK.replace("uid:'u'","uid:localStorage.getItem('zMoi')||'u'")+"""
 (()=>{const K='zC',lire=()=>JSON.parse(localStorage.getItem(K)||'null')||{P:{},prof:{},cont:{},sig:{},bloq:{},ph:{}},G=()=>lire(),S=d=>{localStorage.setItem(K,JSON.stringify(d));ab.forEach(f=>f())},ab=new Set(),moi=()=>localStorage.getItem('zU')?(localStorage.getItem('zMoi')||'u'):null,o=b=>Array.from(b),B=a=>new Uint8Array(a),vu=(p,id)=>({...p,id,v:p.v.map(B)});
-Object.assign(window.Cloud,{profil:async()=>G().prof[moi()]||null,accepter:async(pseudo,regl)=>{const d=G();d.prof[moi()]={pseudo,regl,n:0};S(d)},moderateur:async()=>!!localStorage.getItem('zModo'),
+Object.assign(window.Cloud,{profil:async()=>G().prof[moi()]||null,maPhoto:async()=>null,changerFiche:async(pseudo,regl)=>{const d=G();d.prof[moi()]={pseudo,regl,n:0};S(d)},moderateur:async()=>!!localStorage.getItem('zModo'),
 compter:async r=>Object.values(G().P).filter(p=>p.r==r&&!p.masque).length,
 suivre:(r,n,f)=>{if(localStorage.getItem('zPanne')){setTimeout(f,50);return()=>{}}const g=()=>n(Object.entries(G().P).filter(([,p])=>p.r==r&&(!p.masque||p.u===moi())).map(([i,p])=>vu(p,i)));ab.add(g);setTimeout(g,60);return()=>ab.delete(g)},
 photo:async(r,p,i)=>{const b=G().ph[p+'/'+i];return b?B(b):null},
@@ -15,7 +15,7 @@ juger:async(c,g)=>{const D=G();if(D.P[c.id])Object.assign(D.P[c.id],g?{masque:fa
 q=io.BytesIO();Image.fromarray((np.dstack([np.full((1500,2000),70),np.tile(np.arange(2000)%200,(1500,1)),np.full((1500,2000),190)])).astype('uint8')).save(q,'JPEG');PH={'name':'dortoir.jpg','mimeType':'image/jpeg','buffer':q.getvalue()}
 q2=io.BytesIO();Image.new('RGB',(320,220),(120,90,60)).save(q2,'JPEG');VIG=list(q2.getvalue())
 def pas(u,a,d,s,e,t,v=0,**k):return {'r':'2','u':u,'a':a,'d':d,'s':s,'e':e,'t':t,'v':[VIG]*v,'masque':False,'n':0,'raison':'','corr':False,'retire':False,**k}
-D0={'P':{'a1':pas('lea','Lea_randos',DD(-40),'h',{'couv':True,'poele':True,'gaz':False},'Local d’hiver ouvert. <b>x</b>',2),'a2':pas('marc','Marco74',DD(-120),'g',{'eau':False,'douche':True},'Source à sec.',1),'a3':pas('tom','Tom',DD(-200),'h',{'bois':True},'Beaucoup de bois.',n=2),'a4':pas('zoe','Zoe',DD(-9),'h',{},'Invisible',masque=True)},'prof':{},'cont':{},'sig':{},'bloq':{},'ph':{'a1/0':VIG,'a1/1':VIG,'a2/0':VIG}}
+D0={'P':{'a1':pas('lea','Lea_randos',DD(-40),'h',{'couv':True,'poele':True,'gaz':False},'Local d’hiver ouvert. <b>x</b>',2),'a2':pas('marc','Marco74',DD(-120),'g',{'eau':False,'douche':True},'Source à sec.',1),'a3':pas('tom','Tom',DD(-200),'h',{'bois':True},'Beaucoup de bois.',n=2),'a4':pas('zoe','Zoe',DD(-9),'h',{},'Invisible',masque=True)},'prof':{u:{'pseudo':n,'regl':1,'n':1} for u,n in (('tom','Tom'),('modo','Modo'))},'cont':{},'sig':{},'bloq':{},'ph':{'a1/0':VIG,'a1/1':VIG,'a2/0':VIG}}
 OUT=os.environ.get('OUT','/tmp/essais');er=[]
 def egal(n,a,b):
   print(('ok   ' if a==b else 'NON  ')+n,'' if a==b else f'{a!r} au lieu de {b!r}')
@@ -38,10 +38,9 @@ with sync_playwright() as p:
     pg.click('[data-o=avis]');pg.wait_for_timeout(300);k=kl();dit('lecture sans compte',k,'Lea_randos','<b>x</b>','Source à sec.','à revérifier','Dernier avis','Lire le règlement','Passages (3)');egal('masqué invisible','Invisible' in k,False);egal('infos cachées','Site officiel' in k,False);ph('avis');pg.evaluate("kl.scrollTop=360");ph('avis2');pg.evaluate("kl.scrollTop=9999");ph('avis3')
     egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#kl button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate("kl.scrollWidth-kl.clientWidth"),0)
     pg.click('.lr');dit('règlement lu',gd(),'Rien d’obscène','Une question');egal('adresse de contact',pg.locator('#gdb .rgl a[href^="mailto:"]').count(),1);pg.locator('#gdb .rgl a').scroll_into_view_if_needed();ph('contact');egal('sans formulaire',pg.locator('#ap').count(),0);pg.click('#gdx')
-    pg.click('.aj');dit('compte demandé',pg.inner_text('#gt'),'il faut un compte');pg.click('#gto');pg.wait_for_timeout(500);dit('règlement',gd(),'15 ans','J’accepte');egal('accord exigé',pg.is_disabled('#gdb .bt'),True);
-    if pg.is_visible('#wel'):pg.click('#wl')
-    ph('reglement');AU="(()=>{const r=document.querySelector('#msg').getBoundingClientRect();return !!document.elementFromPoint(r.x+20,r.y+10)?.closest('#msg')})()"
-    pg.fill('#ap','Putain_74');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');dit('pseudo refusé',gd(),'Ce pseudo n’est pas permis');ph('pseudo');pg.fill('#ap','Thib');pg.click('#gdb .bt');pg.wait_for_timeout(300)
+    pg.click('.aj');dit('compte demandé',pg.inner_text('#gt'),'il faut un compte');pg.click('#gto');pg.wait_for_timeout(500);dit('pseudo demandé',gd(),'Ton pseudo','15 ans','J’accepte');egal('accord exigé',pg.is_disabled('#gdb .bt'),True);
+    egal('les activités attendent',pg.is_visible('#wel'),False);ph('reglement');AU="(()=>{const r=document.querySelector('#msg').getBoundingClientRect();return !!document.elementFromPoint(r.x+20,r.y+10)?.closest('#msg')})()"
+    pg.fill('#ap','Putain_74');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');dit('pseudo refusé',gd(),'Ce pseudo n’est pas permis');ph('pseudo');pg.fill('#ap','Thib');pg.click('#gdb .bt');pg.wait_for_timeout(400);pg.click('#wl')
     dit('formulaire',gd(),'Refuge des Cosmiques','Équipement','Ajoute au moins une info');ph('formulaire')
     B=pg.locator('#gdb .ch button');B.nth(0).click();B.nth(5).click();B.nth(6).click();ph('gaz');B.nth(6).click();B.nth(6).click();B.nth(5).click();ph('cases');egal('cases',[B.nth(i).get_attribute('aria-label') for i in (0,1,5)],['Couvertures : oui','Matelas : pas vérifié','Gaz : non'])
     for t,g in (('Quelle M3RDE ce poêle','merde'),('p.u.t.a.i.n','putain'),('Connaaaard !','connard')):

@@ -39,7 +39,7 @@ const AVIS=(()=>{
   A.append(deux('Supprimer',()=>{cloud.effacer(p.r,p.id).catch(echec);say('Passage supprimé, photos comprises.',4000)}));return A};
  const carte=p=>{const garde=ici?.t===10,x=el('article',{className:'pg'},el('header',{},el('b',{},titre(p)),el('small',{},[jour(p.d),garde?periode(p.s):'',p.attente?'en attente de réseau':''].filter(Boolean).join(' · '))));
   if(p.t)x.append(el('p',{},p.t));if(p.masque)x.append(el('p',{className:'rf'},p.retire?`Retiré après relecture. Raison : ${(MOTIFS[p.raison]||'règlement').toLowerCase()}.`:`Masqué après signalement. Raison : ${(MOTIFS[p.raison]||'règlement').toLowerCase()}. Toi seul le vois encore.`));x.append(boutons(p));return x};
- const lien=()=>el('button',{type:'button',className:'lr',onclick:()=>reglement(null,true)},'Lire le règlement');
+ const lien=()=>el('button',{type:'button',className:'lr',onclick:()=>reglement()},'Lire le règlement');
  const remplir=()=>{if(!zone?.isConnected||$('kl').hidden)return fermer();const tab=$('kl').querySelector('.on [data-o=avis]');if(L)nb.set(ici.i,publics().length);if(tab)tab.textContent=nb.has(ici.i)?`Communauté (${nb.get(ici.i)})`:'Communauté';if(onglet!=='avis')return;
   const h=$('kl').scrollTop,plus=el('button',{type:'button',className:'aj',onclick:()=>publier()},'Ajouter mon passage');plus.prepend(signe(PLUS));
   if(!L)return zone.replaceChildren(el('p',{className:'vi'},rate||'Lecture des passages…'),...(rate?[el('button',{type:'button',className:'rm',onclick:()=>{rate='';ecouter()}},'Réessayer')]:[]));
@@ -59,12 +59,12 @@ const AVIS=(()=>{
   return[el('div',{className:'on',role:'tablist','aria-label':'Rubriques de la fiche'},...T),infos,avis]};
  // ----- Publier -----
  const publier=async()=>{if(!cloud?.profil)return say('Connexion impossible pour l’instant. Vérifie le réseau.',5000);if(!user){gate('points',()=>publier());$('gtp').textContent='Pour publier un passage, il faut un compte. Lire les passages reste possible sans.';return}
-  if(!moi)try{moi=await cloud.profil()}catch(e){return echec(e)}if(!(moi?.regl>=REGLE))return reglement(()=>ecrire());ecrire()};
- // Pour les groupes d'amis : le même pseudo et le même règlement
- const identite=async go=>{if(!moi)try{moi=await cloud.profil()}catch(e){return echec(e)}moi?.regl>=REGLE?go():reglement(go)};
- const reglement=(go,lire)=>{say('');page('reglement',()=>reglement(go,lire));const n=el('input',{type:'text',id:'ap',maxLength:24,value:moi?.pseudo||'',placeholder:'Ex. : Lea_randos',autocomplete:'off'}),a=el('input',{type:'checkbox',id:'ak'}),g=el('input',{type:'checkbox',id:'ag'}),r=el('p',{className:'rf',role:'alert',hidden:true});
-  const b=el('button',{type:'button',className:'bt',disabled:true,onclick:async()=>{const p=n.value.trim().replace(/\s+/g,' ');if(p.length<2||FILTRE.texte(p)){r.textContent=p.length<2?'Deux lettres au moins.':'Ce pseudo n’est pas permis. Choisis-en un autre.';r.hidden=false;return}b.disabled=true;try{await cloud.accepter(p,REGLE);moi={...moi,pseudo:p,regl:REGLE};retro=true;try{go?.()}finally{retro=false}}catch(e){b.disabled=false;echec(e)}}},'Accepter et continuer'),j=()=>{r.hidden=true;b.disabled=!(n.value.trim()&&a.checked&&g.checked)};n.oninput=a.onchange=g.onchange=j;
-  vue('Règlement',el('section',{},el('ul',{className:'rgl'},...REGLES.map(([t,d])=>el('li',{},el('b',{},t),d)),el('li',{},el('b',{},'Une question, un problème ?'),'Écris à ',el('a',{href:'mailto:'+CONTACT},CONTACT)))),...(lire?[]:[el('section',{className:'fo'},el('label',{},'Ton pseudo, visible par les autres',n),r,el('label',{className:'cq'},g,'J’ai 15 ans ou plus'),el('label',{className:'cq'},a,'J’accepte le règlement')),b,el('p',{className:'so'},'Demandé une seule fois, avant ta première publication ou ton premier groupe. Ton adresse Google n’est jamais montrée.')]))};
+  identite(()=>ecrire())};
+ // Le même pseudo et le même règlement pour les refuges et les groupes : choisis une fois, dans 38-mon-profil.js
+ const lire=async()=>{const u=user;if(!moi){const m=await cloud.profil();if(user===u)moi=m}return moi?.regl>=REGLE?moi:null};
+ const identite=async go=>{let m;try{m=await lire()}catch(e){return echec(e)}m?go():MOI.creer(go)};
+ const reglement=()=>{say('');page('reglement',()=>reglement());
+  vue('Règlement',el('section',{},el('ul',{className:'rgl'},...REGLES.map(([t,d])=>el('li',{},el('b',{},t),d)),el('li',{},el('b',{},'Une question, un problème ?'),'Écris à ',el('a',{href:'mailto:'+CONTACT},CONTACT)))))};
  // Photo réduite sur l'appareil, en deux tailles. Redessinée, elle perd la position GPS et le reste de ce que l'appareil photo y avait noté
  const reduire=async f=>{const b=await createImageBitmap(f),tail=(m)=>{const r=Math.min(1,m/Math.max(b.width,b.height)),c=el('canvas');c.width=Math.max(1,Math.round(b.width*r));c.height=Math.max(1,Math.round(b.height*r));c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c},jpg=async(c,max)=>{for(let q=.82;;q-=.1){const o=await new Promise(k=>c.toBlob(k,'image/jpeg',q));if(o.size<=max)return new Uint8Array(await o.arrayBuffer());if(q<.25)throw new Error('lourde')}};
   const g=tail(1600);if(!await FILTRE.photo(tail(448)))return null;const r=[await jpg(g,55e4),await jpg(tail(320),38e3)];b.close?.();return r};
@@ -98,4 +98,4 @@ const AVIS=(()=>{
    x.append(el('div',{className:'du'},...(p?[el('button',{type:'button',onclick:()=>cloud.juger(c,true).then(()=>fini(x,c,'Passage remis en ligne.'),echec)},'Remettre en ligne')]:[]),deux(p?'Retirer':'Classer',()=>cloud.juger(c,false).then(()=>fini(x,c,p?'Passage retiré. Son auteur voit la raison.':'Classé.'),echec)),...(p?[deux('Bloquer '+p.a,()=>cloud.bloquer(p.u).then(()=>say(p.a+' ne peut plus publier.',4000),echec),'')]:[])));return x}):[el('section',{},el('p',{},'Rien à relire.'))]))};
  // Changement de compte : profil et droits relus
  const compte=()=>{moi=null;modo=false;aRelire=0;if(ici&&stop)ecouter();const u=user;if(!u||!cloud?.moderateur)return;cloud.moderateur().then(async m=>{if(!m||user!==u)return;modo=true;rows();aRelire=(await cloud.contestations()).length;rows()}).catch(()=>{})};
- return{onglets,compte,moderation,identite,deux,get pseudo(){return moi?.pseudo||''},set pseudo(v){moi={...moi,pseudo:v}},get modo(){return modo},get aRelire(){return aRelire}}})();
+ return{REGLE,onglets,compte,moderation,identite,lire,reglement,echec,deux,get pseudo(){return moi?.regl>=REGLE?moi.pseudo:''},poser(v){moi={...moi,pseudo:v,regl:REGLE}},get modo(){return modo},get aRelire(){return aRelire}}})();
