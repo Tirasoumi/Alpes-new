@@ -13,6 +13,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Relief 3D d'après le LiDAR HD de l'IGN en France.
 - Fond « Satellite hiver » : images Sentinel-2 (10 m) lues dans l'archive publique, en plein hiver (février à avril) ou des 45 derniers jours ; les détails fins viennent des photos aériennes IGN et swisstopo, et les ombres effacées par la correction du relief sont rétablies.
 - Itinéraires connus tracés sur la carte et en 3D à partir du zoom 12 : les toucher ouvre leur fiche (profil, temps estimé, source) et permet de les ajouter à ses itinéraires.
+- Les calculs lourds (satellite hiver, relief 3D, hors sentier) sont dans `src/calc.js`, exécutés en arrière-plan ; les tuiles calculées sont gardées sur l'appareil (1 500 au plus).
 - Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
 - Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse.

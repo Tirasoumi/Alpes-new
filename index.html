@@ -981,7 +981,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-3',MAXT=2200;
+const TUILES='grossecarte-tuiles-3',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
@@ -1029,7 +1029,7 @@ let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='un
 const calc=(kind,c,o={},signal)=>{const P=pool();if(!P.length)return tuile(kind,c,o,signal);const k=Math.max(0,c.z-12),w=P[((c.x>>k)+(c.y>>k)*2)%P.length],id=++jobId;
  return new Promise((ok,ko)=>{if(signal?.aborted)return ko(new DOMException('','AbortError'));w.jobs.set(id,{ok,ko});w.postMessage({id,kind,c:{z:c.z,x:c.x,y:c.y},o});signal?.addEventListener('abort',()=>{if(!w.jobs.delete(id))return;w.postMessage({stop:id});ko(new DOMException('','AbortError'))},{once:true})})};
 const travail=(kind,o)=>{const P=pool();if(!P.length)return hors(o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
-setTimeout(()=>{const f=()=>{const w=pool()[0];w?.postMessage({kind:'menage'})};window.requestIdleCallback?requestIdleCallback(f):f()},25000);
+setTimeout(()=>{const f=()=>POOL?.length?POOL[0].postMessage({kind:'menage'}):menage().catch(()=>{});window.requestIdleCallback?requestIdleCallback(f):f()},25000);
 let fresh=store.get('neige')==='recente';const DAYS=new Map();
 const neigeO=()=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=c=>[fresh,c.z,c.x,c.y].join('/');
 const neigeT=(c,signal)=>{const k=dayKey(c);return calc('neige',c,neigeO(),signal).then(r=>{if(DAYS.size>900)DAYS.clear();DAYS.set(k,r.day);return r.bmp})};
@@ -1141,9 +1141,12 @@ const icons=()=>{const ic=(name,w,h,f)=>{const c=document.createElement('canvas'
  for(const c of Object.values(TINTS))ic('pin'+c,28,36,g=>{g.beginPath();g.moveTo(14,34);g.bezierCurveTo(8,25,3,20,3,13);g.arc(14,13,11,Math.PI,0);g.bezierCurveTo(25,20,20,25,14,34);g.fillStyle=c;g.strokeStyle='#fff';g.lineWidth=2;g.fill();g.stroke();g.beginPath();g.arc(14,13,4,0,7);g.fillStyle='#fff';g.fill()})};
 const turn=()=>{$('cp').hidden=!three;$('cp').firstElementChild.style.transform=`rotate(${-gl.getBearing()}deg)`};
 const PHONE=matchMedia('(pointer:coarse)').matches;
+// Finesse de la 3D : baisse toute seule sur un téléphone qui peine
+let net3=Math.min(devicePixelRatio||1,parseFloat(store.get('net3d'))||(PHONE?1.75:2));
+const souple=()=>{let F=null,lent=0;gl.on('movestart',()=>{F=[performance.now(),0]});gl.on('render',()=>{if(F)F[1]++});gl.on('moveend',()=>{if(!F)return;const d=performance.now()-F[0],f=F[1]/d*1000;F=null;if(d<900)return;lent=f<22?lent+1:0;if(lent>1&&net3>1){lent=0;net3=Math.max(1,net3-.3);gl.setPixelRatio(net3);store.set('net3d',net3.toFixed(2))}})};
 const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();
- gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[3.5,42.8],[15.4,48.3]],pixelRatio:Math.min(devicePixelRatio||1,PHONE?1.75:2),maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap)'},fadeDuration:150});
- gl.on('load',()=>{if(PHONE)try{gl.setSourceTileLodParams(5,1.8)}catch{}icons();mirror()});gl.on('rotate',turn);gl.on('move',()=>spot());
+ gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[3.5,42.8],[15.4,48.3]],pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap)'},fadeDuration:150});
+ gl.on('load',()=>{if(PHONE)try{gl.setSourceTileLodParams(5,1.8)}catch{}icons();mirror();souple()});gl.on('rotate',turn);gl.on('move',()=>spot());
  gl.on('moveend',()=>{if(!three)return;const p=gl.getCenter();lock=true;map.setView([p.lat,p.lng],Math.max(7,Math.min(18,Math.round(gl.getZoom()+1))),{animate:false});lock=false});
  // Toucher : ouvre un point ou un itinéraire, sinon se comporte comme la carte 2D (poser une étape, fermer un panneau)
  gl.on('click',e=>{if(Date.now()-held<700)return;const q=e.point;if(tracing&&!step&&mode!=='free'){const w=wps.find(p=>{const o=gl.project([p[1],p[0]]);return Math.hypot(o.x-q.x,o.y-q.y)<20});if(w)return bubble(bub===w?null:w)}const hit=tracing?[]:gl.queryRenderedFeatures([[q.x-12,q.y-12],[q.x+12,q.y+12]],{layers:['points','routes']});
@@ -1312,10 +1315,10 @@ const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[k]?'Tes vitesses':'Hypot
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
 const SHY={ski:27,alpi:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
- const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=g==='temps'?['temps','plat']:g==='court'?['court','temps']:['plat'];
+ const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=['temps','court','plat'];
  const R=await travail('hors',{a,b,ref:SHY[act]||32,V:want.map(v=>V[v])}),best=Math.min(...R.map(r=>r.steep))+.1;
  // Plusieurs façons de pondérer la pente : garde celle qui répond le mieux à la priorité
- const L=await Promise.all(R.map(async r=>{let v=long(r.p);if(g==='temps'&&R.length>1)try{const z=climb((r.p.map((p,i)=>[p[0],p[1],r.z[i]])));v=hours(v,z[0],z[1],ACTS[k].pace[2]?k:'rando')}catch{}return{v:v+(r.steep>best?1e9:0),r}}));
+ const L=await Promise.all(R.map(async r=>{let v=long(r.p);if(g!=='court'){const z=climb(r.p.map((p,i)=>[p[0],p[1],r.z[i]]));v=g==='plat'?z[0]+v/1000:hours(v,z[0],z[1],ACTS[k].pace[2]?k:'rando')}return{v:v+(r.steep>best?1e9:0),r}}));
  return L.sort((x,y)=>x.v-y.v)[0].r};
 const CARE='Calculé sur le relief seul, sans tenir compte des barres, des crevasses ni des torrents : à vérifier.';
 const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!ACTS[act||'rando'].pace[2],note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
