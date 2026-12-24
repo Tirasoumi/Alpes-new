@@ -18,3 +18,5 @@ Il reste à le porter dans `src/calc.js` et à le vérifier dans l'appli, ailleu
 - Autour du massif, sur 100 km : l'image du 19 mars seule, à 20 m, pour l'horizon.
 - Les tons sombres sont un peu éclaircis, car en 3D on regarde surtout des versants à l'ombre.
 - Les noms cachés par une montagne sont masqués en suivant la ligne de vue sur le relief.
+- De l'Aiguille du Midi à l'Aiguille Verte (`FACES`), photo de l'IGN à 40 cm et relief à 1,7 m. La neige y est rangée par une règle (névés de la photo, creux, pentes moins raides) d'après la quantité vue par le satellite : ce n'est pas l'état réel d'un couloir.
+- Prendre la couche LiDAR HD `LAMB93` : la couche `WGS84G` répète une ligne sur deux ou trois, ce qui fait des marches dans les pentes raides. L'appli utilise encore `WGS84G` (`src/calc.js`).

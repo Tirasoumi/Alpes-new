@@ -6,7 +6,7 @@
 DOSSIER_2D est la sortie de fabriquer.py. N'entre pas dans l'appli. Autour du massif, pour l'horizon :
 l'image du 19 mars seule, à 20 m. Relief : IGN LiDAR HD et RGE ALTI en France, Terrain Tiles ailleurs.
 """
-import io, json, math, shutil, sys, time, urllib.request
+import io, json, math, shutil, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np, rasterio
@@ -14,7 +14,7 @@ from PIL import Image
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds as grille
 from rasterio.warp import reproject, transform_bounds
-from scipy.ndimage import binary_erosion, gaussian_filter as flou
+from scipy.ndimage import binary_erosion, gaussian_filter as flou, map_coordinates
 import fabriquer as F
 
 LARGE = (284000, 5028000, 384000, 5128000)  # UTM 32 nord : 100 km de côté, à 20 m
@@ -73,7 +73,7 @@ def ign(z, x, y, H):
     """Altitudes de l'IGN là où elles existent, raccordées en douceur au reste."""
     n, bon, V = H.shape[0], np.zeros(H.shape, bool), H.copy()
     b = ",".join(map(str, bornes(z, x, y)))
-    for couche in ("IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G", "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES"):
+    for couche in ("IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES"):
         u = ("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=normal&FORMAT=image/x-bil;bits=32"
              f"&LAYERS={couche}&CRS=EPSG:3857&BBOX={b}&WIDTH={n}&HEIGHT={n}")
         a = np.frombuffer(lire(u), "<f4").reshape(n, n)
@@ -101,6 +101,28 @@ def relief(sortie):
         f = sortie / f"r-{z}-{x}-{y}.png"
         if not f.exists():
             ecrire_relief(ign(z, x, y, agrandir(assembler(13, x, y, 1), 256, 512)), f)
+
+
+def lire_relief(f):
+    a = np.asarray(Image.open(f)).astype("f4")
+    return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+
+
+def raccorder(source, sortie):
+    """Refait chaque carré de relief pour que ses bords tombent pile sur la limite avec le voisin :
+    sans cela, une marche apparaît entre deux carrés dans les pentes raides. À ne passer qu'une fois."""
+    V = {f.stem: lire_relief(f) for f in source.glob("r-*.png")}
+    p = np.linspace(.5, 512.5, 512)
+    for nom, H in V.items():
+        _, z, x, y = nom.split("-")
+        B = np.pad(H, 1, "edge")
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                W = V.get(f"r-{z}-{int(x) + dx}-{int(y) + dy}")
+                if W is not None and (dx or dy):
+                    pris = lambda d: {-1: (slice(0, 1), slice(-1, None)), 0: (slice(1, -1), slice(None)), 1: (slice(-1, None), slice(0, 1))}[d]
+                    B[pris(dy)[0], pris(dx)[0]] = W[pris(dy)[1], pris(dx)[1]]
+        ecrire_relief(map_coordinates(B, np.meshgrid(p, p, indexing="ij"), order=1), sortie / f"{nom}.png")
 
 
 def horizon():
@@ -191,11 +213,100 @@ def habiller(d, sortie):
         list(f.map(une, sorted(q)))
 
 
+# Faces vues de très près : tuiles de niveau 15, image à 40 cm et relief à 1,7 m, de l'Aiguille du Midi à l'Aiguille Verte
+FACES = [(15, x, y) for X, Y in (((17008, 17013), (11671, 11674)), ((17013, 17016), (11668, 11670)), ((17016, 17019), (11664, 11667)))
+         for x in range(X[0], X[1] + 1) for y in range(Y[0], Y[1] + 1)]
+
+
+UNE = threading.Lock()  # une demande à la fois à l'IGN
+
+
+def wms(c, n, marge, couche, suite):
+    o, s, e, h = bornes(*c)
+    m = (e - o) * marge / n
+    n += 2 * marge
+    with UNE:
+        return lire("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&CRS=EPSG:3857"
+                    f"&LAYERS={couche}&{suite}&BBOX={o - m},{s - m},{e + m},{h + m}&WIDTH={n}&HEIGHT={n}")
+
+
+def face(c, O, part, sortie):
+    """De près, le dessin vient de la photo et du relief de l'IGN ; le satellite garde la quantité de neige et la lumière d'ensemble.
+    La neige est rangée d'abord où la photo en montre, dans les creux et là où c'est moins raide : une règle, pas une mesure."""
+    N, G = 2048, 256
+    n = N + 2 * G
+    p = 2 * M / 2**15 / N * .696  # mètres par pixel
+    P = np.asarray(Image.open(io.BytesIO(wms(c, N, G, "ORTHOIMAGERY.ORTHOPHOTOS", "STYLES=&FORMAT=image/jpeg"))).convert("RGB")).astype("f4") / 255
+    Z = np.frombuffer(wms(c, N // 2, G // 2, "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "STYLES=normal&FORMAT=image/x-bil;bits=32"), "<f4").reshape(n // 2, n // 2)
+    if (Z < 1).any():
+        return print(c, "relief incomplet, tuile laissée de côté")
+    Z = flou(Z, .7)
+    ecrire_relief(np.asarray(Image.fromarray(Z).resize((512, 512), Image.BOX, box=(G // 2, G // 2, G // 2 + N // 2, G // 2 + N // 2))), sortie / "r-{}-{}-{}.png".format(*c))
+    gd = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((n, n), Image.BICUBIC))
+    lg = lambda a, r: F.large(a.astype("f4"), r / p)  # flou de r mètres
+    gy, gx = np.gradient(Z, 2 * p)
+    raide = gd(np.degrees(np.arctan(np.hypot(flou(gx, 1.5), flou(gy, 1.5)))))
+    creux = gd(np.clip((flou(Z, 12 / (2 * p)) - Z) / 5, -1, 1))
+    az, el = math.radians(F.IMAGES["ombres"][1]), math.radians(50)
+    jour = gd(np.maximum((math.sin(el) - gx * math.cos(el) * math.sin(az) + gy * math.cos(el) * math.cos(az)) / np.sqrt(1 + gx * gx + gy * gy), 0) + .45)
+
+    def sat(a):
+        a = a.astype("f4").reshape(F.H, F.L, -1).transpose(2, 0, 1) / 255
+        D = np.zeros((a.shape[0], n, n), "f4")
+        o, s, e, h = bornes(*c)
+        m = (e - o) * G / N
+        reproject(a, D, src_transform=grille(*F.CADRE, F.L, F.H), src_crs=UTM, dst_transform=grille(o - m, s - m, e + m, h + m, n, n), dst_crs=MERC, resampling=Resampling.cubic)
+        return np.squeeze(D.transpose(1, 2, 0))
+
+    q = np.clip(sat(part), .003, .997) * (1 - .6 * F.pente(48, 66, raide))  # le très raide garde peu de neige : règle générale, pas une mesure
+    Y = F.clarte(P)
+    gris = P.max(-1) - P.min(-1)
+    neige = F.pente(.72, .92, Y) * (1 - F.pente(.08, .16, gris))
+    v = 1.6 * neige + .9 * (Y - lg(Y, 25)) / .15 + (48 - np.clip(raide, 25, 75)) / 14 + 1.5 * creux
+    d = v - lg(v, 35)
+    al = 1 / (1 + np.exp(-(d / np.sqrt(lg(d * d, 45) + .08) + .59 * np.log(q / (1 - q))) / .28)) * F.pente(.02, .08, q)
+    plein = F.pente(.8, .97, q) * (1 - F.pente(45, 58, raide))  # neige continue, sauf dans le très raide
+    al = flou(al + (1 - al) * plein, .8)
+    dessin = np.clip(jour / lg(jour, 40), .5, 1.4)
+    roche = (.03 + .5 * np.minimum(Y, .8)) * np.clip(Y / (lg(Y, 8) + .02), .5, 1.3)
+    b = al * .9 * dessin ** .7 + (1 - al) * roche * dessin ** .4
+    lum = sat(O)
+    l = np.maximum(F.clarte(lum), .02)
+    bas = lg(b, 30)
+    k = b / np.maximum(bas, .04)
+    k = np.where(k > 1, 1 + np.tanh((k - 1) / .9) * .9, k)
+    coul = np.dstack([lg(lum[..., i] / l, 12) for i in range(3)])
+    teinte = 1 + (np.clip(P / np.maximum(Y, .05)[..., None], .75, 1.3) - 1) * (.6 * (1 - al))[..., None]
+    T = np.clip((lg(l, 18) * k)[..., None] * coul * teinte, 0, 1)[G:-G, G:-G] ** .8
+    im = Image.fromarray((T * 255 + .5).astype("u1"))
+    im.save(sortie / "i-{}-{}-{}.jpg".format(*c), quality=84)
+    return im
+
+
+def faces(neige, sortie):
+    D = np.load(neige)
+    O, part = D["O"], D["part"]
+    with ThreadPoolExecutor(3) as f:
+        fait = [(c, im) for c, im in zip(FACES, f.map(lambda c: face(c, O, part, sortie), FACES)) if im]
+    for z in (14, 13):  # les tuiles plus larges reprennent le même dessin
+        f, m = 2 ** (15 - z), 1024 >> (15 - z)
+        G = {}
+        for (_, x, y), im in fait:
+            t = sortie / f"i-{z}-{x // f}-{y // f}.jpg"
+            if t.exists():
+                T = G.setdefault(t, Image.open(t).convert("RGB"))
+                T.paste(im.resize((m, m), Image.LANCZOS), (x % f * m, y % f * m))
+        for t, T in G.items():
+            T.save(t, quality=84)
+
+
 def main(d, sortie):
     t = sortie / "tuiles"
     t.mkdir(parents=True, exist_ok=True)
     relief(t)
     habiller(d / "img", t)
+    faces(d / "neige.npz", t)
+    raccorder(t, t)
     (sortie / "tuiles.json").write_text(json.dumps(sorted(p.stem for p in t.iterdir())))
     shutil.copy(F.ICI / "vue3d.html", sortie / "index.html")
     for p in ("maplibre-gl.js", "maplibre-gl.css", "red-hat-display.woff2", "red-hat-text.woff2"):

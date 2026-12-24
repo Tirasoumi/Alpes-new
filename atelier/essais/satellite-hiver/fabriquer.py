@@ -242,7 +242,9 @@ def main(sortie):
     with rasterio.open(f"/vsicurl/{ARCHIVE}{IMAGES['dec'][0]}/SCL.tif") as d:
         nuage = np.isin(d.read(1, window=fenetre(*CADRE, d.transform), out_shape=(H, L)), (8, 9, 10))
     (dec, b11, O, pd), (mars, _, _, pm) = L_["dec"], L_["ombres"]
-    for nom, (O, part) in {"mix": actualiser(mars, dec, b11, nuage, pm, pd, A), "dec": (O, pd)}.items():
+    mix = actualiser(mars, dec, b11, nuage, pm, pd, A)
+    np.savez_compressed(sortie / "neige.npz", **{k: (np.clip(v, 0, 1) * 255 + .5).astype("u1") for k, v in zip(("O", "part"), mix)})  # pour vue3d.py
+    for nom, (O, part) in {"mix": mix, "dec": (O, pd)}.items():
         tuiles(O, nom, sortie)
         for (i, j), P in photos.items():
             secteur(O, part, P, nom, i, j, sortie)
