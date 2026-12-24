@@ -1,0 +1,27 @@
+# Vérifie que la partie Android se compile, sur les branches de travail. Ne fabrique, ne signe et ne publie aucun APK.
+name: Contrôle Android
+on:
+  push:
+    branches-ignore: [main, donnees, apk, a-signer, journal]
+    paths: ['app/android/**', 'app/package*.json', 'src/native.js', '.github/workflows/android-controle.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - working-directory: app
+        run: |
+          npm ci
+          ./www.sh
+          npx cap sync android
+      - working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileReleaseJavaWithJavac --no-daemon --console=plain

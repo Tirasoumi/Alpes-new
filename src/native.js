@@ -3,7 +3,7 @@ import { registerPlugin, WebView } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil');
+const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil'), Partage = registerPlugin('Partage');
 
 // ---------- Mise à jour de la page sans nouvel APK ----------
 // La nouvelle page est rangée dans un dossier de l'appli, puis ouverte à l'essai. Android ne la retient que si elle a démarré ;
@@ -43,7 +43,7 @@ const en64 = octets => new Promise((ok, non) => {
 
 window.Native = {
   // À augmenter à chaque nouveauté Android dont la page dépend, avec NATIF dans atelier/version.py
-  niveau: 1,
+  niveau: 2,
   maj: {
     verdict: verdict().catch(() => null),
     // fichiers : { nom: octets }, déjà contrôlés. La page est rechargée juste après.
@@ -82,6 +82,9 @@ window.Native = {
   },
   reglages: () => Suivi.openSettings(),
   notifications: () => Appareil.notifications().catch(() => {}),
+  // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
+  partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
+  partager: (title, text, url) => Share.share({ title, text, url }),
   async share(name, text) {
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
     await Share.share({ title: name, files: [uri], dialogTitle: 'Enregistrer ou partager le GPX' });
