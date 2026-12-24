@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v63
+- Vérifié pour la version : v64
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `d25342e4a714`
+- Empreinte de `src/partage.js` : `03dfeb7074dc`
 
 ## La règle
 
@@ -22,9 +22,9 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 
 | Fichier | Contenu | Source | Licence |
 | --- | --- | --- | --- |
-| `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`) | | |
-| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, par Overpass | ODbL 1.0 |
-| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, par Overpass | ODbL 1.0 |
+| `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'un seul extrait) | | |
+| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extrait « Alpes » de Geofabrik | ODbL 1.0 |
+| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extrait « Alpes » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations) | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
@@ -38,7 +38,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## S'il y a un souci
 
-- Un serveur refuse un bloc : le bloc est coupé en quatre, puis la copie précédente de ces carreaux est gardée. Après six refus de suite, le robot n'insiste plus.
+- L'extrait d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges déjà connus sont gardés.
 - GitHub met en pause un programme mensuel si le dépôt ne bouge plus pendant 60 jours. Il suffit de le relancer dans l'onglet Actions.
 - L'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». Effacer la branche `donnees` retire la copie.
@@ -48,7 +48,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | Serveur | Sert à | Robot |
 | --- | --- | --- |
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
-| `overpass-api.de` | pistes, remontées, stations | **copié** ; direct en secours |
+| `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
+| `download.geofabrik.de` | extrait mensuel d'OpenStreetMap (2,2 Go, trié avec osmium) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges et courses | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
 | `www.refuges.info` | refuges, fiches, photos, commentaires | direct : lisible par la page, change souvent, gardé 7 jours |
@@ -69,4 +70,5 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
+- v64 : les pistes viennent de l'extrait « Alpes » de Geofabrik et non plus du serveur Overpass, trop chargé pour tout lire d'un coup. Même rangement, même format. `src/partage.js` contient les filtres communs.
 - v63 : création du robot. Charte Adret et choix jour ou nuit : pas concerné.

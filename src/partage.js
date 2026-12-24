@@ -11,6 +11,9 @@ const PARTAGE=(()=>{
  const REMONTEES='cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
  const qPistes=(B,t=25)=>`[out:json][timeout:${t}];(way["piste:type"="downhill"](${B});way["aerialway"~"^(${REMONTEES})$"](${B});way["railway"="funicular"](${B}););out tags geom qt;relation["piste:type"="downhill"]["route"](${B});out body;`;
  const qStations=(B,t=25)=>`[out:json][timeout:${t}];(nwr["landuse"="winter_sports"]["name"](${B});relation["site"="piste"]["name"](${B}););out tags bb;`;
+ // Les mêmes choix, pour trier un extrait complet d'OpenStreetMap : filtres d'osmium, puis tri fin
+ const FILTRE=['w/piste:type=downhill','w/aerialway='+REMONTEES.replace(/\|/g,','),'w/railway=funicular','r/piste:type=downhill','nwr/landuse=winter_sports','r/site=piste'],MONTE=new Set(REMONTEES.split('|'));
+ const estPiste=e=>{const t=e.tags||{};return e.type==='way'?t['piste:type']==='downhill'||MONTE.has(t.aerialway)||t.railway==='funicular':e.type==='relation'&&t['piste:type']==='downhill'&&!!t.route},estStation=e=>{const t=e.tags||{};return!!t.name&&(t.landuse==='winter_sports'||e.type==='relation'&&t.site==='piste')};
  // Range la réponse par carreau : p pistes, r remontées, q itinéraires de pistes. Un objet à cheval va dans chaque carreau traversé
  const pistes=(E,cles)=>{const G=new Map(cles.map(k=>[k,{p:[],r:[],q:[]}])),c=v=>Math.round(v*1e5)/1e5,Q=[];
   for(const e of E){const t=e.tags||{};if(e.type==='relation'){Q.push({n:t['name:fr']||t.name||'',f:t['piste:ref']||t.ref||'',c:t['piste:difficulty']||'',m:(e.members||[]).filter(m=>m.type==='way').map(m=>m.ref)});continue}
@@ -30,5 +33,5 @@ const PARTAGE=(()=>{
   return[d.document_id,[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),(d.activities||[]).map(a=>ACTES[a]).filter(Boolean).join(),cot,d.height_diff_up||0,d.elevation_max||0,QUAL[d.quality]??1,(d.orientations||[]).join()]};
  // Un refuge : ce qui sert à compléter la fiche, puis les numéros de ses courses
  const refuge=(d,R)=>{const oui=v=>v==null?undefined:!!v;return{i:d.document_id,n:texte(loc(d).title),m:point(d),a:d.elevation||0,t:d.waypoint_type,g:d.custodianship||'',p:d.capacity_staffed||0,h:d.capacity||0,u:texte(d.url),e:{mat:oui(d.matress_unstaffed),couv:oui(d.blanket_unstaffed),gaz:oui(d.gas_unstaffed),poele:oui(d.heating_unstaffed)},r:R}};
- return{FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;

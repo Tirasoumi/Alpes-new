@@ -1,14 +1,17 @@
-// Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap) et les refuges et courses (Camptocamp).
+// Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges et courses (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
 //   node robot/collecte.mjs <dossier de sortie> [--sauf ski|c2c]
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const P = createRequire(import.meta.url)('../src/partage.js');
 
 const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4] : '';
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
-const OVERPASS = (process.env.OVERPASS || 'https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter').split(',');
+const EXTRAIT = 'https://download.geofabrik.de/europe/alps-latest.osm.pbf';
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
 const attendre = ms => new Promise(r => setTimeout(r, ms)), jour = new Date().toISOString().slice(0, 10), journal = [];
 const dire = t => { const l = `${new Date().toISOString().slice(11, 19)} ${t}`; journal.push(l); console.log(l) };
@@ -22,43 +25,36 @@ async function demander(url, o = {}, ms = 60000) {
   return r.json();
 }
 
-// ----- OpenStreetMap, par blocs de carreaux. Un bloc refusé est coupé en quatre, puis laissé tel quel s'il refuse encore -----
-let tour = 0;
-async function overpass(q) {
-  let e;
-  for (let i = 0; i < 4; i++) {
-    if (i) await attendre(PAUSE * 40 * i);
-    try {
-      const d = await demander(OVERPASS[tour % OVERPASS.length], { method: 'POST', body: new URLSearchParams({ data: q }) }, 200000);
-      if (/error|timed out/i.test(d.remark || '')) throw new Error(d.remark.slice(0, 90));
-      return d.elements;
-    } catch (x) { e = x; tour++ }
-  }
-  throw e;
+// ----- OpenStreetMap : l'extrait « Alpes » de Geofabrik, trié par osmium. Un seul téléchargement, sans charger le serveur Overpass -----
+const net = v => v.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+async function osm(pbf) {
+  const tmp = mkdtempSync(join(tmpdir(), 'osm-')), run = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'] });
+  try {
+    if (!pbf) { pbf = join(tmp, 'alpes.osm.pbf'); run('curl', ['-fsSL', '--retry', '5', '--retry-delay', '60', '--retry-all-errors', '-A', AGENT, '-o', pbf, EXTRAIT]); dire(`  extrait reçu : ${Math.round(statSync(pbf).size / 1e6)} Mo`) }
+    run('osmium', ['tags-filter', pbf, ...P.FILTRE, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
+    run('osmium', ['cat', join(tmp, 'f.osm.pbf'), '--no-progress', '-f', 'opl,add_metadata=false', '-o', join(tmp, 'f.opl')]);
+    // Une ligne par objet, dans l'ordre : points, chemins, relations
+    const N = new Map(), W = new Map(), E = [], grand = (b, q) => { if (q) { b.minlat = Math.min(b.minlat, q.minlat ?? q.lat); b.maxlat = Math.max(b.maxlat, q.maxlat ?? q.lat); b.minlon = Math.min(b.minlon, q.minlon ?? q.lon); b.maxlon = Math.max(b.maxlon, q.maxlon ?? q.lon) } return b }, vide = () => ({ minlat: 90, minlon: 180, maxlat: -90, maxlon: -180 });
+    for await (const l of createInterface({ input: createReadStream(join(tmp, 'f.opl')), crlfDelay: Infinity })) {
+      const id = +l.slice(1, l.indexOf(' ') < 0 ? undefined : l.indexOf(' ')), F = {}; for (const c of l.split(' ').slice(1)) F[c[0]] = c.slice(1);
+      const tags = {}; if (F.T) for (const kv of F.T.split(',')) { const i = kv.indexOf('='); tags[net(kv.slice(0, i))] = net(kv.slice(i + 1)) }
+      if (l[0] === 'n') { const n = { lat: +F.y, lon: +F.x }; N.set(id, n); const e = { type: 'node', id, tags, ...n }; if (P.estStation(e)) E.push(e) }
+      else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e)) E.push(e) }
+      else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e)) E.push(e) }
+    }
+    return E;
+  } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 async function ski(I) {
-  const [s, o, n, e] = P.ZONE, a = P.norm([o, n]).map(v => Math.floor(v * P.N)), b = P.norm([e, s]).map(v => Math.floor(v * P.N));
-  const avant = new Set(I.ski?.cases || []), cases = new Set(), trous = [], vieux = []; let lues = 0, blocs = 0, refus = 0;
-  const bloc = async (x0, y0, x1, y1) => {
-    const K = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) K.push(x + '/' + y);
-    let E; try { if (tard()) throw new Error('plus de temps'); if (refus > 5) throw new Error('serveurs indisponibles'); E = await overpass(P.qPistes(P.coin(x0, y0, x1, y1), 180)); blocs++; refus = 0 } catch (e) {
-      refus++;
-      if (!tard() && refus <= 5 && (x1 - x0 > 1 || y1 - y0 > 1)) { const mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1; dire(`  bloc ${x0}/${y0} coupé (${e.message})`); for (const [u, v, w, z] of [[x0, y0, mx, my], [mx + 1, y0, x1, my], [x0, my + 1, mx, y1], [mx + 1, my + 1, x1, y1]]) if (u <= w && v <= z) await bloc(u, v, w, z); return }
-      dire(`  bloc ${x0}/${y0} abandonné (${e.message})`); for (const k of K) if (avant.has(k)) { cases.add(k); vieux.push(k) } else trous.push(k); return
-    }
-    for (const [k, v] of P.pistes(E, K)) if (v.p.length || v.r.length) { cases.add(k); lues++; ecrire(`ski/${k.replace('/', '-')}.json`, v) } else rmSync(join(D, `ski/${k.replace('/', '-')}.json`), { force: true });
-    await attendre(PAUSE * 4);
-  };
-  for (let x = a[0]; x <= b[0]; x += 8) for (let y = a[1]; y <= b[1]; y += 8) await bloc(x, y, Math.min(x + 7, b[0]), Math.min(y + 7, b[1]));
-  if (blocs) for (const k of avant) if (!cases.has(k)) rmSync(join(D, `ski/${k.replace('/', '-')}.json`), { force: true });
-  let S = null; if (blocs) try {
-    const K = []; for (let x = a[0]; x <= b[0]; x++) for (let y = a[1]; y <= b[1]; y++) K.push(x + '/' + y); const T = {};
-    for (let x = a[0]; x <= b[0]; x += 26) { const x1 = Math.min(x + 25, b[0]); for (const [k, v] of P.stations(await overpass(P.qStations(P.coin(x, a[1], x1, b[1]), 180)), K.filter(k => { const u = +k.split('/')[0]; return u >= x && u <= x1 }))) if (v.length) T[k] = v }
-    ecrire('stations.json', T); S = Object.values(T).flat().length;
-  } catch (e) { dire(`  stations non relues (${e.message})`) }
-  if (!blocs) throw new Error('aucun bloc lu, copie précédente gardée');
-  I.ski = { date: jour, cases: [...cases].sort(), trous, vieux: vieux.length, stations: S ?? I.ski?.stations ?? 0, st: S == null ? I.ski?.st || '' : jour };
-  dire(`Ski : ${blocs} blocs lus, ${lues} carreaux avec des pistes, ${vieux.length} gardés de la fois d'avant, ${trous.length} manquants, ${I.ski.stations} stations`);
+  const [s, o, n, e] = P.ZONE, a = P.norm([o, n]).map(v => Math.floor(v * P.N)), b = P.norm([e, s]).map(v => Math.floor(v * P.N)), K = []; for (let x = a[0]; x <= b[0]; x++) for (let y = a[1]; y <= b[1]; y++) K.push(x + '/' + y);
+  const E = await osm(process.env.OSM_PBF), cases = [], np = new Set(), nr = new Set();
+  const G = P.pistes(E.filter(P.estPiste), K), avant = (I.ski?.cases || []).length, plein = [...G].filter(([, v]) => v.p.length || v.r.length);
+  if (!plein.length || plein.length < avant / 2) throw new Error(`${plein.length} carreaux au lieu de ${avant}, copie précédente gardée`);
+  rmSync(join(D, 'ski'), { recursive: true, force: true });
+  for (const [k, v] of plein) { cases.push(k); v.p.forEach(w => np.add(w.id)); v.r.forEach(w => nr.add(w.id)); ecrire(`ski/${k.replace('/', '-')}.json`, v) }
+  const T = {}; for (const [k, v] of P.stations(E.filter(P.estStation), K)) if (v.length) T[k] = v; ecrire('stations.json', T);
+  I.ski = { date: jour, cases: cases.sort(), trous: [], stations: Object.values(T).flat().length, st: jour };
+  dire(`Ski : ${cases.length} carreaux, ${np.size} pistes, ${nr.size} remontées, ${I.ski.stations} stations`);
 }
 
 // ----- Camptocamp, une demande à la fois -----
@@ -92,6 +88,6 @@ let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.for
 for (const [k, f] of [['ski', ski], ['c2c', camptocamp]]) { if (sauf === k) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright\n- \`c2c/\` : refuges et courses de Camptocamp.org, licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\` : refuges et courses de Camptocamp.org, licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);
