@@ -2,12 +2,12 @@
 const FIREBASE={apiKey:'AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI',authDomain:'alpes-topo.firebaseapp.com',projectId:'alpes-topo',storageBucket:'alpes-topo.firebasestorage.app',messagingSenderId:'241111335372',appId:'1:241111335372:web:8a34b3687856581fb89d69'};
 let stops=[];
 const pour=async k=>{for(const p of[...local[k]]){if(!local[k].includes(p))continue;const q=remote[k].find(x=>x.id===p.id);if(!q||(p.maj||0)>(q.maj||0))await cloud.put(k,p);writeLocal(k,local[k].filter(x=>x.id!==p.id))}};
-const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];
+const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];
  $('in').disabled=false;$('ao').hidden=!!u;$('ai').hidden=!u;$('at').textContent='';
  if(!u){$('at').textContent='Pour choisir tes activités et retrouver tes points et itinéraires sur tous tes appareils.';$('wel').hidden=true;return lists()}
  $('at').append('Connecté : ',Object.assign(document.createElement('b'),{textContent:u.email}));
  const n=local.points.length+local.routes.length;
- for(const k of['prefs','folders','points','routes']){let first=true;stops.push(cloud.watch(k,(v,cache)=>{remote[k]=v.filter(okItem[k]);lists();if(k==='prefs'){if(remote.prefs.length)$('wel').hidden=true;else if(!cache)welcome()}if(first){first=false;pour(k).then(lists,cloudFail)}},cloudFail))}
+ for(const k of['prefs','folders','points','routes']){let first=true;stops.push(cloud.watch(k,(v,cache)=>{remote[k]=v.filter(okItem[k]);lists();if(k==='routes'&&!cache){RES.pret();RES.maj()}if(k==='prefs'){if(remote.prefs.length)$('wel').hidden=true;else if(!cache)welcome()}if(first){first=false;pour(k).then(lists,cloudFail)}},cloudFail))}
  if(n)say(`${n} élément${n>1?'s':''} de cet appareil ajouté${n>1?'s':''} à ton compte.`,5000);
  if(!$('gt').hidden){$('gt').hidden=true;const go=after;after=null;lists();go?.()}};
 const authSay=e=>{const t=authText(e);if(t)say(t,7000)};

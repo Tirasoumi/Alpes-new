@@ -19,7 +19,7 @@ export const init = (config, onUser) => {
 const token = async () => GoogleAuthProvider.credential(await window.Native.google());
 export const login = async () => window.Native ? signInWithCredential(auth, await token()) : signInWithPopup(auth, google());
 // fromCache distingue « rien sur le serveur » de « pas encore de réponse du serveur »
-export const watch = (kind, next, fail) => onSnapshot(col(kind), { includeMetadataChanges: kind === 'prefs' }, s => next(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), fail);
+export const watch = (kind, next, fail) => onSnapshot(col(kind), { includeMetadataChanges: kind === 'prefs' || kind === 'routes' }, s => next(s.docs.map(d => ({ ...d.data(), id: d.id })), s.metadata.fromCache), fail);
 export const put = (kind, { id, ...data }) => setDoc(doc(col(kind), id), data);
 export const del = (kind, id) => deleteDoc(doc(col(kind), id));
 // Refuse de se déconnecter tant que des changements ne sont pas arrivés sur le serveur
@@ -99,11 +99,11 @@ const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'group
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => LETTRES[v % 32]).join('');
 const fiche = (pseudo, photo, c) => ({ a: pseudo, code: c, le: serverTimestamp(), ...(photo ? { p: Bytes.fromUint8Array(photo) } : {}) });
 export const maPhoto = async () => { const d = await getDoc(doc(col('moi'), 'photo')); return d.exists() ? d.data().b.toUint8Array() : null; };
-export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom }));
+export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res }));
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
   b.set(groupe(g), { nom, u, code: c, sj: [sejour], vit: true, n: 1, le: serverTimestamp() });
-  b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom });
+  b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true });
   await b.commit(); return g;
 };
 // Le groupe derrière un code, ou rien
@@ -111,7 +111,7 @@ export const chercherCode = async c => { const d = await getDoc(code(c)); return
 export const rejoindre = async (i, pseudo) => {
   if ((await getDoc(monGroupe(i.id))).exists() && await getDoc(membre(i.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) return;
   const photo = await maPhoto(), b = writeBatch(db);
-  b.set(membre(i.id, auth.currentUser.uid), fiche(pseudo, photo, i.code)); b.update(groupe(i.id), { n: increment(1) }); b.set(monGroupe(i.id), { nom: i.nom });
+  b.set(membre(i.id, auth.currentUser.uid), fiche(pseudo, photo, i.code)); b.update(groupe(i.id), { n: increment(1) }); b.set(monGroupe(i.id), { nom: i.nom, res: true });
   await b.commit();
 };
 // Écoute un groupe tant que sa page est ouverte. perdu : on n'en fait plus partie, ou il n'existe plus
@@ -122,13 +122,13 @@ export const suivreGroupe = (g, next, perdu, fail) => {
   return () => S.forEach(f => f());
 };
 export const oublierGroupe = g => deleteDoc(monGroupe(g));
-export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }); } return b.commit(); };
+export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }, { merge: true }); } return b.commit(); };
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
-export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
-  M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
+  M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
 };
 // Le créateur qui part passe la main au plus ancien membre ; seul, il emporte le groupe
 export const quitter = async g => {
@@ -140,7 +140,7 @@ export const quitter = async g => {
     if (!suite) return supprimerGroupe(g);
     v.u = suite.id;
   }
-  b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(position(g, u)); b.delete(monGroupe(g)); await b.commit();
+  b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(position(g, u)); b.delete(resultat(g, u)); b.delete(monGroupe(g)); await b.commit();
 };
 // Pseudo et photo, changés d'un coup partout. photo : null pour l'enlever
 export const changerFiche = async (pseudo, regl, photo) => {
@@ -169,6 +169,13 @@ export const suivrePositions = (g, U, next) => {
   }));
   U.forEach(u => ecouter(u, 0)); return () => { fini = true; S.forEach(f => f()); };
 };
+// ----- Résultats de ski, une feuille par membre : j par jour, s et a nombre de pistes par séjour et par saison -----
+const resultat = (g, u) => doc(db, 'groupes', g, 'resultats', u);
+export const unGroupe = async g => { const d = await getDoc(groupe(g)); return d.exists() ? { ...d.data(), id: g } : null; };
+export const poserResultats = (g, f) => setDoc(resultat(g, auth.currentUser.uid), { ...f, le: serverTimestamp() });
+export const resultats = async g => (await getDocs(collection(db, 'groupes', g, 'resultats'))).docs.map(d => ({ ...d.data(), u: d.id }));
+// Compter ou non dans un groupe ; arrêter efface la feuille
+export const compterMoi = (g, oui) => { const b = writeBatch(db); b.update(monGroupe(g), { res: oui }); if (!oui) b.delete(resultat(g, auth.currentUser.uid)); return b.commit(); };
 // Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
 export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases

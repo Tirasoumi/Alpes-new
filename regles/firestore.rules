@@ -160,6 +160,15 @@ service cloud.firestore {
           && request.resource.data.fin is timestamp && request.resource.data.fin > request.time && request.resource.data.fin <= request.time + duration.value(14, 'h');
         allow delete: if moi() == u && request.auth != null || request.auth != null && get(gr()).data.u == moi() || membreG() && resource.data.fin <= request.time;
       }
+
+      // Résultats de ski d'un membre : des chiffres par jour, jamais un tracé. Lus par les membres, écrits par soi seul, effacés avec le membre
+      match /resultats/{u} {
+        allow read: if membreG();
+        allow create, update: if actif() && moi() == u && membreG() && request.resource.data.keys().hasOnly(['j', 's', 'a', 'le']) && request.resource.data.keys().hasAll(['j', 's', 'a', 'le'])
+          && request.resource.data.j is map && request.resource.data.j.size() <= 500 && request.resource.data.s is map && request.resource.data.s.size() <= 20
+          && request.resource.data.a is map && request.resource.data.a.size() <= 3 && request.resource.data.le == request.time;
+        allow delete: if request.auth != null && (moi() == u || get(gr()).data.u == moi());
+      }
     }
 
     // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste

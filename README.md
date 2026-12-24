@@ -33,6 +33,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Fiche d'un refuge en deux onglets : « Infos », et « Communauté », où toute personne connectée publie son passage (équipement vu, avis, quatre photos). Règlement accepté à la première publication, mots et photos filtrés sur l'appareil (NSFWJS, licence MIT), passage masqué après trois signalements, contestation relue par un modérateur.
 - Groupes d'amis (Profil, « Mes groupes ») : douze personnes au plus, invitation par lien, QR code ou code à taper, renouvelable. Pseudo et photo facultative, vus des seuls membres.
 - Position partagée avec un groupe : éteinte par défaut, un seul groupe à la fois, arrêt automatique à 17 h 30. Dernière position seulement, jamais de trajet. Dans un navigateur, la page doit rester ouverte ; téléphone verrouillé, il faut l'appli Android. Ce n'est pas un outil de secours.
+- Classement d'un groupe : aujourd'hui, séjour, saison, trophées du jour, séjours passés. Des chiffres seulement, tirés des sorties de ski enregistrées au GPS ; jamais de tracé. Chacun peut ne pas compter, et le créateur peut cacher la vitesse.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 

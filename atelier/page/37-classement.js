@@ -1,0 +1,66 @@
+// ---------- Classement d'un groupe : résultats de ski de chaque membre, jour par jour, et trophées ----------
+// Le groupe reçoit des chiffres, jamais un tracé ni un nom de piste. Une feuille par membre, réécrite quand ses sorties changent (src/cloud.js, « resultats »).
+const RES=(()=>{
+ const VMAX=1300,JOUR=/^20\d\d-\d\d-\d\d$/,m=v=>`${nf.format(v)} m`,
+ // Une journée : v vitesse max (dixièmes de km/h), k mètres skiés, n mètres descendus, b descentes, l plus longue descente, h point le plus haut, p pistes nommées différentes,
+ // d heure du premier départ et a temps d'arrêt (minutes), r mètres parcourus hors des descentes
+ CH=[['v','Vitesse max',v=>nd.format(v/10)+' km/h'],['k','Km skiés',v=>nk.format(v/1000)+' km'],['n','Dénivelé descendu',m],['b','Descentes',v=>nf.format(v)],['l','Plus longue descente',m],['h','Point le plus haut',m],['p','Pistes différentes',v=>nf.format(v)]],CLES=[...CH.map(c=>c[0]),'d','a','r'];
+ const jourDe=t=>new Date(t).toLocaleDateString('sv'),auj=()=>jourDe(Date.now()),annee=d=>Number(d.slice(0,4))-(d.slice(5,7)<'10'?1:0);
+ let pret=false,att=0,enc=null,encore=false,FL=new Map(),R={g:'',L:null},choix={per:'',k:'v'};
+ const memo=()=>{try{const o=JSON.parse(store.get('resultats')||'null');if(o&&o.u===user?.uid)return o}catch{}return{u:user?.uid,l:'',g:{}}},retenir=o=>store.set('resultats',JSON.stringify(o)),court=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return t.length+'.'+h.toString(36)};
+ const cachePi=()=>{try{return JSON.parse(store.get('pistes.vues')||'null')||{}}catch{return{}}};
+ const sorties=()=>routes.filter(p=>/^(piste|ski)$/.test(p.act)).map(p=>[p,gpsDe(p)]).filter(([,g])=>g?.nb>0&&g.t0);
+ // Pistes d'une sortie finie sans réseau : cherchées plus tard, d'après le tracé gardé sur l'appareil
+ const completer=async()=>{const C=cachePi();let n=0;for(const[p,g]of sorties()){if(g.pi||C[p.id]||++n>5)continue;try{const T=JSON.parse(p.data).segs.flatMap(s=>s.pts),D=ENR.descentes(T.map(q=>q[2]||0)).map(([a,b])=>T.slice(a,b+1));C[p.id]=[...new Set((await STA.descentes(D)).flatMap(x=>x.r?[]:x.p))];store.set('pistes.vues',JSON.stringify(C))}catch{break}}};
+ // Mes sorties enregistrées au GPS, réunies par jour. Les fichiers importés n'ont pas de mesures GPS : ils ne comptent pas
+ const journees=()=>{const J={},P={},C=cachePi();for(const[p,g]of sorties()){const t=new Date(g.t0),d=jourDe(g.t0),o=J[d]||={v:0,k:0,n:0,b:0,l:0,h:0,p:0,d:1440,a:0,r:0},v=Math.round((g.vm||0)*10);P[d]||=new Set();
+   if(v<=VMAX)o.v=Math.max(o.v,v);o.k+=g.ds||0;o.n+=g.dr??g.n??0;o.b+=g.nb;o.l=Math.max(o.l,g.dd||0);o.h=Math.max(o.h,g.hi||0);o.d=Math.min(o.d,t.getHours()*60+t.getMinutes());o.a+=Math.max(0,Math.round((g.dur-g.mov)/60));o.r+=Math.max(0,g.d-(g.ds||0));(g.pi||C[p.id]||[]).forEach(x=>P[d].add(x));o.p=P[d].size}
+  return{J,P}};
+ // Ce qui part pour un groupe : la saison, celle d'avant, et tous ses séjours
+ const feuille=(G,{J,P})=>{const f={j:{},s:{},a:{}},an=annee(auj())-1,union=t=>new Set(Object.keys(P).filter(t).flatMap(d=>[...P[d]])).size;
+  for(const[d,o]of Object.entries(J)){if(annee(d)<an&&!G.sj.some(s=>d>=s.d&&d<=s.f))continue;const x={...o};if(!G.vit)delete x.v;f.j[d]=x}
+  for(const s of G.sj){const n=union(d=>d>=s.d&&d<=s.f);if(n)f.s[s.d]=n}for(const a of[an,an+1]){const n=union(d=>annee(d)===a);if(n)f.a[a]=n}return f};
+ const envoyer=async force=>{if(!pret||!user||!cloud?.poserResultats||navigator.onLine===false)return;if(enc){encore=true;return enc}
+  enc=(async()=>{try{await completer();const L=journees(),l=court(JSON.stringify(L.J)),M=memo(),u=user.uid;if(!force&&M.l===l)return;let tout=true,parti='';
+   for(const g of await cloud.mesGroupes()){FL.set(g.id,g.res);if(g.res!==true)continue;try{const G=await cloud.unGroupe(g.id);if(!G)continue;const f=feuille(G,L),s=court(JSON.stringify(f));if(M.g[g.id]===s||!M.g[g.id]&&!Object.keys(f.j).length)continue;if(user?.uid!==u)return;await cloud.poserResultats(g.id,f);M.g[g.id]=s;parti=g.id}catch{tout=false}}
+   if(user?.uid===u){if(tout)M.l=l;retenir(M);if(!force&&parti===R.g&&R.L){await lire(R.g);GR.redire()}}}catch{}})();await enc;enc=null;if(encore){encore=false;return envoyer(force)}};
+ const maj=()=>{clearTimeout(att);if(pret&&user)att=setTimeout(()=>envoyer(),3000)};addEventListener('online',maj);
+ // Les chiffres des autres sont relus avec méfiance : seulement des nombres plausibles
+ const propre=x=>{const j={},n=(v,max)=>typeof v==='number'&&v>=0&&v<=max?Math.round(v):0,MAX={v:VMAX,k:3e5,n:4e4,b:300,l:4500,h:4900,p:300,d:1440,a:1440,r:4e5};for(const[d,o]of Object.entries(x.j||{}))if(JOUR.test(d)&&o&&typeof o==='object'){const q=Object.fromEntries(CLES.map(k=>[k,n(o[k],MAX[k])]));if(q.k&&q.n&&q.b)j[d]=q}
+  const c=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,n(v,2000)]));return{u:x.u,j,s:c(x.s),a:c(x.a)}};
+ const lire=async g=>{const L=await cloud.resultats(g);R={g,L:L.map(propre)}};
+ // À l'ouverture d'un groupe : mes derniers résultats partent, puis ceux de tous sont lus
+ const ouvrir=async g=>{if(!cloud?.resultats)return;if(R.g!==g)R={g,L:null};choix.per='';try{if(!FL.has(g))for(const x of await cloud.mesGroupes())FL.set(x.id,x.res);await envoyer(true);await lire(g)}catch{if(R.g===g&&!R.L)R.rate=true}GR.redire()};
+ const de=per=>d=>per.t==='j'?d===per.d:per.t==='s'?d>=per.d&&d<=per.f:annee(d)===per.a;
+ const bilan=(x,per)=>{const J=Object.entries(x.j).filter(([d])=>de(per)(d)).map(e=>e[1]);if(!J.length)return null;const o={u:x.u};for(const k of['v','l','h'])o[k]=Math.max(...J.map(j=>j[k]));for(const k of['k','n','b','a','r'])o[k]=J.reduce((t,j)=>t+j[k],0);o.d=Math.min(...J.map(j=>j.d));o.p=Math.max(per.t==='s'?x.s[per.d]||0:per.t==='a'?x.a[per.a]||0:0,...J.map(j=>j.p));return o};
+ const tous=(G,per)=>(R.g===G.id&&R.L||[]).filter(x=>G.membres.some(q=>q.u===x.u)).map(x=>bilan(x,per)).filter(Boolean),sejour=s=>({t:'s',d:s.d,f:s.f});
+ const nom=(G,u)=>u===G.moi?'Toi':G.membres.find(q=>q.u===u)?.a||'',somme=(B,k)=>B.reduce((t,b)=>t+b[k],0),et=N=>N.length>1?N.slice(0,-1).join(', ')+' et '+N[N.length-1]:N[0];
+ const bouton=(t,f,c='bt')=>el('button',{type:'button',className:c,onclick:f},t);
+ const accord=async(G,oui,b)=>{if(navigator.onLine===false)return say('Il faut du réseau pour ça. Réessaie quand tu en as.',5000);b.disabled=true;try{await cloud.compterMoi(G.id,oui);FL.set(G.id,oui);const M=memo();delete M.g[G.id];M.l='';retenir(M);await ouvrir(G.id);say(oui?'Tes résultats comptent dans ce groupe.':'Tes résultats ne comptent plus, et ils sont effacés du groupe.',4000)}catch{say('Ça n’a pas marché. Réessaie dans un instant.',5000)}b.disabled=false};
+ const quoi=G=>'Le groupe voit tes chiffres de ski, jour par jour : '+(G.vit?'vitesse, ':'')+'distance, dénivelé, descentes, altitude, nombre de pistes, heure de départ et pauses. Jamais tes tracés.';
+ // Sur la page du groupe : totaux du jour ou du séjour, et l'entrée du classement
+ const bloc=G=>{const O=[];if(FL.has(G.id)&&FL.get(G.id)===undefined){const s=el('section',{},el('h2',{},'Compter tes résultats ?'),el('p',{},quoi(G)+' Seules les sorties enregistrées au GPS comptent.'),el('div',{className:'du'}));s.lastChild.append(...[['Compter',true],['Ne pas compter',false]].map(([t,v])=>{const b=bouton(t,()=>accord(G,v,b),'');return b}));O.push(s)}
+  const s=G.sj[G.sj.length-1],A=tous(G,{t:'j',d:auj()}),B=A.length?A:tous(G,sejour(s));if(B.length)O.push(el('div',{className:'tot'},...[[nk.format(somme(B,'k')/1000)+' km',A.length?'skiés aujourd’hui':'skiés au séjour'],[m(somme(B,'n')),'descendus'],[nf.format(somme(B,'b')),'descentes']].map(([b,t])=>el('div',{},el('b',{},b),t))));
+  return O};
+ const anciens=G=>G.sj.slice(0,-1).reverse();
+ // Trophées d'une journée, à deux skieurs au moins. [icône, nom, chiffre, le plus petit gagne, minimum, phrase]
+ const heure=v=>`${Math.floor(v/60)} h ${String(v%60).padStart(2,'0')}`,TRO=[['vitesses','La fusée','v',0,1,v=>'pointe à '+CH[0][2](v)],['pentes','Mange-dénivelé','n',0,1,v=>m(v)+' descendus'],['itineraires','Curieux des pistes','p',0,2,v=>v+' pistes différentes'],['telesiege','Fan de remontées','r',0,1000,v=>CH[1][2](v)+' hors des descentes'],['soleil','Lève-tôt','d',1,1,v=>'départ à '+heure(v)],['lune','Grasse matinée','d',0,1,v=>'départ à '+heure(v)],['repas','Pilier de terrasse','a',0,30,v=>(v<60?v+' min':heure(v))+' d’arrêt']];
+ const trophees=(G,B)=>B.length<2?[]:TRO.flatMap(([i,t,k,min,seuil,dit])=>{if(k==='v'&&!G.vit)return[];const V=B.map(b=>b[k]),v=Math[min?'min':'max'](...V);if(v<seuil||V.every(x=>x===v))return[];return[{i,t,q:et(B.filter(b=>b[k]===v).map(b=>nom(G,b.u))),x:dit(v)}]});
+ const rang=(B,k)=>{const L=B.filter(b=>b[k]>0).sort((a,b)=>b[k]-a[k]);return L.map(b=>({b,r:1+L.filter(x=>x[k]>b[k]).length}))};
+ const texte=(G,titre,B)=>[`${G.nom}, ${titre}`,...CH.filter(c=>c[0]!=='v'||G.vit).flatMap(([k,t,f])=>{const L=rang(B,k).filter(x=>x.r===1);return L.length?[`${t} : ${et(L.map(x=>G.membres.find(q=>q.u===x.b.u).a))}, ${f(L[0].b[k])}`]:[]})].join('\n');
+ const envoi=(G,titre,B)=>{const t=texte(G,titre,B),lien='https://tirasoumi.github.io/Alpes-new/',p=window.Native?.partager?Native.partager(G.nom,t,lien):navigator.share?navigator.share({title:G.nom,text:t}):null;if(p)p.catch(()=>{});else navigator.clipboard.writeText(t).then(()=>say('Classement copié. Colle-le dans un message.',4000),()=>say('Copie impossible.',4000))};
+ // Le classement. fixe : une période donnée (un séjour passé, une journée), sinon trois onglets
+ const peindre=(G,o,outils)=>{const s=G.sj[G.sj.length-1],J={t:'j',d:auj()},S=sejour(s),A={t:'a',a:annee(auj())};
+  if(!o.fixe&&!choix.per)choix.per=tous(G,J).length?'j':tous(G,S).length||auj()<=s.f?'s':'a';const per=o.fixe||{j:J,s:S,a:A}[choix.per],B=tous(G,per),K=CH.filter(c=>c[0]!=='v'||G.vit),c=K.find(x=>x[0]===choix.k)||K[0],L=rang(B,c[0]),h=$('gd').hidden?0:$('gd').scrollTop,x=$('gdb').querySelector('.mes')?.scrollLeft||0,refaire=()=>peindre(G,o,outils);
+  const onglets=o.fixe?[]:[el('div',{className:'sg tr',role:'group','aria-label':'Période'},...[['j','Aujourd’hui'],['s','Le séjour'],['a','La saison']].map(([k,t])=>el('button',{type:'button','aria-pressed':String(choix.per===k),onclick:()=>{choix.per=k;refaire()}},t)))];
+  const mes=el('div',{className:'mes',role:'group','aria-label':'Classement'},...K.map(q=>el('button',{type:'button','aria-pressed':String(q===c),onclick:()=>{choix.k=q[0];refaire()}},q[1])));
+  const qui=u=>G.membres.find(q=>q.u===u),marche=y=>y&&el('div',{className:'m'+y.r},outils.portrait(qui(y.b.u)),el('strong',{},nom(G,y.b.u)),el('span',{},el('b',{},String(y.r)),c[2](y.b[c[0]]))),sans=G.membres.filter(q=>!L.some(y=>y.b.u===q.u)),T=per.t==='j'?trophees(G,B):[];
+  const jours=per.t==='s'?[...new Set((R.L||[]).flatMap(y=>Object.keys(y.j)))].filter(de(per)).sort().reverse():[];
+  outils.montre(o.titre||'Classement',...onglets,...(!R.L?[el('p',{className:'so'},R.rate?'Le classement n’a pas pu être lu. Vérifie le réseau.':'Lecture…'),...(R.rate?[bouton('Réessayer',()=>{R.rate=false;ouvrir(G.id)},'b2')]:[])]:!B.length?[el('section',{},el('h2',{},'Rien pour l’instant'),el('p',{},'Enregistre ta journée de ski avec le bouton + de la carte. Tes chiffres arrivent ici quand tu la termines.'))]:[mes,
+   el('section',{},el('h2',{className:'cachee'},c[1]),el('div',{className:'pod'},...L.slice(0,3).map(marche)),...L.slice(3).map(y=>el('div',{className:'rg'},el('b',{},String(y.r)),outils.portrait(qui(y.b.u)),el('span',{},nom(G,y.b.u)),el('strong',{},c[2](y.b[c[0]])))),...(sans.length?[el('p',{className:'so'},'Sans résultat : '+et(sans.map(q=>nom(G,q.u)))+'.')]:[])),
+   ...(T.length?[el('section',{},el('h2',{},'Trophées du jour'),...T.map(t=>{const d=el('div',{className:'tro'},el('span',{},el('b',{},t.t),el('small',{},`${t.q}, ${t.x}`)));d.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(t.i,'t')}</i>`);return d}))]:[]),
+   ...(jours.length?[el('section',{},el('h2',{},'Jour par jour'),...jours.map(d=>el('button',{type:'button',className:'re jj',onclick:()=>outils.aller({titre:jour(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,q=>q.toUpperCase()),fixe:{t:'j',d}})},el('span',{},jour(d,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,q=>q.toUpperCase())))))]:[]),
+   bouton('Envoyer ce classement',()=>envoi(G,o.titre||(per.t==='a'?`saison ${per.a}-${per.a+1}`:per.t==='j'?jour(per.d):outils.dates(s)),B),'b2')]),
+   ...(FL.get(G.id)!==undefined?[(()=>{const oui=FL.get(G.id),b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(oui),'aria-label':'Compter mes résultats',onclick:()=>accord(G,!oui,b)},el('i',{}));return el('section',{className:'prt'},el('div',{},el('h2',{},'Compter mes résultats'),el('p',{className:'so'},quoi(G))),b)})()]:[]),
+   el('p',{className:'so'},'Seules les sorties de ski enregistrées au GPS comptent, pas les fichiers importés. Les sauts du GPS sont écartés, et les remontées ne comptent pas. Le nombre de pistes vient d’OpenStreetMap et peut être incomplet.'));$('gd').scrollTop=o.neuf?0:h;o.neuf=false;const z=$('gdb').querySelector('.mes');if(z)z.scrollLeft=x};
+ return{maj,ouvrir,bloc,peindre,anciens,compte:()=>{pret=false;FL=new Map();R={g:'',L:null};clearTimeout(att)},pret:()=>{pret=true},oublie:g=>{FL.delete(g);const M=memo();delete M.g[g];retenir(M)}}})();
