@@ -25,7 +25,7 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
  const pret=lire('version.json',15000).then(r=>r.json()).then(v=>{if(!Number.isInteger(v.version)||!v.fichiers)return;ici=v;$('mj').hidden=false;$('mjb').hidden=!N;dire(`Version ${v.version}.${N?'':' Sur le site, la dernière version se charge à chaque ouverture.'}`)}).catch(()=>{});
  N?.verdict.then(async v=>{if(!v)return;await pret;if(v.echec)say(`La version ${v.echec} n’a pas démarré. La version d’avant a été remise.`,9000)});
  // À l'ouverture de l'appli : annonce une nouvelle version, une seule fois si on la passe. Rien sans réseau, ni par-dessus autre chose
- let vue=0,plus=0;const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp'].every(i=>$(i).hidden)&&!GR.invite&&!tracing&&!cur&&!document.hidden;
+ let vue=0,plus=0;const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis'].every(i=>$(i).hidden)&&!GR.invite&&!SOR.invite&&!tracing&&!cur&&!document.hidden;
  // Tout ce qui est arrivé après la version « depuis », la plus récente d'abord. detail : avec les explications
  const lister=(o,depuis,detail)=>{const T=(Array.isArray(o.nouveautes)?o.nouveautes:[]).filter(n=>n?.v>depuis&&n.v<=o.version&&Array.isArray(n.t)).flatMap(n=>n.t.map((t,i)=>[t,n.d?.[i]])).filter(([t])=>typeof t==='string');
   $('mjl').lastChild.replaceChildren(...T.map(([t,d])=>detail&&typeof d==='string'?el('li',{},el('b',{},t),el('span',{},d)):el('li',{},t)));$('mjl').hidden=!T.length;$('mjl').scrollTop=0};

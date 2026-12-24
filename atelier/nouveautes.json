@@ -1,13 +1,18 @@
 {
- "73": [
+ "74": [
   ["Les nouveautés expliquées après chaque mise à jour", "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."]
+ ],
+ "73": [
+  ["Propose une sortie à ton groupe : activité, date, rendez-vous, matériel", "Chacun répond « je viens », « peut-être » ou « non ». Tes amis voient l’annonce en ouvrant l’appli : il n’y a pas encore de notification."],
+  ["Groupes jusqu’à 100 personnes, avec des administrateurs", "Celui qui a créé le groupe nomme des administrateurs, qui l’aident à le gérer."],
+  ["Un classement pour chaque activité, sauf l’alpinisme", "Les chiffres viennent des sorties enregistrées au GPS. Tu peux choisir de ne pas compter dans le classement."]
  ],
  "72": [
   ["Un seul pseudo, le même dans tes groupes et sur les refuges", "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés."],
   ["Une photo de profil, vue seulement par les membres de tes groupes", "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."]
  ],
  "71": [
-  ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Seules les sorties de ski enregistrées au GPS comptent, et seulement si tu acceptes. Le groupe voit tes chiffres, jamais tes tracés."],
+  ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Seules les sorties enregistrées au GPS comptent. Le groupe voit tes chiffres, jamais tes tracés."],
   ["Un message t’annonce chaque nouvelle version et ce qu’elle apporte", "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."]
  ],
  "70": [
