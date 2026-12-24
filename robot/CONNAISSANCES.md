@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v72
+- Vérifié pour la version : v73
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `03dfeb7074dc`
 
@@ -61,6 +61,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `download.geofabrik.de` | extrait mensuel d'OpenStreetMap (2,2 Go, trié avec osmium) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges et courses | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
+| `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
 | `www.refuges.info` | refuges, fiches, photos, commentaires | direct : lisible par la page, change souvent, gardé 7 jours |
 | `data.geopf.fr` | cartes, photos, relief, lieux IGN | direct : trop lourd |
 | `wmts.geo.admin.ch`, `api3.geo.admin.ch` | cartes et lieux suisses | direct : trop lourd |
@@ -81,6 +82,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
+- v73 : sorties proposées à un groupe, rôles, classements par activité : pas concerné, ce sont des données de comptes (Firestore).
 - v72 : pseudo et photo de profil choisis à la création du compte, les mêmes partout : pas concerné, ce sont des données de comptes (Firestore).
 - v71 : classement des groupes (résultats de ski par jour, trophées, séjours passés) : les pistes suivies se cherchent sur l’appareil dans la copie du robot, sans rien lui demander de plus. Format inchangé. Appli Android : popup qui annonce chaque nouvelle version, pas concerné.
 - v70 : groupes d’amis (créer, inviter, position partagée sur la carte) : pas concerné, ces données privées vivent dans Firebase et le robot n’y touche pas.

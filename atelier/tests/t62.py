@@ -1,70 +1,76 @@
-# Aller à ski : trajet par pistes et remontées, couleur maximale, fermetures, bulletin absent ou ancien, lecture du bulletin par le robot
-import re,io,json,os,sys,math,subprocess,tempfile,datetime as dt
-import numpy as np
-from PIL import Image
-from playwright.sync_api import sync_playwright
-H={'access-control-allow-origin':'*'};er=[];M={'b':None};OUT=tempfile.mkdtemp();RAC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')
-def egal(n,a,b):
-  print('ok ' if a==b else 'NON',n,a if a!=b else '')
-  if a!=b:er.append(n)
-def dit(n,t,*M_):
-  for m in M_:egal(n+' : '+m,m in t,True)
-def norm(la,lo,n):s=math.sin(math.radians(la));return (lo+180)/360*n,(.5-math.log((1+s)/(1-s))/(4*math.pi))*n
-# Le terrain monte vers le nord : 40 m par millième de degré
-def relief(x,y):
-  n=256*2**13;Y=np.arange(256)+y*256+.5;la=np.degrees(np.arctan(np.sinh(np.pi*(1-2*Y/n))));h=2000+(la-45.49)*40000+32768;h=np.repeat(np.clip(h,32768,40000)[:,None],256,1)
-  q=io.BytesIO();Image.fromarray(np.dstack([h//256,h%256,(h%1)*256]).astype('uint8')).save(q,'PNG');return q.getvalue()
-P=lambda i,n,c,*l:{'id':i,'n':n,'f':'','c':c,'a':0,'g':'','e':'','l':[list(q) for q in l]}
-R=lambda i,n,t,*l:{'id':i,'n':n,'f':'','t':t,'o':4,'d':'','k':0,'l':[list(q) for q in l]}
-SKI={'p':[P(1,'Bleuet','easy',(45.51,6.68),(45.5085,6.678),(45.504,6.672),(45.498,6.67)),P(2,'Le Rubis','intermediate',(45.51,6.68),(45.498,6.6702)),P(3,'Liaison Haute','easy',(45.51,6.684),(45.5085,6.678))],
- 'r':[R(10,'Alpha','chair_lift',(45.5,6.68),(45.51,6.68)),R(11,'Bêta','drag_lift',(45.5,6.6804),(45.51,6.684)),R(12,'But','chair_lift',(45.4978,6.67),(45.506,6.664))],'q':[]}
-CASE='-'.join(str(int(v)) for v in norm(45.5,6.68,2048))
-# Un bulletin comme celui de la station, relu par le vrai robot
-def bulletin(ferme=(),quand='28/12/2026 à 11:50',extra={}):
-  poi=lambda n,t,e,m,h='09:00',f='16:30':f'<div class="POI_info"><div class="poi_type_picto"><img src="image/type/{t}.svg"></div><div class="poi_content"><div class="nom_heure"><span class="nom">{n}</span><div class="heure"><span>{h}</span>\n<span> - </span>\n<span>{f} </span></div></div>'+(f'<span class="message">{m}</span>' if m else '')+f'</div><div class="picto"><img src="image/etats/lp_runway_trail_{e}.svg"></div></div>'
-  k=lambda n:'closed' if n in ferme else 'opened'
-  h=f'<div class="title">Bulletin Mis à jour le {quand}</div><div class="POI_title"><div class="title">Remontées Mécaniques</div></div>'+poi('ALPHA.','DETACHABLE_CHAIRLIFT',k('ALPHA'),'',f=extra.get('ALPHA','16:30'))+poi('BÊTA','SURFACE_LIFT',k('BETA'),'')+poi('BUT','CHAIRLIFT','opened','')+''.join(poi(f'AUTRE{i}','GONDOLA','opened','') for i in range(40))
-  h+='<div class="POI_title"><div class="title">Pistes et activités</div></div>'+poi('BLEUETS','DOWNHILL_SKIING_BLUE',k('BLEUET'),'PISTE PARTIELLEMENT OUVERTE')+poi('RUBIS','DOWNHILL_SKIING_RED',k('RUBIS'),'PISTE FERMÉE' if 'RUBIS' in ferme else '')+poi('RANDO','SKI_TOURING','opened','')+''.join(poi(f'PISTE X{i}','DOWNHILL_SKIING_BLACK','closed','') for i in range(80))
-  f=OUT+'/b.html';open(f,'w',encoding='utf8').write(h);r=subprocess.run(['node',RAC+'/robot/ouvertures.mjs',OUT,f],capture_output=True,text=True);egal('robot : lit le bulletin',r.returncode,0);return json.load(open(OUT+'/la-plagne.json',encoding='utf8'))
-MOCK="""(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};window.Cloud={init:(c,f)=>{setTimeout(()=>f({uid:'u',email:'a@b.fr'}),50)},login:async()=>{},watch:(k,n)=>{setTimeout(()=>n(Object.entries(D[k]||{}).map(([id,v])=>({...v,id}))),50);return()=>{}},put:async()=>{},del:async()=>{},logout:async()=>true}})();"""
-def rt(r):
-  u=r.request.url
-  if '/ouvertures/' in u:return r.fulfill(json=M['b'],headers=H) if M['b'] else r.fulfill(status=404,body='',headers=H)
-  if u.endswith('/donnees/index.json'):return r.fulfill(json={'format':1,'date':'2026-12-24','ski':{'date':'2026-12-24','cases':[CASE.replace('-','/')],'trous':[]}},headers=H)
-  if '/donnees/ski/'+CASE in u:return r.fulfill(json=SKI,headers=H)
-  m=re.search(r'terrarium/13/(\d+)/(\d+)',u)
-  if m:return r.fulfill(body=relief(*map(int,m.groups())),content_type='image/png',headers=H)
-  return r.fulfill(status=404,body='',headers=H)
-o=bulletin();egal('robot : contenu',[o['maj'],len(o['p']),len(o['r']),o['r'][0],o['p'][0]],[1798455000000,82,43,['ALPHA.','DETACHABLE_CHAIRLIFT','o',540,990,''],['BLEUETS',1,'o',540,990,'PISTE PARTIELLEMENT OUVERTE']])
-open(OUT+'/vide.html','w').write('<p>Mis à jour le 28/12/2026 à 12:00</p>');av=open(OUT+'/la-plagne.json').read();r=subprocess.run(['node',RAC+'/robot/ouvertures.mjs',OUT,OUT+'/vide.html'],capture_output=True);egal('robot : page vide refusée, copie gardée',[r.returncode,open(OUT+'/la-plagne.json').read()==av],[1,True])
+# Sorties en groupe : proposer, placer le rendez-vous, répondre, annoncer, annuler ; rôles ; groupe à l'année ; communauté ; classement par activité. La base est factice ; les vraies règles sont essayées par groupes.mjs
+import os,sys
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t60.py')).read().split('\nwith sync_playwright')[0])
+MOCK+="""
+(()=>{const J=(k,d)=>JSON.parse(localStorage.getItem(k)||d),moi=()=>localStorage.getItem('zMoi')||'u',E=new Set(),A=new Set(),S=(k,v)=>{localStorage.setItem(k,JSON.stringify(v));E.forEach(f=>f());A.forEach(f=>f());window.__ecoutes?.forEach(f=>f())},jl=()=>new Date().toLocaleDateString('sv'),L=()=>Object.entries(J('zS','{}')).map(([id,s])=>({...s,id})),F=()=>J('zF','{}');
+window.__maj=()=>{E.forEach(f=>f());A.forEach(f=>f())};window.__e=()=>E.size;
+const cree=Cloud.creerGroupe;
+Object.assign(window.Cloud,{creerGroupe:async(n,s,a)=>{const id=await cree(n,s,a),g=J('zG','{}');g.G[id].sj=s?[s]:[];S('zG',g);return id},
+mesGroupes:async()=>Object.entries(J('zG','{}').G||{}).filter(([,g])=>g.m[moi()]).map(([id,g])=>({id,nom:g.nom,res:F()[id]?.res,tout:F()[id]?.tout})),compterMoi:async(g,o)=>{localStorage.setItem('zF',JSON.stringify({...F(),[g]:{res:o,tout:o}}))},compterTout:async(g,o)=>{localStorage.setItem('zF',JSON.stringify({...F(),[g]:{...F()[g],tout:o}}))},
+suivreSorties:(g,n,f)=>{const d=()=>n(L().filter(s=>s.g===g&&s.d>=jl()).sort((a,b)=>a.d<b.d?-1:1));E.add(d);setTimeout(d,50);return()=>E.delete(d)},sortiesPassees:async g=>L().filter(s=>s.g===g&&s.d<jl()),uneSortie:async(g,s)=>L().find(x=>x.id===s)||null,
+ecrireSortie:async(g,id,v,tr)=>{if(localStorage.zNon)throw{code:'permission-denied'};const d=J('zS','{}'),n=id||'s'+Object.keys(d).length;d[n]=id?{...d[id],...v}:{...v,g,u:moi(),le:Date.now(),maj:1,et:'ok',rep:{[moi()]:'oui'}};if(tr)d[n].T=tr;else if(tr===null)delete d[n].T;S('zS',d);if(!id){const G=J('zG','{}');G.G[g].ds={id:n,act:v.act,d:v.d,t:v.t,u:moi(),le:Date.now()};S('zG',G)}return n},
+repondre:async(g,s,r)=>{const d=J('zS','{}');d[s].rep[moi()]=r;S('zS',d)},annulerSortie:async(g,s,et)=>{const d=J('zS','{}');d[s].et=et;S('zS',d)},effacerSortie:async(g,s)=>{const d=J('zS','{}');delete d[s];S('zS',d)},traceSortie:async(g,s)=>J('zS','{}')[s]?.T||null,
+suivreAnnonces:n=>{const d=()=>Object.entries(J('zG','{}').G||{}).forEach(([g,x])=>x.m[moi()]&&x.ds&&n({g,nom:x.nom,ds:x.ds}));A.add(d);setTimeout(d,80);return()=>A.delete(d)}})})();
+"""
+def x(**k):return k
+def rl(k,u,b_=1,**o):return dict(k=k,u=u,b=b_,l=k,h=2000,w=180,d=540,a=20,n=u,**o)
+RES2={'m0':{'j':{A27:jr(684,24100,5200,14,820,2710,9,538,35,18000)},'s':{},'a':{},'x':{'route':{'2026-12-20':rl(62000,1400,t20=2700,t50=7300),'2026-06-03':rl(80000,2100,t20=2650)},'ski':{A27:rl(14000,1300)}}},
+ 'm1':{'j':{},'s':{},'a':{},'x':{'route':{'2026-12-20':rl(55000,1650,t20=2500)},'ski':{A27:rl(11000,1500)},'alpi':{A27:rl(9000,900)}}},'m2':{'j':{},'s':{},'a':{},'x':{'route':{'2026-12-20':rl(9e9,'<b>')},'vtt':{A27:rl(30000,900)}}}}
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-  for TH in ('jour','nuit'):
-    c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=['geolocation'],geolocation={'latitude':45.4999,'longitude':6.6802,'accuracy':8});pg=c.new_page();pg.set_default_timeout(8000);pg.on('pageerror',lambda e:er.append(str(e)))
-    pg.clock.install(time=dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8123/index.html')
-    pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.4978,6.67,15]';localStorage['alpes.connus']='[\"piste\"]';localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",TH)
-    kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
-    def fini():pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.ets')||kl.querySelector('.vi'))");pg.wait_for_timeout(300);return kl()
-    def ouvre(b_):
-      M['b']=b_;pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
-      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini()
-    niv=lambda i:(pg.locator('.nv4 button').nth(i).click(),fini())[1]
-    t=ouvre(bulletin());dit('tout ouvert, bleue',t,'Télésiège But','Télésiège Alpha','Piste Bleuet','Piste partiellement ouverte','relevées à 11 h 50','Arrivée vers','Ferme à 16 h 30');egal('pas de rouge','Rubis' in t,False)
-    egal('zones à toucher',pg.evaluate("[...kl.querySelectorAll('button')].filter(e=>e.offsetHeight<44||e.offsetWidth<44).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate('kl.scrollWidth-kl.clientWidth'),0);pg.screenshot(path=f'/tmp/essais/t62-{TH}.png')
-    dit('rouge',niv(2),'Piste Le Rubis');dit('verte',niv(0),'sans dépasser les vertes','en acceptant les bleues');niv(1)
-    # Toucher la carte range le panneau et garde le trajet ; la croix l'efface
-    pg.click('#kl .cx');egal('croix',pg.is_visible('#kl'),False);pg.click('#rt');pg.click('#ms');egal('effacé','Ma position' in kl(),False)
-    t=ouvre(bulletin(('ALPHA',)));dit('détour',t,'Trajet adapté','Fermé d’après la station : Télésiège Alpha','Téléski Bêta','Piste Liaison Haute','État inconnu')
-    dit('fermée avant le passage',ouvre(bulletin(extra={'ALPHA':'12:02'})),'Fermé avant ton passage : Télésiège Alpha','Téléski Bêta')
-    dit('tout bloqué',ouvre(bulletin(('ALPHA','BETA'))),'Pas de trajet en ce moment','Télésiège Alpha')
-    t=ouvre(None);dit('sans bulletin',t,'Ouvertures du jour inconnues','Télésiège Alpha');egal('pas d’heure promise','Arrivée vers' in t,False)
-    t=ouvre(bulletin(('ALPHA',),'28/12/2026 à 09:10'));dit('bulletin ancien',t,'trop ancien','Télésiège Alpha')
-    # Le soir, seules les fermetures annoncées comptent
-    pg.clock.set_system_time(dt.datetime(2026,12,28,20,0,tzinfo=dt.timezone.utc));o=bulletin(('RUBIS',),'28/12/2026 à 20:50')
-    for k in 'pr':
-      for x in o[k]:x[2]='f'
-    t=ouvre(o);dit('le soir',t,'Domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
-    # Depuis la fiche d'une remontée
-    pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .aj');pg.click('#kl .aj');dit('depuis la fiche',fini(),'Télésiège But','Ma position');c.close()
-  b.close()
-print('errors',er)
+  for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
+      c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=['clipboard-read','clipboard-write']);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)))
+      pg.clock.install(time=dt.datetime(2026,12,27,8,40,tzinfo=dt.timezone.utc));pg.add_init_script("(()=>{"+QR+";window.__qr=Cloud.qr})();");pg.add_init_script(MOCK+"window.Cloud.qr=window.__qr;delete navigator.__proto__.share;");pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
+      GG={'G':{'g0':{'nom':'Les Rouleurs','u':'u','code':'ABCDEFGH23','sj':[],'vit':True,'pr':'tous','m':{'u':{'a':'Thibault','p':None,'le':1},**{f'm{i}':{'a':a,'p':list(img(z,200,200)) if z else None,'le':i+2} for i,(a,z) in enumerate(zip(NOMS,((60,120,170),(150,60,50),None,(90,70,140),(70,130,90),None,(180,140,60))))}}}},'prof':{'u':{'pseudo':'Thibault','regl':1,'n':0}},'ph':{}}
+      IT={'it1':{'name':'Col de la Madeleine','act':'route','but':'temps','dossier':'','km':12.4,'up':640,'dn':80,'maj':1,'data':json.dumps({'wps':[[45.9,6.88],[45.91,6.89]],'segs':[{'snap':False,'pts':[[45.9,6.88,1000],[45.905,6.885,1200],[45.91,6.89,1640]]}]}),'log':json.dumps([{'id':'e','d':A27,'e':1,'t':[],'n':'secret'}])}}
+      pg.evaluate("([t,g,r,i])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zG=JSON.stringify(g);localStorage.zR=JSON.stringify(r);localStorage.zF=JSON.stringify({g0:{res:true,tout:true}});localStorage.zD=JSON.stringify({points:{},routes:i,folders:{},prefs:{profil:{acts:['route','piste']}}})}",[TH,GG,RES2,IT]);pg.reload();pg.wait_for_timeout(1500)
+      N=[0]
+      def ph(n):N[0]+=1;pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t62-{TH}-{N[0]:02d}-{n}.png')
+      gd=lambda:pg.inner_text('#gd').replace('\u202f',' ').replace('\xa0',' ');bt=lambda t:pg.locator('#gdb button',has_text=t).last;msg=lambda:pg.evaluate("msg.hidden?'':msg.innerText");so=lambda i='s0':pg.evaluate("i=>JSON.parse(localStorage.zS||'{}')[i]||null",i)
+      def zones(n):egal('zones à toucher : '+n,pg.evaluate("[...document.querySelectorAll('#gd button,#gd select,#gd a.b2,#gd input')].filter(e=>e.offsetParent&&!e.classList.contains('lk')&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde : '+n,pg.evaluate("gd.scrollWidth-gd.clientWidth"),0)
+      def mes():pg.click('#fb');pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(300)
+      # Groupe à l'année
+      mes();bt('Créer un groupe').click();dit('durée',gd(),'Durée du groupe','Pour un séjour','Toute l’année','Cent personnes');egal('dates montrées',pg.is_visible('#grd'),True);bt('Toute l’année').click();egal('dates cachées',pg.is_visible('#grd'),False);pg.fill('#grn','VTT du 73');zones('créer');ph('creer');bt('Créer le groupe').click();pg.wait_for_timeout(500);dit('à l’année',gd(),'VTT du 73','Groupe à l’année','Rien de prévu');egal('sans séjour',pg.evaluate("JSON.parse(localStorage.zG).G.g1.sj"),[])
+      bt('Gérer le groupe').click();egal('pas de dates',pg.is_visible('#grd'),False);bt('Préparer un séjour').click();pg.fill('#grn','Finale');bt('Créer le séjour').click();pg.wait_for_timeout(300);egal('le groupe garde son nom',pg.evaluate("(g=>[g.nom,g.sj[0].n])(JSON.parse(localStorage.zG).G.g1)"),['VTT du 73','Finale']);pg.click('#gdx');pg.click('#gdx');pg.wait_for_timeout(300)
+      # Proposer
+      bt('Les Rouleurs').click();pg.wait_for_timeout(500);zones('groupe');ph('groupe');bt('Proposer une sortie').click();dit('activités',gd(),'Ski de piste','Vélo de route','Gravel','VTT','Alpinisme','Ski de rando');egal('préférée en tête',pg.locator('.ga button').first.inner_text(),'Vélo de route');zones('activité');ph('activite');pg.locator('.ga button').first.click()
+      dit('formulaire vélo',gd(),'Vélo de route','Rendez-vous','À prendre','Allure prévue','Vélo électrique');egal('rien du ski','Station' in gd(),False);zones('formulaire');ph('formulaire');pg.evaluate("gd.scrollTop=9999");ph('formulaire-bas')
+      bt('Proposer la sortie').click();dit('rendez-vous exigé',gd(),'Dis où vous vous retrouvez');pg.fill('#srt','Sortie de connards');pg.fill('#srrv','Parking de la gare');bt('Proposer la sortie').click();dit('mot refusé',gd(),'n’est pas permis');pg.fill('#srt','Col de la Madeleine')
+      pg.fill('#srd','2026-12-20');bt('Proposer la sortie').click();dit('date passée',gd(),'déjà passée');pg.fill('#srd','2027-01-03');pg.fill('#srh','08:30');pg.fill('#srpre','Lumières\nDeux chambres à air');pg.fill('#srall','25 km/h');pg.select_option('#srve','Bienvenu');pg.select_option('#srir','it1')
+      bt('Placer sur la carte').click();pg.wait_for_timeout(500);egal('on vise',[pg.is_visible('#vis'),pg.is_visible('#gd'),pg.is_visible('#nav'),pg.is_visible('#prof')],[True,False,False,False]);ph('viser');pg.mouse.move(200,300);pg.mouse.down();pg.mouse.move(120,220,steps=5);pg.mouse.up();pg.wait_for_timeout(500);pg.mouse.click(200,400);pg.wait_for_timeout(300);egal('toucher n’ouvre rien',[pg.is_visible('#sv'),pg.is_visible('#pin')],[False,False]);cc=pg.evaluate("[map.getCenter().lat,map.getCenter().lng]") if pg.evaluate("typeof map.getCenter")=='function' else None;pg.click('#viv');pg.wait_for_timeout(400)
+      dit('repère placé',gd(),'Repère placé','Déplacer le repère');egal('rien de perdu',[pg.input_value('#srt'),pg.input_value('#srrv'),pg.input_value('#srh'),pg.input_value('#srve'),pg.input_value('#srir')],['Col de la Madeleine','Parking de la gare','08:30','Bienvenu','it1'])
+      bt('Déplacer le repère').click();pg.wait_for_timeout(300);pg.evaluate('window.retour()');pg.wait_for_timeout(300);egal('retour : le formulaire',[pg.is_visible('#vis'),pg.input_value('#srt')],[False,'Col de la Madeleine'])
+      bt('Proposer la sortie').click();pg.wait_for_timeout(600);s=so();egal('enregistrée',[s['act'],s['d'],s['h'],s['t'],s['x'],s['tr']['nom'],s['pre']],['route','2027-01-03','08:30','Col de la Madeleine',{'all':'25 km/h','ve':'Bienvenu'},'Col de la Madeleine','Lumières\nDeux chambres à air']);egal('ni journal ni notes dans le tracé','secret' in json.dumps(s),False);egal('repère',45.88<s['la']<45.93,True)
+      dit('la sortie',gd(),'Dimanche 3 janvier 2027, 8 h 30','proposée par toi','Parking de la gare','12,4 km','Deux chambres à air','25 km/h','1 vient','7 membres n’ont pas répondu');dit('on conseille de prévenir',msg(),'Sortie proposée');zones('sortie');pg.evaluate("msg.hidden=true");ph('sortie');pg.evaluate("gd.scrollTop=700");ph('sortie-bas')
+      # Répondre, en direct
+      pg.evaluate("(()=>{const d=JSON.parse(localStorage.zS);Object.assign(d.s0.rep,{m0:'oui',m1:'oui',m2:'pe',m3:'non'});localStorage.zS=JSON.stringify(d);__maj()})()");pg.wait_for_timeout(300);dit('réponses en direct',gd(),'3 viennent','Peut-être','Ne vient pas','3 membres n’ont pas répondu');pg.locator('.rep button',has_text='Peut-être').click();pg.wait_for_timeout(300);egal('ma réponse',[so()['rep']['u'],pg.locator('.rep [aria-pressed=true]').inner_text()],['pe','Peut-être'])
+      bt('Prévenir le groupe').click();pg.wait_for_timeout(200);dit('message à envoyer',pg.evaluate('navigator.clipboard.readText()').replace('\xa0',' '),'Col de la Madeleine','8 h 30','Parking de la gare','#sortie=g0/s0')
+      # Sur la carte
+      bt('Voir sur la carte').click();pg.wait_for_timeout(700);egal('carte',[pg.is_visible('#gd'),pg.is_visible('#rdb'),pg.locator('.gmb.on').count()],[False,True,1]);dit('bandeau',pg.inner_text('#rdb').replace('\xa0',' '),'Rendez-vous à 8 h 30','Parking de la gare');ph('carte');pg.click('#rdr');pg.wait_for_timeout(900);dit('retour à la sortie',gd(),'Col de la Madeleine','À prendre')
+      bt('Voir l’itinéraire').click();pg.wait_for_timeout(800);egal('tracé ouvert',[pg.is_visible('#sv'),pg.is_visible('#sy'),pg.is_visible('#sd')],[True,True,False]);ph('trace');pg.click('#sy');pg.wait_for_timeout(300);egal('ajouté à mes itinéraires',pg.evaluate("Object.keys(JSON.parse(localStorage.zD).routes).length"),2);pg.click('#rdx');egal('repère parti',pg.locator('.gmb').count(),0)
+      # Corriger, annuler
+      mes();bt('Les Rouleurs').click();pg.wait_for_timeout(500);dit('dans le groupe',gd(),'Col de la Madeleine','2 viennent','Peut-être');ph('groupe-sortie');pg.locator('.so1').click();bt('Modifier la sortie').click();egal('repris',[pg.input_value('#srpre'),pg.input_value('#srir')],['Lumières\nDeux chambres à air','=']);pg.fill('#srpre','Gilet jaune');bt('Enregistrer').click();pg.wait_for_timeout(300);egal('corrigée, tracé gardé',[so()['pre'],bool(so()['T']),so()['rep']['m0']],['Gilet jaune',True,'oui']);dit('revenu',gd(),'Gilet jaune')
+      A_=pg.locator('#gdb .b2.w');A_.click();A_.click();pg.wait_for_timeout(300);dit('annulée',gd(),'Sortie annulée','Rétablir la sortie');ph('annulee');bt('Rétablir').click();pg.wait_for_timeout(300);egal('rétablie',so()['et'],'ok')
+      # Rôles
+      pg.click('#gdx');pg.wait_for_timeout(200);bt('Membres et rôles').click();dit('rôles',gd(),'Créateur','Administrateur','passe la main');zones('rôles');ph('roles');pg.locator('.mlg',has_text='Léa').locator('button').click();ph('membre');bt('Nommer administrateur').click();pg.wait_for_timeout(300);egal('nommée',pg.evaluate("JSON.parse(localStorage.zG).G.g0.ad"),['m0']);dit('dit',gd(),'Retirer le rôle');pg.click('#gdx');pg.wait_for_timeout(200)
+      pg.click('#gdx');pg.wait_for_timeout(200);bt('Gérer le groupe').click();zones('gérer');ph('gerer');pg.locator('.it').first.click();pg.wait_for_timeout(300);egal('réservé aux administrateurs',pg.evaluate("JSON.parse(localStorage.zG).G.g0.pr"),'ad')
+      def autre(u,h=''):pg.evaluate("u=>{localStorage.zMoi=u;const d=JSON.parse(localStorage.zG);d.prof[u]={pseudo:d.G.g0.m[u].a,regl:1,n:0};localStorage.zG=JSON.stringify(d);delete localStorage['alpes.sorties.vues']}",u);pg.goto(f'http://localhost:8124/index.html?{u}{h}');pg.wait_for_timeout(1500)
+      # Nico, simple membre : prévenu, répond, ne corrige pas
+      autre('m1');dit('annonce',msg(),'Nouvelle sortie dans « Les Rouleurs »','Col de la Madeleine','dimanche 3 janvier');egal('pastille',pg.evaluate("fb.className+'|'+fb.getAttribute('aria-label')"),'neuf|Profil, une nouvelle sortie');ph('annonce');pg.locator('#msg button').click();pg.wait_for_timeout(900);dit('ouverte',gd(),'Col de la Madeleine','proposée par Thibault');egal('ni corriger ni annuler',[bt(t).count() for t in ('Modifier la sortie','Annuler la sortie')],[0,0]);egal('vue',pg.evaluate("fb.className"),'')
+      pg.click('#gdx');pg.wait_for_timeout(300);egal('ne propose pas',[bt('Proposer une sortie').count(),bt('Gérer le groupe').count()],[0,0]);bt('Membres et rôles').click();egal('ne gère personne',pg.locator('.mlg button').count(),0)
+      # Léa, administratrice, arrive par le lien
+      autre('m0','#sortie=g0/s0');pg.wait_for_timeout(900);dit('lien ouvert',gd(),'Col de la Madeleine','Modifier la sortie');egal('adresse propre',pg.evaluate('location.hash'),'');pg.click('#gdx');pg.wait_for_timeout(300);bt('Membres et rôles').click();egal('ni le créateur, ni elle',[pg.locator('.mlg',has_text='Thibault').locator('button').count(),pg.locator('.mlg',has_text='Nico').locator('button').count()],[0,1]);pg.locator('.mlg',has_text='Nico').locator('button').click();egal('ne nomme pas',[bt('Nommer administrateur').count(),bt('Retirer du groupe').count()],[0,1]);pg.click('#gdx');pg.click('#gdx');pg.wait_for_timeout(200);bt('Gérer le groupe').click();egal('ne supprime pas le groupe',bt('Supprimer le groupe').count(),0)
+      # Refus
+      pg.click('#gdx');pg.wait_for_timeout(200);bt('Proposer une sortie').click();pg.locator('.ga button',has_text='Ski de rando').click();pg.fill('#srrv','Le pont');pg.evaluate("localStorage.zNon='1'");bt('Proposer la sortie').click();pg.wait_for_timeout(300);dit('refus dit',gd(),'Refusé');pg.evaluate("localStorage.removeItem('zNon')");bt('Proposer la sortie').click();pg.wait_for_timeout(500);egal('nom par défaut',so('s1')['t'],'Ski de rando');dit('ski de rando',gd(),'Aujourd’hui, 9 h 00','bulletin d’avalanche','DVA');ph('ski-rando')
+      # Classement par activité
+      autre('u');mes();bt('Les Rouleurs').click();pg.wait_for_timeout(700);dit('totaux',gd(),'25,0 km','2 800 m','montés aujourd’hui');bt('Voir le classement').click();pg.wait_for_timeout(300);T=pg.inner_text('#gdn');dit('activités',T,'Ski de rando','Vélo de route','Ski de piste','VTT');egal('pas d’alpinisme','Alpinisme' in T,False)
+      pg.locator('#gdn button',has_text='Ski de rando').click();dit('ski de rando',gd(),'Dénivelé monté','1 500 m','Nico','Ni vitesse');egal('ni vitesse ni chrono',[w for w in ('Vitesse max','le plus rapide','La fusée') if w in gd()],[]);zones('classement');ph('cl-ski')
+      pg.locator('#gdn button',has_text='Vélo de route').click();bt('Ce mois-ci').click();dit('vélo',pg.inner_text('.pod .m1').replace('\u202f',' '),'Léa','62,0 km');pg.locator('.mes button',has_text='20 km le plus rapide').click();dit('le plus court gagne',pg.inner_text('.pod .m1'),'Nico','41 min 40');egal('chiffres truqués',pg.locator('.pod>div,.rg',has_text='Inès').count(),0);ph('cl-velo');bt('L’année').click();pg.locator('.mes button',has_text='Distance').click();dit('année civile',pg.inner_text('.pod .m1'),'Léa','142,0 km')
+      # Accord donné pour le ski seulement : on redemande avant d'envoyer le reste
+      GPS=dict(d=62000,dur=9000,mov=8000,t0=int(dt.datetime(2026,12,26,8,tzinfo=dt.timezone.utc).timestamp()*1000),u=900,n=900,hi=1700,vm=60,k={'5':600,'20':2700},m={})
+      pg.evaluate("g=>{const d=JSON.parse(localStorage.zD),R=d.routes.it1;for(const[id,act,x]of[['g1','route',{}],['g2','ski',{d:9000,u:1000}],['g3','alpi',{d:9000,u:1000}],['g4','route',{mov:1000}]])d.routes[id]={...R,name:id,act,gps:JSON.stringify({...g,...x})};localStorage.zD=JSON.stringify(d);localStorage.zF=JSON.stringify({g0:{res:true}});delete localStorage['alpes.resultats']}",GPS);pg.reload();pg.wait_for_timeout(1500);pg.clock.run_for(3500);pg.wait_for_timeout(400);R_=lambda:pg.evaluate("JSON.parse(localStorage.zR).u||null")
+      egal('seul le ski est parti',list(R_()['x']),['ski']);mes();bt('Les Rouleurs').click();pg.wait_for_timeout(600);dit('on redemande',gd(),'Compter tes autres activités ?','Compter le ski seulement');ph('accord');bt('Tout compter').click();pg.wait_for_timeout(700);r_=R_();egal('le vélo part, ni alpinisme, ni trajet trop rapide',[sorted(r_['x']),r_['x']['route']['2026-12-26']['b'],r_['x']['route']['2026-12-26'].get('t20')],[['route','ski'],1,2700]);egal('ni tracé ni nom','45.9' in json.dumps(r_) or 'g1' in json.dumps(r_),False)
+      # Communauté
+      pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);for(let i=0;i<60;i++)d.G.g0.m['z'+i]={a:'Membre '+i,p:null,le:100+i};localStorage.zG=JSON.stringify(d)})()");pg.reload();pg.wait_for_timeout(1500);mes();bt('Les Rouleurs').click();pg.wait_for_timeout(600);dit('communauté',gd(),'68 membres','Voir les 68 membres','Pas de position partagée ici');egal('douze portraits',pg.locator('.grm>div').count(),12);egal('pas de carte du groupe',bt('Voir le groupe sur la carte').count(),0);zones('communauté');ph('communaute');pg.evaluate("gd.scrollTop=9999");ph('communaute-bas');bt('Voir les 68').click();egal('tous listés',pg.locator('.mlg').count(),68)
+      pg.click('#gdx');pg.click('#gdx');egal('écoute coupée',pg.evaluate('__e()'),0);c.close()
+  print('errors',er)
