@@ -36,12 +36,12 @@ details p{margin:0 0 8px}
 <footer><details><summary>D'où viennent l'image et le relief</summary><div>
 <p><b>L'image est un assemblage de deux images réelles</b>, pas la photo d'un seul jour : la lumière et le dessin du 19 mars 2026, avec la neige vue le 1er décembre 2026, dernier passage bien dégagé du satellite. Là où décembre est trop sombre ou nuageux, la neige reste celle de mars.</p>
 <p>Autour du massif, pour l'horizon, c'est l'image du 19 mars seule, moins fine : la neige y est celle de mars.</p>
-<p><b>Sur le versant français des hauts sommets</b>, d'Argentière aux aiguilles de Bionnassay, la photo de l'IGN est à 40 cm et le relief à 2 m environ. La forme des faces et des couloirs est mesurée. La neige, elle, est répartie par calcul : le satellite n'en donne que la quantité, tous les 10 m, et le calcul la place dans les creux et les pentes les moins raides. <b>L'image ne dit donc pas si un couloir est rempli, en glace ou coupé par un ressaut.</b></p>
+<p><b>Sur les hauts sommets</b>, d'Argentière aux aiguilles de Bionnassay, le dessin est celui de la photo de l'IGN, à 20 cm : rocher, neige et glace y sont à leur place le jour de la photo. Le relief est à 2 m environ. Quand le satellite voit plus de neige que la photo, un calcul ajoute le complément, dans les creux et les pentes les moins raides, et le rocher reste visible au travers. <b>L'image ne dit donc pas si un couloir est rempli, en glace ou coupé par un ressaut.</b></p>
 <p><b>Crevasses, séracs et rimayes sont ceux du jour des photos et des mesures de l'IGN</b>, pas ceux d'aujourd'hui, et un pont de neige peut les cacher. Les traces visibles sont anciennes : ne les suis pas.</p>
 <p>Dans la vallée et sur les Aiguilles Rouges, la photo est à 1,25 m. En Italie et en Suisse, un pixel fait 10 m et l'image devient floue de près.</p>
-<p>Le relief est à l'échelle, sans être exagéré. En France, il vient des mesures de l'IGN, un point tous les 2 à 7 m environ. En Italie et en Suisse, il est moins précis et les arêtes sont plus rondes. Dans les parois très raides, l'image, prise d'en haut, est étirée.</p>
+<p>Le relief est à l'échelle, sans être exagéré. En France, il vient des mesures de l'IGN, un point tous les 2 à 7 m environ. En Italie et en Suisse, il n'a qu'un point tous les 30 m : les arêtes y sont arrondies et les faces trop lisses. Dans les parois très raides, l'image, prise d'en haut, reste étirée.</p>
 <p>Aucun détail n'est créé par IA. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
-<p>Contient des données Copernicus Sentinel modifiées (2026). Photos aériennes et relief : © IGN (LiDAR HD, RGE ALTI). Relief hors de France : Terrain Tiles (Mapzen, archive publique AWS). Affichage : MapLibre.</p>
+<p>Contient des données Copernicus Sentinel modifiées (2026). Photos aériennes et relief : © IGN (LiDAR HD, RGE ALTI). Relief hors de France : Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni dans le cadre de Copernicus par l'Union européenne et l'ESA ; tous droits réservés. Affichage : MapLibre.</p>
 </div></details></footer>
 <script src="maplibre-gl.js"></script>
 <script>{
@@ -49,16 +49,21 @@ let fichiers; // nom de tuile → fichier
 const $=i=>document.getElementById(i),etat=t=>{$('etat').hidden=!t;$('etat').textContent=t};
 const NOMS=[['Mont Blanc',6.8651,45.8327],['Dôme du Goûter',6.8434,45.8428],['Mont Blanc du Tacul',6.8879,45.8566],['Mont Maudit',6.876,45.8474],['Aiguille de Bionnassay',6.8183,45.836],['Aiguille du Midi',6.8865,45.8784],['Aiguille Verte',6.9692,45.9349],['Grandes Jorasses',6.9875,45.8682],['Le Brévent',6.8369,45.9338],['Chamonix',6.8693,45.9237],['Les Houches',6.7988,45.8906],['La Flégère',6.887,45.9607],['Argentière',6.9264,45.9836],['Courmayeur',6.969,45.7967]];
 // Vues : longitude, latitude, zoom, orientation, inclinaison
-const LIEUX=[['Vue large',6.9,45.895,11.1,150,66],['Mont Blanc',6.866,45.839,13.8,160,66],['Goûter et Dôme',6.838,45.847,14,120,62],['Tacul et Maudit',6.879,45.853,14.1,195,62],['Aiguille du Midi',6.885,45.8825,14.1,165,68],['Couloirs du Midi',6.8795,45.8800,15.1,135,62],['Vallée Blanche',6.915,45.878,13,215,68],['Chamonix',6.866,45.918,13.1,215,62],['Aiguille Verte',6.965,45.93,13,130,70],['Couloir Couturier',6.9745,45.9395,14.8,215,62],['La Flégère',6.885,45.958,13.4,320,66],['Les Houches',6.805,45.89,13.1,75,64]];
-const charger=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error(src));i.src=src});
+const LIEUX=[['Vue large',6.9,45.895,11.1,150,66],['Mont Blanc',6.866,45.839,13.8,160,66],['Goûter et Dôme',6.838,45.847,14,120,62],['Tacul et Maudit',6.879,45.853,14.1,195,62],['Aiguille du Midi',6.885,45.8825,14.1,165,68],['Couloirs du Midi',6.8795,45.8800,15.1,135,62],['Vallée Blanche',6.915,45.878,13,215,68],['Chamonix',6.866,45.918,13.1,215,62],['Grandes Jorasses',6.9835,45.8735,14.1,165,62],['Aiguille Verte',6.965,45.93,13,130,70],['Couloir Couturier',6.9745,45.9395,14.8,215,62],['La Flégère',6.885,45.958,13.4,320,66],['Les Houches',6.805,45.89,13.1,75,64]];
+// Les tuiles sont rangées à plusieurs dans un même fichier : on garde les derniers fichiers lus et on y découpe
+const recent=(M,cle,faire,max)=>{let p=M.get(cle);if(p)M.delete(cle);else{p=faire();p.catch(()=>M.delete(cle))}M.set(cle,p);if(M.size>max)M.delete(M.keys().next().value);return p};
+const PAQ=new Map(),paquet=f=>recent(PAQ,f,()=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.blob()}),24);
+const charger=async(nom,o)=>{const[f,d,l]=fichiers.get(nom);return createImageBitmap((await paquet(f)).slice(d,d+l,'image/'+f.split('.')[1]),o)};
 // Une tuile absente est découpée dans la tuile plus large qui la contient
 const parent=(k,z,x,y,la)=>{for(let f=1;z>=0;z--,x>>=1,y>>=1,f*=2)if(la.has(`${k}-${z}-${x}-${y}`))return{nom:`${k}-${z}-${x}-${y}`,f}};
-const garde=new Map(),lire=nom=>{let p=garde.get(nom);if(p)garde.delete(nom);else{p=charger(fichiers.get(nom));p.catch(()=>garde.delete(nom))}garde.set(nom,p);if(garde.size>16)garde.delete(garde.keys().next().value);return p};
+const garde=new Map(),lire=nom=>recent(garde,nom,()=>charger(nom),10);
 const toile=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const uni=(w,c)=>{const t=toile(w),g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,w,w);return createImageBitmap(t)};
-const image=async(z,x,y,la)=>{const p=parent('i',z,x,y,la);if(!p)return uni(8,'#dbe7ef');const im=await lire(p.nom);if(p.f===1&&im.width<=1024)return createImageBitmap(im);
+const image=async(z,x,y,la)=>{const q=[0,1,2,3].map(k=>`i-${z+1}-${2*x+k%2}-${2*y+(k>>1)}`);
+ if(z===15&&la.has(q[0])){const t=toile(1024),g=t.getContext('2d');g.imageSmoothingQuality='high';(await Promise.all(q.map(n=>charger(n)))).forEach((im,k)=>{g.drawImage(im,k%2*512,(k>>1)*512,512,512);im.close()});return createImageBitmap(t)}
+ const p=parent('i',z,x,y,la);if(!p)return uni(8,'#dbe7ef');if(p.f===1&&z!==10&&z!==13)return charger(p.nom);const im=await lire(p.nom);
  const s=im.width/p.f,o=Math.max(512,Math.min(1024,s)),t=toile(o),g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x%p.f*s,y%p.f*s,s,s,0,0,o,o);return createImageBitmap(t)};
-const HAUT=new Map(),altitudes=nom=>{let p=HAUT.get(nom);if(!p){p=charger(fichiers.get(nom)).then(im=>{const w=im.width,t=toile(w),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H});p.catch(()=>HAUT.delete(nom));HAUT.set(nom,p);if(HAUT.size>24)HAUT.delete(HAUT.keys().next().value)}return p};
+const HAUT=new Map(),altitudes=nom=>{let p=HAUT.get(nom);if(!p){p=charger(nom,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(im=>{const w=im.width,t=toile(w),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H});p.catch(()=>HAUT.delete(nom));HAUT.set(nom,p);if(HAUT.size>24)HAUT.delete(HAUT.keys().next().value)}return p};
 const relief=async(z,x,y,la)=>{let p=parent('r',z,x,y,la);const t=toile(256),g=t.getContext('2d'),I=g.createImageData(256,256),D=I.data,brut={colorSpaceConversion:'none',premultiplyAlpha:'none'};
  const mettre=(k,h)=>{const v=h+32768;D[k*4]=v>>8;D[k*4+1]=v&255;D[k*4+2]=(v%1)*256;D[k*4+3]=255};
  const copier=async(q,X,Y,n,i0,j0,m)=>{const H=await altitudes(q),w=Math.sqrt(H.length),pos=(X,i)=>(X+n*(i===0?0:i===m-1?1:(i+.5)/m))*(w-1); // les bords tombent pile sur la limite, pour que deux carrés voisins se touchent
@@ -72,9 +77,9 @@ const ouvrir=async()=>{
  const la=fichiers=new Map(Object.entries(await(await fetch('tuiles.json')).json()));
  maplibregl.addProtocol('hiver',async({url})=>{const[,k,z,x,y]=url.match(/(\w)\/(\d+)\/(\d+)\/(\d+)/);return{data:await(k==='r'?relief:image)(+z,+x,+y,la)}});
  const vue=([,lon,lat,zoom,bearing,pitch])=>({center:[lon,lat],zoom:zoom-(innerWidth<700?.7:0),bearing,pitch});
- const m=new maplibregl.Map({container:'carte',...vue(LIEUX[0]),minZoom:9.5,maxZoom:17.5,maxPitch:80,maxBounds:[[6.55,45.7],[7.2,46.08]],attributionControl:false,canvasContextAttributes:{antialias:true},
+ const m=new maplibregl.Map({container:'carte',...vue(LIEUX[0]),minZoom:9.5,maxZoom:18.5,maxPitch:80,maxBounds:[[6.55,45.7],[7.2,46.08]],attributionControl:false,canvasContextAttributes:{antialias:true},
   locale:{'NavigationControl.ZoomIn':'Zoomer','NavigationControl.ZoomOut':'Dézoomer','NavigationControl.ResetBearing':'Tourner la vue, ou remettre le nord en haut','Map.Title':'Vue en 3D du massif du Mont-Blanc'},
-  style:{version:8,sources:{image:{type:'raster',tiles:['hiver://i/{z}/{x}/{y}'],tileSize:512,minzoom:8,maxzoom:16},relief:{type:'raster-dem',tiles:['hiver://r/{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:7,maxzoom:17}},
+  style:{version:8,sources:{image:{type:'raster',tiles:['hiver://i/{z}/{x}/{y}'],tileSize:512,minzoom:8,maxzoom:17},relief:{type:'raster-dem',tiles:['hiver://r/{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:7,maxzoom:17}},
    terrain:{source:'relief',exaggeration:1},sky:{'sky-color':'#4f8fd0','horizon-color':'#d5e7f5','fog-color':'#dbe7ef','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.85},
    layers:[{id:'sol',type:'background',paint:{'background-color':'#dbe7ef'}},{id:'image',type:'raster',source:'image',paint:{'raster-fade-duration':150}}]}});
  window.vue3d=m;

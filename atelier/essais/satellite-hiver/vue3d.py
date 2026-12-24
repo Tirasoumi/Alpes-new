@@ -4,17 +4,18 @@
   python3 atelier/essais/satellite-hiver/vue3d.py DOSSIER_2D SORTIE
 
 DOSSIER_2D est la sortie de fabriquer.py. N'entre pas dans l'appli. Autour du massif, pour l'horizon :
-l'image du 19 mars seule, à 20 m. Relief : IGN LiDAR HD et RGE ALTI en France, Terrain Tiles ailleurs.
+l'image du 19 mars seule, à 20 m. Relief : IGN LiDAR HD et RGE ALTI en France, Copernicus GLO-30 ailleurs.
 """
-import functools, io, json, math, shutil, sys, threading, time, urllib.request
+import functools, http.client, io, json, math, shutil, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np, rasterio
-from PIL import Image
+from PIL import Image, ImageChops
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds as grille
 from rasterio.warp import reproject, transform_bounds
-from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter as flou, map_coordinates, minimum_filter
+from rasterio.merge import merge
+from scipy.ndimage import binary_dilation, binary_erosion, binary_opening, distance_transform_edt, gaussian_filter as flou, map_coordinates, minimum_filter
 import fabriquer as F
 
 LARGE = (284000, 5028000, 384000, 5128000)  # UTM 32 nord : 100 km de côté, à 20 m
@@ -40,67 +41,90 @@ def lire(u):
     for k in range(3):
         try:
             return urllib.request.urlopen(u, timeout=90).read()
-        except OSError:
+        except (OSError, http.client.HTTPException):
             if k == 2:
                 raise
             time.sleep(5 * (k + 1))
 
 
-def terrain_tiles(z, x, y):
-    u = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
-    a = np.asarray(Image.open(io.BytesIO(lire(u))).convert("RGB")).astype("f4")
-    return a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+@functools.lru_cache(maxsize=1)
+def copernicus():
+    """Copernicus GLO-30 sur toute la vue : le relief de base, un point tous les 30 m, seul disponible hors de France."""
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
+        D = [rasterio.open(f"/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/{n}/{n}.tif")
+             for n in (f"Copernicus_DSM_COG_10_N{b}_00_E{a:03d}_00_DEM" for a in (5, 6, 7, 8) for b in (45, 46))]
+        a, t = merge(D, bounds=(5.7, 45.2, 8.3, 46.5))
+    return a[0].astype("f4"), t
 
 
-def assembler(z, X, Y, n):
-    """n x n tuiles d'altitude à partir de (X, Y), avec une tuile de marge."""
-    G = np.zeros(((n + 2) * 256,) * 2, "f4")
-    with ThreadPoolExecutor(4) as f:
-        q = [(i, j) for i in range(n + 2) for j in range(n + 2)]
-        for (i, j), a in zip(q, f.map(lambda p: terrain_tiles(z, X - 1 + p[0], Y - 1 + p[1]), q)):
-            G[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256] = a
-    return G
+def base(b, n, m):
+    """Relief de base sur le cadre b (Web Mercator), n x m pixels."""
+    A, t = copernicus()
+    H = np.zeros((m, n), "f4")
+    reproject(A, H, src_transform=t, src_crs="EPSG:4326", dst_transform=grille(*b, n, m), dst_crs=MERC, resampling=Resampling.cubic, num_threads=4)
+    return H
 
 
-def agrandir(G, m, n):
-    """Partie centrale de G (marge m) portée à n pixels."""
-    k = (G.shape[0] - 2 * m)
-    im = Image.fromarray(G)
-    return np.asarray(im.resize((n, n), Image.BICUBIC, box=(m, m, m + k, m + k)))
+LIDAR, ALTI = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES"
+UNE = threading.Lock()  # une demande à la fois à l'IGN
 
 
-def ign(z, x, y, H):
-    """Altitudes de l'IGN là où elles existent, raccordées en douceur au reste."""
-    n, bon, V = H.shape[0], np.zeros(H.shape, bool), H.copy()
-    b = ",".join(map(str, bornes(z, x, y)))
-    for couche in ("IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES"):
-        u = ("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=normal&FORMAT=image/x-bil;bits=32"
-             f"&LAYERS={couche}&CRS=EPSG:3857&BBOX={b}&WIDTH={n}&HEIGHT={n}")
-        a = np.frombuffer(lire(u), "<f4").reshape(n, n)
-        ok = (a > 1) & (a < 4900) & (np.abs(a - H) < 600) & ~bon
-        V[ok] = a[ok]
-        bon |= ok
-        if bon.mean() > .99:
-            break
-    if bon.all():
-        return V
-    p = np.clip(flou(binary_erosion(bon, iterations=10, border_value=1).astype("f4"), 5), 0, 1) * bon
-    return H + (V - H) * p
+def wms(c, n, marge, couche, suite):
+    o, s, e, h = bornes(*c)
+    m = (e - o) * marge / n
+    n += 2 * marge
+    with UNE:
+        return lire("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&CRS=EPSG:3857"
+                    f"&LAYERS={couche}&{suite}&BBOX={o - m},{s - m},{e + m},{h + m}&WIDTH={n}&HEIGHT={n}")
 
 
-def ecrire_relief(V, f):
+def altitudes(c, n, couche):
+    return np.frombuffer(wms(c, n, 0, couche, "STYLES=normal&FORMAT=image/x-bil;bits=32"), "<f4").reshape(n, n)
+
+
+def ecart_etendu(D, ok, p):
+    """L'écart entre mesure fine et relief de base, connu sur `ok`, prolongé au-delà en s'effaçant sur 300 m :
+    au bord des mesures il n'y a plus ni marche ni mur."""
+    E = np.zeros(D.shape, "f4")
+    for s in (32, 16, 8, 4, 2, 1):
+        w = flou(ok.astype("f4"), s)
+        E += (flou(D * ok, s) / np.maximum(w, 1e-3) - E) * np.clip(w * 3, 0, 1)
+    return np.where(ok, D, E) * np.exp(-distance_transform_edt(~ok) * p / 300)
+
+
+def ecrire_relief(V, f, **o):
     """Altitude au quart de mètre, codée comme Terrarium."""
     v = np.round((V + 32768) * 4).astype("u4")
-    Image.fromarray(np.stack([v >> 10, (v >> 2) & 255, (v & 3) << 6], -1).astype("u1")).save(f)
+    Image.fromarray(np.stack([v >> 10, (v >> 2) & 255, (v & 3) << 6], -1).astype("u1")).save(f, **o)
 
 
 def relief(sortie):
-    for z, x, y in cases(10, LARGE):
-        ecrire_relief(agrandir(assembler(11, 2 * x, 2 * y, 2), 256, 512), sortie / f"r-{z}-{x}-{y}.png")
-    for z, x, y in cases(13, F.CADRE):
-        f = sortie / f"r-{z}-{x}-{y}.png"
-        if not f.exists():
-            ecrire_relief(ign(z, x, y, agrandir(assembler(13, x, y, 1), 256, 512)), f)
+    for c in cases(10, LARGE):
+        ecrire_relief(base(bornes(*c), 512, 512), sortie / "r-{}-{}-{}.png".format(*c))
+    q = cases(13, F.CADRE)
+    x0, y0 = min(c[1] for c in q), min(c[2] for c in q)
+    X, Y = max(c[1] for c in q) + 1 - x0, max(c[2] for c in q) + 1 - y0
+    b, h = bornes(13, x0, y0 + Y - 1), bornes(13, x0 + X - 1, y0)
+    H = base((b[0], b[1], h[2], h[3]), X * 512, Y * 512)
+    V, ok = H.copy(), np.zeros(H.shape, bool)
+    for c in q:
+        s = np.s_[(c[2] - y0) * 512:(c[2] - y0 + 1) * 512, (c[1] - x0) * 512:(c[1] - x0 + 1) * 512]
+        for couche in (LIDAR, ALTI):
+            a = altitudes(c, 512, couche)
+            bon = (a > 1) & (a < 4900) & (np.abs(a - H[s]) < 600) & ~ok[s]
+            bon = binary_erosion(bon, iterations=2, border_value=1)
+            if couche == ALTI:  # hors de France cette couche est remplie par de faux plans : on ne la croit que près du relief de base
+                e = np.where(bon, a - H[s], 0)
+                bon &= (np.abs(e) < 150) & (np.abs(flou(e, 10) / np.maximum(flou(bon.astype("f4"), 10), .01)) < 35)
+                bon = binary_opening(bon, iterations=5)
+            V[s] = np.where(bon, a, V[s])
+            ok[s] |= bon
+            if ok[s].mean() > .99:
+                break
+    E = ecart_etendu(V - H, ok, 13.3 / 2 * .7 * 2)
+    V = H + E
+    for _, x, y in q:
+        ecrire_relief(V[(y - y0) * 512:(y - y0 + 1) * 512, (x - x0) * 512:(x - x0 + 1) * 512], sortie / f"r-13-{x}-{y}.png")
 
 
 def lire_relief(f):
@@ -140,12 +164,8 @@ def horizon():
             B[k] = np.where(B[k] > 0, B[k], t)
     R = B.transpose(1, 2, 0) * 1e-4
     A = np.zeros((NL, NL), "f4")
-    q = cases(11, LARGE)
-    x0, y0 = min(c[1] for c in q), min(c[2] for c in q)
-    n = max(max(c[1] for c in q) - x0, max(c[2] for c in q) - y0) + 1
-    t = 2 * M / 2**11
-    reproject(assembler(11, x0, y0, n), A, src_transform=rasterio.transform.from_origin((x0 - 1) * t - M, M - (y0 - 1) * t, t / 256, t / 256),
-              src_crs=MERC, dst_transform=g, dst_crs=UTM, resampling=Resampling.cubic)
+    C, t = copernicus()
+    reproject(C, A, src_transform=t, src_crs="EPSG:4326", dst_transform=g, dst_crs=UTM, resampling=Resampling.cubic)
     _, az, el, garde = F.IMAGES["ombres"]
     O = np.clip(F.ombres(R * F.lumiere(A / 2, az, el), garde), 0, 1)  # A / 2 : les pentes sont comptées pour des pixels de 10 m
     return (O * 255 + .5).astype("u1"), R.max(-1) > 0
@@ -214,114 +234,150 @@ def habiller(d, sortie):
         list(f.map(une, sorted(q)))
 
 
-# Vu de très près : tuiles de niveau 15, image à 40 cm et relief à 1,7 m, sur tout le versant français du massif
-RANGS = {61: (16, 23), 62: (16, 23), 63: (16, 23), 64: (15, 23), 65: (15, 23), 66: (15, 23), 67: (15, 23), 68: (12, 22), 69: (12, 22), 70: (12, 22),
-         71: (8, 21), 72: (8, 21), 73: (8, 21), 74: (3, 20), 75: (2, 19), 76: (2, 17), 77: (2, 16), 78: (2, 15), 79: (2, 9), 80: (2, 9)}
+# Vu de très près : tuiles de niveau 15, image à 20 cm et relief à 1,7 m, partout où l'IGN a photographié les hauts sommets
+RANGS = {61: (16, 23), 62: (16, 23), 63: (16, 23), 64: (15, 23), 65: (15, 23), 66: (15, 23), 67: (15, 23), 68: (12, 23), 69: (12, 23), 70: (12, 23),
+         71: (8, 23), 72: (8, 23), 73: (8, 23), 74: (3, 21), 75: (2, 21), 76: (2, 19), 77: (2, 17), 78: (2, 16), 79: (2, 14), 80: (2, 9), 81: (6, 9)}
+X0, Y0, NX, NY = 17001, 11660, 24, 23  # les tuiles ci-dessus et une rangée de marge
 FACES = [(15, 17000 + x, 11600 + y) for y, (a, b) in RANGS.items() for x in range(a, b + 1)]
 
 
-UNE = threading.Lock()  # une demande à la fois à l'IGN
+def mesures(f):
+    """Tout le relief LiDAR de la zone d'un seul tenant, à 83 cm, prolongé sans marche par le relief de base."""
+    K = 1024
+    V = np.lib.format.open_memmap(f, "w+", "f4", (NY * K, NX * K))
+    voisines = {(x + i, y + j) for _, x, y in FACES for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+    def une(q):
+        a = altitudes((15, *q), K, LIDAR)
+        V[(q[1] - Y0) * K:(q[1] - Y0 + 1) * K, (q[0] - X0) * K:(q[0] - X0 + 1) * K] = np.where((a > 1) & (a < 4900), a, 0)
+
+    with ThreadPoolExecutor(3) as e:
+        list(e.map(une, sorted(voisines)))
+    prolonger(V)
 
 
-def wms(c, n, marge, couche, suite):
-    o, s, e, h = bornes(*c)
-    m = (e - o) * marge / n
-    n += 2 * marge
-    with UNE:
-        return lire("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&CRS=EPSG:3857"
-                    f"&LAYERS={couche}&{suite}&BBOX={o - m},{s - m},{e + m},{h + m}&WIDTH={n}&HEIGHT={n}")
+def prolonger(V):
+    h, l = V.shape
+    # le serveur mélange le bord des mesures avec du vide : ces 3 m donneraient des trous de plusieurs centaines de mètres
+    V[~binary_erosion(V > 0, iterations=4, border_value=1)] = 0
+    b, c = bornes(15, X0, Y0 + NY - 1), bornes(15, X0 + NX - 1, Y0)
+    r = 8  # les écarts se calculent à 6,6 m
+    H = base((b[0], b[1], c[2], c[3]), l // r, h // r)
+    B = V.reshape(h // r, r, l // r, r)
+    bon = (B > 0).all((1, 3))
+    # les mesures s'effacent sur leurs 20 derniers mètres
+    w = np.clip(flou((distance_transform_edt(bon) * 6.6 > 13).astype("f4"), 1), 0, 1) * bon
+    E = ecart_etendu(np.where(bon, B.mean((1, 3)) - H, 0), bon, 6.6)
+    A = H + E
+    u = (np.arange(l) + .5) / r - .5
+    for j in range(0, h, 1024):
+        m = np.meshgrid((np.arange(j, j + 1024) + .5) / r - .5, u, indexing="ij")
+        a, p = (map_coordinates(q, m, order=1, mode="nearest") for q in (A, w))
+        z = V[j:j + 1024]
+        V[j:j + 1024] = np.where(z > 0, a + (z - a) * p, a)
+    V.flush()
 
 
-def face(c, O, part, sortie):
-    """De près, le dessin vient de la photo et du relief de l'IGN ; le satellite garde la quantité de neige et la lumière d'ensemble.
-    La neige est rangée d'abord où la photo en montre, dans les creux et là où c'est moins raide : une règle, pas une mesure."""
-    N, G = 2048, 256
-    n = N + 2 * G
+def face(c, O, part, V, sortie):
+    """De près, tout le dessin est celui de la photo IGN : rocher, neige et glace y restent à leur place.
+    Le satellite donne la lumière d'ensemble et la quantité de neige. Quand il en voit plus que la photo, le complément est posé
+    dans les creux et là où c'est moins raide, le rocher restant visible au travers : une règle, pas une mesure."""
+    N, G = 4096, 448  # le serveur donne au plus 5000 pixels
+    n, r = N + 2 * G, 4  # r : 20 cm pour l'image, 83 cm pour le relief et les flous larges
     p = 2 * M / 2**15 / N * .696  # mètres par pixel
     P = np.asarray(Image.open(io.BytesIO(wms(c, N, G, "ORTHOIMAGERY.ORTHOPHOTOS", "STYLES=&FORMAT=image/jpeg"))).convert("RGB")).astype("f4") / 255
-    Z = np.frombuffer(wms(c, N // 2, G // 2, "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93", "STYLES=normal&FORMAT=image/x-bil;bits=32"), "<f4").reshape(n // 2, n // 2)
-    trou = (Z < 1) | (Z > 4900)
-    vide = np.asarray(Image.fromarray(P.min(-1)).resize((n // 2, n // 2), Image.BOX)) > .995
-    vide = minimum_filter(vide, 41)  # blanc parfait sur 30 m : pas de photo
-    if trou.mean() > .9 or vide.mean() > .9:
-        return print(c, "pas de mesure fine ici, tuile laissée de côté")
-    if trou.any():  # au-delà de la frontière : relief moins fin, raccordé en douceur
-        A = assembler(13, c[1] >> 2, c[2] >> 2, 1)
-        u, w = ((c[k] % 4 + (np.arange(n // 2) + .5 - G // 2) / (N // 2)) * 64 + 256 - .5 for k in (1, 2))
-        A = map_coordinates(A, np.meshgrid(w, u, indexing="ij"), order=1)
-        f = np.clip(flou(binary_erosion(~trou, iterations=40, border_value=1).astype("f4"), 15), 0, 1) * ~trou
-        Z = np.where(trou, A, A + (Z - A) * f).astype("f4")
-    Z = flou(Z, .7)
-    ecrire_relief(np.asarray(Image.fromarray(Z).resize((512, 512), Image.BOX, box=(G // 2, G // 2, G // 2 + N // 2, G // 2 + N // 2))), sortie / "r-{}-{}-{}.png".format(*c))
+    pt = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((n // r, n // r), Image.BOX))
     gd = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((n, n), Image.BICUBIC))
-    lg = lambda a, r: F.large(a.astype("f4"), r / p)  # flou de r mètres
-    gy, gx = np.gradient(Z, 2 * p)
-    raide = gd(np.degrees(np.arctan(np.hypot(flou(gx, 1.5), flou(gy, 1.5)))))
-    creux = gd(np.clip((flou(Z, 12 / (2 * p)) - Z) / 5, -1, 1))
+    fl = lambda a, m: flou(a, m / (r * p))  # flou de m mètres, sur une image réduite
+    vide = minimum_filter(pt(P.min(-1)) > .995, 25)  # blanc parfait sur 20 m : pas de photo
+    if vide.mean() > .97:
+        return print(c, "pas de photo ici, tuile laissée de côté")
+    g = G // r
+    i, j = (c[1] - X0) * (N // r) - g, (c[2] - Y0) * (N // r) - g
+    Z = flou(np.array(V[j:j + n // r, i:i + n // r]), .7)
+    ecrire_relief(np.asarray(Image.fromarray(Z).resize((512, 512), Image.BOX, box=(g, g, n // r - g, n // r - g))), sortie / "r-{}-{}-{}.png".format(*c))
+    gy, gx = np.gradient(Z, r * p)
+    raide = np.degrees(np.arctan(np.hypot(flou(gx, 1.5), flou(gy, 1.5))))
+    creux = np.clip((fl(Z, 12) - Z) / 5, -1, 1)
     az, el = math.radians(F.IMAGES["ombres"][1]), math.radians(50)
-    jour = gd(np.maximum((math.sin(el) - gx * math.cos(el) * math.sin(az) + gy * math.cos(el) * math.cos(az)) / np.sqrt(1 + gx * gx + gy * gy), 0) + .45)
+    gy, gx = np.gradient(fl(Z, 8), r * p)  # ombrage des grandes formes seulement : les glaciers ont bougé entre la mesure et la photo
+    jour = np.maximum((math.sin(el) - gx * math.cos(el) * math.sin(az) + gy * math.cos(el) * math.cos(az)) / np.sqrt(1 + gx * gx + gy * gy), 0) + .45
+    relief = np.clip(jour / fl(jour, 40), .6, 1.35)
 
     def sat(a):
         a = a.astype("f4").reshape(F.H, F.L, -1).transpose(2, 0, 1) / 255
-        D = np.zeros((a.shape[0], n, n), "f4")
+        D = np.zeros((a.shape[0], n // r, n // r), "f4")
         o, s, e, h = bornes(*c)
         m = (e - o) * G / N
-        reproject(a, D, src_transform=grille(*F.CADRE, F.L, F.H), src_crs=UTM, dst_transform=grille(o - m, s - m, e + m, h + m, n, n), dst_crs=MERC, resampling=Resampling.cubic)
+        reproject(a, D, src_transform=grille(*F.CADRE, F.L, F.H), src_crs=UTM, dst_transform=grille(o - m, s - m, e + m, h + m, n // r, n // r), dst_crs=MERC, resampling=Resampling.cubic)
         return np.squeeze(D.transpose(1, 2, 0))
 
-    q = np.clip(sat(part), .003, .997) * (1 - .6 * F.pente(48, 66, raide))  # le très raide garde peu de neige : règle générale, pas une mesure
     Y = F.clarte(P)
-    gris = P.max(-1) - P.min(-1)
-    neige = F.pente(.72, .92, Y) * (1 - F.pente(.08, .16, gris))
-    v = 1.6 * neige + .9 * (Y - lg(Y, 25)) / .15 + (48 - np.clip(raide, 25, 75)) / 14 + 1.5 * creux
-    d = v - lg(v, 35)
-    al = 1 / (1 + np.exp(-(d / np.sqrt(lg(d * d, 45) + .08) + .59 * np.log(q / (1 - q))) / .28)) * F.pente(.02, .08, q)
-    plein = F.pente(.8, .97, q) * (1 - F.pente(45, 58, raide))  # neige continue, sauf dans le très raide
-    al = flou(al + (1 - al) * plein, .8)
-    dessin = np.clip(jour / lg(jour, 40), .5, 1.4)
-    roche = (.03 + .5 * np.minimum(Y, .8)) * np.clip(Y / (lg(Y, 8) + .02), .5, 1.3)
-    b = al * .9 * dessin ** .7 + (1 - al) * roche * dessin ** .4
-    lum = sat(O)
+    # neige et glace de la photo : claires, ou bleutées quand elles sont à l'ombre
+    neige = F.pente(.58, .78, Y + 1.5 * np.clip(P[..., 2] - P[..., 0], -.1, .25))
+    y, s = pt(Y), pt(neige)
+    q = np.clip(sat(part), .003, .997) * (1 - .6 * F.pente(48, 66, raide))
+    manque = np.clip((q - fl(s, 20)) / (1.02 - fl(s, 20)), .003, .997)
+    v = .9 * (y - fl(y, 25)) / .15 + (48 - np.clip(raide, 25, 75)) / 14 + 1.5 * creux
+    d = v - fl(v, 35)
+    d = d / np.sqrt(fl(d * d, 45) + .08) + .59 * np.log(manque / (1 - manque))
+    fin = np.clip((Y - gd(flou(y, 2))) / .1, -1.5, 1.5)  # les bosses claires du rocher percent ou retiennent la neige comme sur la photo
+    ajout = .88 / (1 + np.exp(-(gd(d) + .7 * fin) / .25)) * gd(F.pente(.02, .08, q) * (1 - .55 * F.pente(50, 66, raide)))
+    al = 1 - (1 - neige) * (1 - ajout)
+    grain = np.clip(Y / np.maximum(gd(fl(y * s, 12) / np.maximum(fl(s, 12), .02)), .15), .55, 1.2)  # le modelé de la neige sur la photo
+    blanc = .9 * (1 + (grain - 1) * neige) * gd(relief ** .5)
+    roche = (.05 + .5 * np.minimum(Y, .8)) * np.clip(Y / (gd(fl(y, 8)) + .02), .45, 1.5) * gd(relief ** .4)
+    b = al * blanc + (1 - al) * roche
+    lum = np.clip(sat(O), 0, 1)
     l = np.maximum(F.clarte(lum), .02)
-    bas = lg(b, 30)
-    k = b / np.maximum(bas, .04)
-    k = np.where(k > 1, 1 + np.tanh((k - 1) / .9) * .9, k)
-    coul = np.dstack([lg(lum[..., i] / l, 12) for i in range(3)])
-    teinte = 1 + (np.clip(P / np.maximum(Y, .05)[..., None], .75, 1.3) - 1) * (.6 * (1 - al))[..., None]
-    T = np.clip((lg(l, 18) * k)[..., None] * coul * teinte, 0, 1)
-    if vide.any() or trou.any():  # là où il manque la photo ou le relief fin, l'image du satellite reste
-        g = np.clip(lg(gd(~binary_dilation(vide | trou, iterations=30)), 12), 0, 1)[..., None]
-        T = T * g + np.clip(lum, 0, 1) * (1 - g)
-    T = T[G:-G, G:-G] ** .8
-    im = Image.fromarray((T * 255 + .5).astype("u1"))
-    im.save(sortie / "i-{}-{}-{}.jpg".format(*c), quality=84)
-    return im
+    k = b / np.maximum(gd(fl(pt(b), 40)), .04)
+    k = np.where(k > 1, 1 + np.tanh((k - 1) / .9) * .9, k) * gd(fl(l, 40))
+    trou = gd(np.clip(fl((~binary_dilation(vide, iterations=20)).astype("f4"), 8), 0, 1)) if vide.any() else None
+    T = np.zeros((N, N, 3), "u1")
+    ici = np.s_[G:-G, G:-G]
+    for i in range(3):
+        teinte = 1 + (np.clip(P[..., i][ici] / np.maximum(Y[ici], .05), .75, 1.3) - 1) * .8 * (1 - al[ici])
+        t = k[ici] * gd(fl(lum[..., i] / l, 12))[ici] * teinte
+        if trou is not None:  # sans photo, l'image du satellite reste
+            t = t * trou[ici] + gd(lum[..., i])[ici] * (1 - trou[ici])
+        T[..., i] = np.clip(t, 0, 1) ** .8 * 255 + .5
+    Image.fromarray(T).save(sortie / "i-{}-{}-{}.jpg".format(*c), quality=90)
 
 
-def faces(neige, sortie):
+def faces(neige, V, sortie):
     D = np.load(neige)
     O, part = D["O"], D["part"]
 
     def une(c):
         nom = "{}-{}-{}".format(*c)
         if not ((sortie / f"i-{nom}.jpg").exists() and (sortie / f"r-{nom}.png").exists()):
-            face(c, O, part, sortie)
+            face(c, O, part, V, sortie)
 
     with ThreadPoolExecutor(3) as f:
         list(f.map(une, FACES))
 
 
+def sans_violet(im):
+    """Les ombres profondes des photos tirent sur le violet : le vert y remonte à la moyenne du rouge et du bleu."""
+    r, v, b = im.convert("RGB").split()
+    return Image.merge("RGB", (r, ImageChops.lighter(v, Image.blend(r, b, .5)), b))
+
+
 def emballer(t, sortie):
-    """Regroupe les tuiles par quatre et leur donne un nom court : la page ne peut pas dépasser 512 fichiers.
-    Une tuile qui manque dans un groupe est remplie par la tuile plus large qui la contient."""
-    a = sortie / "a"
+    """Range les tuiles par paquets : des images mises bout à bout dans un même fichier, car la page ne peut pas dépasser 512 fichiers ni 256 Mo.
+    tuiles.json dit où se trouve chacune : fichier, début, longueur. Une tuile qui manque dans un groupe est remplie par la plus large qui la contient."""
+    a = sortie / "b"
     shutil.rmtree(a, ignore_errors=True)
     a.mkdir(parents=True)
     P = {f.stem: f for f in t.iterdir()}
 
     @functools.lru_cache(maxsize=60)
     def ouvrir(nom):
-        return Image.fromarray(lire_relief(P[nom])) if nom[0] == "r" else Image.open(P[nom]).convert("RGB")
+        if nom[0] == "r":
+            return Image.fromarray(lire_relief(P[nom]))
+        im = Image.open(P[nom])
+        im.draft("RGB", (1024, 1024))  # réduit dès la lecture
+        return sans_violet(im) if nom.startswith("i-15") else im.convert("RGB")
 
     def morceau(k, z, x, y, n):
         f = 1
@@ -350,24 +406,61 @@ def emballer(t, sortie):
     I |= {f"i-13-{x}-{y}": groupe("i", 13, x, y, 1024) for x, y in parents("i", 14) | {(x >> 1, y >> 1) for x, y in parents("i", 15)}}
     R = {q: lire_relief(P[q]) for q in P if q.startswith("r-10")}
     R |= {f"r-{z}-{x}-{y}": np.asarray(groupe("r", z, x, y, 512)) for z in (12, 14) for x, y in parents("r", z + 1)}
-    noms = {}
-    for q in sorted(I) + sorted(q for q in P if q.startswith("i-15")) + sorted(R):
-        noms[q] = f"a/{len(noms):03d}." + ("png" if q[0] == "r" else "jpg")
-        if q in I:
-            I[q].save(sortie / noms[q], quality=84)
-        elif q in P and q[0] == "i":
-            shutil.copy(P[q], sortie / noms[q])
+    noms, L = {}, {}
+
+    def octets(im, q=50):
+        f = io.BytesIO()
+        im.save(f, "AVIF", quality=q, speed=7, max_threads=1)
+        return f.getvalue()
+
+    def ajouter(cle, nom, o, ext):
+        L.setdefault((cle, ext), []).append((nom, o))
+
+    for q in sorted(I):
+        z, x, y = map(int, q.split("-")[1:])
+        k = z > 10  # vues larges : un fichier chacune ; ensuite par quatre
+        ajouter((z, x >> k, y >> k), q, octets(I[q]), "avif")
     for q, H in raccorder(R).items():
-        ecrire_relief(H, sortie / noms[q])
-    (sortie / "tuiles.json").write_text(json.dumps(noms))
+        z, x, y = map(int, q.split("-")[1:])
+        f = io.BytesIO()
+        ecrire_relief(H, f, format="WEBP", lossless=True, quality=60)
+        k = z == 12
+        ajouter((z, x >> k, y >> k), q, f.getvalue(), "webp")
+
+    def decouper(q):
+        """Une tuile fine : quatre morceaux à 40 cm et seize à 20 cm."""
+        im = sans_violet(Image.open(P[q]))
+        x, y = map(int, q.split("-")[2:])
+        d = im.resize((2048, 2048), Image.LANCZOS)
+        S = []
+        for z, m, f, qual in ((16, d, 2, 42), (17, im, 4, 36)):
+            for j in range(f):
+                for i in range(f):
+                    S.append((z, x, y, f"i-{z}-{x * f + i}-{y * f + j}", octets(m.crop((i * 1024, j * 1024, i * 1024 + 1024, j * 1024 + 1024)), qual)))
+        return S
+
+    with ThreadPoolExecutor(4) as e:
+        for S in e.map(decouper, sorted(q for q in P if q.startswith("i-15"))):
+            for z, x, y, nom, o in S:
+                ajouter((16, x >> 1, y >> 1) if z == 16 else (17, x, y), nom, o, "avif")
+    for n, ((cle, ext), S) in enumerate(L.items()):
+        f, d = f"b/{n:03d}.{ext}", 0
+        with open(sortie / f, "wb") as g:
+            for nom, o in S:
+                g.write(o)
+                noms[nom] = [f, d, len(o)]
+                d += len(o)
+    (sortie / "tuiles.json").write_text(json.dumps(noms, separators=(",", ":")))
 
 
 def main(d, sortie):
-    t = sortie / "tuiles"  # atelier : la page ne se sert que du dossier « a »
+    t = sortie / "tuiles"  # atelier : la page ne se sert que du dossier « b »
     t.mkdir(parents=True, exist_ok=True)
     relief(t)
     habiller(d / "img", t)
-    faces(d / "neige.npz", t)
+    if not (sortie / "lidar.npy").exists():
+        mesures(sortie / "lidar.npy")
+    faces(d / "neige.npz", np.load(sortie / "lidar.npy", mmap_mode="r"), t)
     emballer(t, sortie)
     shutil.copy(F.ICI / "vue3d.html", sortie / "index.html")
     for p in ("maplibre-gl.js", "maplibre-gl.css", "red-hat-display.woff2", "red-hat-text.woff2"):
