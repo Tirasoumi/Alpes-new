@@ -9,3 +9,12 @@ Rien n'est branché dans l'appli. Aucun détail n'est créé par IA : mesures du
 `python3 atelier/essais/satellite-hiver/fabriquer.py DOSSIER` écrit la page d'essai et ses images, qui ne sont pas gardées dans le dépôt.
 
 Il reste à le porter dans `src/calc.js` et à le vérifier dans l'appli, ailleurs que sur ce massif.
+
+## En 3D
+
+`vue3d.py DOSSIER_2D SORTIE` pose l'image fabriquée par `fabriquer.py` sur le relief, et écrit une page à part (`vue3d.html`, avec le même MapLibre que l'appli).
+
+- Relief : LiDAR HD de l'IGN, sinon RGE ALTI, un point tous les 7 m ; Terrain Tiles hors de France, avec un raccord adouci.
+- Autour du massif, sur 100 km : l'image du 19 mars seule, à 20 m, pour l'horizon.
+- Les tons sombres sont un peu éclaircis, car en 3D on regarde surtout des versants à l'ombre.
+- Les noms cachés par une montagne sont masqués en suivant la ligne de vue sur le relief.
