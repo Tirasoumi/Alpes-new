@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, Bytes, increment, serverTimestamp, runTransaction, deleteField, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs'];
 let auth, db;
@@ -125,10 +125,10 @@ export const oublierGroupe = g => deleteDoc(monGroupe(g));
 export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }); } return b.commit(); };
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
-export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
-  M.forEach(m => b.delete(m.ref)); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
+  M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
 };
 // Le créateur qui part passe la main au plus ancien membre ; seul, il emporte le groupe
 export const quitter = async g => {
@@ -140,7 +140,7 @@ export const quitter = async g => {
     if (!suite) return supprimerGroupe(g);
     v.u = suite.id;
   }
-  b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(monGroupe(g)); await b.commit();
+  b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(position(g, u)); b.delete(monGroupe(g)); await b.commit();
 };
 // Pseudo et photo, changés d'un coup partout. photo : null pour l'enlever
 export const changerFiche = async (pseudo, regl, photo) => {
@@ -150,5 +150,26 @@ export const changerFiche = async (pseudo, regl, photo) => {
   for (const g of G) if (await getDoc(membre(g.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) b.update(membre(g.id, auth.currentUser.uid), { a: pseudo, p: photo ? Bytes.fromUint8Array(photo) : deleteField() });
   await b.commit();
 };
+// ----- Positions partagées : une seule par membre, remplacée à chaque envoi -----
+const position = (g, u) => doc(db, 'groupes', g, 'positions', u);
+// Une transaction ne se met pas en attente sans réseau : une vieille position ne part jamais plus tard avec une heure neuve
+export const poserPosition = (g, { la, lo, p }, fin) => runTransaction(db, async t => { t.set(position(g, auth.currentUser.uid), { la, lo, p, t: serverTimestamp(), fin: Timestamp.fromMillis(fin) }); });
+// L'effacement, lui, doit partir dès que possible, même plus tard
+export const effacerPosition = g => deleteDoc(position(g, auth.currentUser.uid));
+// Écoute la position de chaque membre. next(u, position ou null). Une position périmée est refusée par les règles : on l'efface, puis on écoute la suivante
+export const suivrePositions = (g, U, next) => {
+  let fini = false; const S = new Map();
+  const ecouter = (u, essais) => S.set(u, onSnapshot(position(g, u), d => {
+    if (d.metadata.fromCache && !d.exists()) return;
+    const v = d.data({ serverTimestamps: 'estimate' }); next(u, v && v.fin.toMillis() > Date.now() ? { la: v.la, lo: v.lo, p: v.p, t: v.t.toMillis(), fin: v.fin.toMillis() } : null);
+  }, async e => {
+    if (fini) return; next(u, null);
+    if (e.code !== 'permission-denied' || essais > 2) return;
+    await deleteDoc(position(g, u)).catch(() => {}); if (!fini) ecouter(u, essais + 1);
+  }));
+  U.forEach(u => ecouter(u, 0)); return () => { fini = true; S.forEach(f => f()); };
+};
+// Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
+export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases
 export const qr = t => { const q = qrcode(0, 'M'); q.addData(t); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return { n, d }; };

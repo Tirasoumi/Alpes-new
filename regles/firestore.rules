@@ -150,6 +150,16 @@ service cloud.firestore {
         allow delete: if moi() == u && (!existsAfter(gr()) || getAfter(gr()).data.n == get(gr()).data.n - 1 && getAfter(gr()).data.u != u)
           || request.auth != null && moi() != u && get(gr()).data.u == moi() && (!existsAfter(gr()) || getAfter(gr()).data.n == get(gr()).data.n - 1);
       }
+
+      // Où est un membre : sa dernière position seulement, jamais d'historique. Passé l'heure de fin, plus personne ne la lit et n'importe quel membre peut l'effacer
+      match /positions/{u} {
+        allow get: if membreG() && (resource == null || resource.data.fin > request.time);
+        allow create, update: if actif() && moi() == u && membreG() && request.resource.data.keys().hasOnly(['la', 'lo', 'p', 't', 'fin']) && request.resource.data.keys().hasAll(['la', 'lo', 'p', 't', 'fin'])
+          && request.resource.data.la is number && request.resource.data.la >= -90 && request.resource.data.la <= 90 && request.resource.data.lo is number && request.resource.data.lo >= -180 && request.resource.data.lo <= 180
+          && request.resource.data.p is number && request.resource.data.p >= 0 && request.resource.data.p <= 5000 && request.resource.data.t == request.time
+          && request.resource.data.fin is timestamp && request.resource.data.fin > request.time && request.resource.data.fin <= request.time + duration.value(14, 'h');
+        allow delete: if moi() == u && request.auth != null || request.auth != null && get(gr()).data.u == moi() || membreG() && resource.data.fin <= request.time;
+      }
     }
 
     // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste

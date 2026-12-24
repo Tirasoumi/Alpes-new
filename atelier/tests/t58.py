@@ -33,7 +33,7 @@ with sync_playwright() as p:
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,permissions=['clipboard-read','clipboard-write']);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script("(()=>{"+QR+";window.__qr=Cloud.qr})();");pg.add_init_script(MOCK+"window.Cloud.qr=window.__qr;delete navigator.__proto__.share;");pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8124/index.html')
     pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]'}",TH);pg.reload();pg.wait_for_timeout(1200)
     N=[0]
-    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t57-{TH}-{N[0]:02d}-{n}.png')
+    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t58-{TH}-{N[0]:02d}-{n}.png')
     gd=lambda:pg.inner_text('#gd');msg=lambda:pg.evaluate("(()=>{const r=msg.getBoundingClientRect(),e=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2)[0];return !msg.hidden&&(e===msg||msg.contains(e))?msg.innerText:'(caché) '})()");bt=lambda t:pg.locator('#gdb button',has_text=t).last;G=lambda k='':pg.evaluate("k=>{const g=JSON.parse(localStorage.zG).G.g0;return k?g?.[k]:g}",k)
     def zones(n):egal('zones à toucher : '+n,pg.evaluate("[...document.querySelectorAll('#gd button,#gd label.chx')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde : '+n,pg.evaluate("gd.scrollWidth-gd.clientWidth"),0)
     def fermeWel():

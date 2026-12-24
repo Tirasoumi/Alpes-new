@@ -3,7 +3,7 @@ import { registerPlugin } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil');
+const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil'), Partage = registerPlugin('Partage');
 window.Native = {
   async google() {
     try {
@@ -26,6 +26,8 @@ window.Native = {
   },
   reglages: () => Suivi.openSettings(),
   notifications: () => Appareil.notifications().catch(() => {}),
+  // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
+  partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
   partager: (title, text, url) => Share.share({ title, text, url }),
   async share(name, text) {
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
