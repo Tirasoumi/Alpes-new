@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v67
+- Vérifié pour la version : v68
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `03dfeb7074dc`
 
@@ -70,6 +70,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
+- v68 : refuges, onglet « Communauté » (passages publiés par les utilisateurs, photos examinées sur l’appareil) : pas concerné, ces données vivent dans Firebase et le robot n’y touche pas.
 - v67 : charte définitive (blanc, bleu nuit, un seul rouge ; icônes pleines pour la montagne, au trait pour les menus) : pas concerné.
 - v66 : code source rangé dans `atelier/`, balises d'installation rétablies : pas concerné.
 - v65 : nom GROSSECARTE, trois jeux de couleurs et icônes au trait à l'essai, profil refait, une icône de refuge passe devant un tracé enregistré quand on la touche : pas concerné. Premier passage complet du robot réussi (666 carreaux de pistes, 2 052 refuges, 11 060 courses).
