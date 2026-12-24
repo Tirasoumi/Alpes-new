@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(Appareil.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Bouton retour : ferme d'abord ce qui est ouvert dans la page, puis met l'appli en arrière-plan

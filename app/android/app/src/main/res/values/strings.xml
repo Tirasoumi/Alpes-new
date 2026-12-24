@@ -4,4 +4,7 @@
     <string name="title_activity_main">GrosseCarte</string>
     <string name="package_name">fr.tirasoumi.alpestopo</string>
     <string name="custom_url_scheme">fr.tirasoumi.alpestopo</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Enregistrement d\'une sortie</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_trace</string>
+    <string name="capacitor_background_geolocation_notification_color">#ff4d00</string>
 </resources>

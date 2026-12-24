@@ -4,6 +4,14 @@
   "webDir": "www",
   "backgroundColor": "#e9ece8",
   "plugins": {
-    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  },
+  "android": {
+    "useLegacyBridge": true
   }
 }
