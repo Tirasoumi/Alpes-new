@@ -59,7 +59,7 @@ const scenes=(lo,la,fresh)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;ret
  const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],vide:p['s2:nodata_pixel_percentage']||0,zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href,az:p['view:sun_azimuth'],el:p['view:sun_elevation']}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
 const rank=(s,fresh)=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return s.vide*.08+(fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08)};
 // Rendu : exposition, saturation, teinte des ombres, force des détails
-const PH={k:.3,lo:.36,hi:1.2,sat:.9,exp:2.05,pow:.7,det:.8,dets:.38,blue:.44};
+const PH={k:.3,lo:.36,hi:1.2,sat:.9,exp:2.05,pow:.7,det:.95,dets:.1,blue:.44};
 const FILM=Uint8Array.from({length:4096},(_,i)=>Math.round(255*(1-Math.exp(-PH.exp*(i/1600)**PH.pow)))),film=v=>FILM[v<=0?0:v>=2.55?4095:v*1600|0];
 const terra=async(c,signal)=>{const im=await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`,signal,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),[,g]=sheet256();g.drawImage(im,0,0);im.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H};
 // Agrandit une grille de 256 valeurs de côté quand la tuile est plus fine que le relief disponible
@@ -69,7 +69,7 @@ const sunlit=async c=>{const[q,f,i,j]=up(c,14),H=await terra(q),w=wide(q.z,q.y),
  for(let y=0;y<256;y++){const e=Math.max(0,y-R),d=Math.min(255,y+R),ky=1/((d-e)*w);for(let x=0;x<256;x++){const a=Math.max(0,x-R),b=Math.min(255,x+R),o=y*256+x;gx[o]=(H[y*256+b]-H[y*256+a])/((b-a)*w);gy[o]=(H[d*256+x]-H[e*256+x])*ky}}
  return(az,el)=>{const A=az*Math.PI/180,E=el*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),F=new Float32Array(65536);for(let o=0;o<65536;o++){const p=gx[o],q=gy[o],v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);F[o]=Math.max(PH.lo,Math.min(PH.hi,(Math.max(0,v)+PH.k)/(sz+PH.k)))}return zoomed(F,f,i,j)}};
 // Finesse de l'image lue : là où la photo aérienne apporte les détails, une réduction suffit et pèse quatre fois moins
-const level=(c,o)=>Math.max(o.d3?1:0,Math.min(4,(cover(SHAPES.it,c)==='full'||o.d3&&c.z===13?14:15)-c.z));
+const level=(c,o)=>Math.max(o.d3?1:0,Math.min(4,(cover(SHAPES.it,c)==='full'||(o.d3?c.z===13:c.z>12)?14:15)-c.z));
 const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImageData(S,S),D=I.data;
  const at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],light=sunlit(c).catch(()=>null),all=new Map();
  for(const l of await Promise.all((c.z>10?[[.5,.5],[0,0],[1,0],[0,1],[1,1]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),o.fresh))))for(const s of l)all.set(s.id,s);
@@ -95,7 +95,7 @@ const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImag
  // Derniers vides : mosaïque Sentinel-2 sans nuages
  if(hole>40)try{const[q,f,i,j]=up(c,14),[,b]=sheet256();b.drawImage(await fetchTile(EOX[1](q)),i*f,j*f,f,f,0,0,S,S);const E=b.getImageData(0,0,S,S).data;for(let o=0;o<D.length;o+=4)if(!D[o+3]){D[o]=E[o];D[o+1]=E[o+1];D[o+2]=E[o+2];D[o+3]=255}}catch{t.miss=true}
  g.putImageData(I,0,0);return t};
-// Image satellite d'hiver. Les détails fins (rochers, arbres, bâtiments) viennent des photos aériennes nationales, sans toucher aux couleurs
+// Image satellite d'hiver. Les détails fins (rochers, arbres, bâtiments) viennent des photos aériennes nationales, sans toucher aux couleurs, et presque pas sur la neige
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
  const n=o.n,Z=256*n,res=wide(c.z,c.y)/n,grain=12*2**level(c,o),fine=res<grain*.7;
  const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(PHOTO,{z:c.z+n-1,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
@@ -104,7 +104,7 @@ const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).
  const[t,g]=sheet256(Z);t.day=a.value.day;t.miss=!!a.value.miss||b.status==='rejected'||!!b.value?.miss;g.drawImage(a.value,0,0,Z,Z);if(!b.value)return t;
  const m=Math.max(4,Math.round(Z*res/grain)),[u,h]=sheet256(m),[,k]=sheet256(Z);h.drawImage(b.value,0,0,m,m);k.drawImage(u,0,0,m,m,0,0,Z,Z);
  const A=b.value.getContext('2d').getImageData(0,0,Z,Z).data,B=k.getImageData(0,0,Z,Z).data,I=g.getImageData(0,0,Z,Z),D=I.data;
- for(let i=0;i<D.length;i+=4){if(A[i+3]<255||B[i+3]<250)continue;const p=A[i]*.3+A[i+1]*.6+A[i+2]*.1+14,q=B[i]*.3+B[i+1]*.6+B[i+2]*.1+14,s=D[i+1]/255,e=PH.det+(PH.dets-PH.det)*s,r=p/q-1,v=r<-.55?.45**e:r>.9?1.9**e:1+e*r*(1+(e-1)*r*.5);D[i]*=v;D[i+1]*=v;D[i+2]*=v}g.putImageData(I,0,0);return t};
+ for(let i=0;i<D.length;i+=4){if(A[i+3]<255||B[i+3]<250)continue;const p=A[i]*.3+A[i+1]*.6+A[i+2]*.1+14,q=B[i]*.3+B[i+1]*.6+B[i+2]*.1+14,s=D[i+1]/255,nb=(D[i+2]-D[i])/(D[i+2]+1),nv=(s-.55)/.28,om=s>.2?(nb-.1)/.14:0,sn=Math.max(0,Math.min(1,nv>om?nv:om)),e=PH.det+(PH.dets-PH.det)*sn,r=p/q-1,v=r<-.55?.45**e:r>.9?1.9**e:1+e*r*(1+(e-1)*r*.5);D[i]*=v;D[i+1]*=v;D[i+2]*=v}g.putImageData(I,0,0);return t};
 
 // ---------- Altitudes de la vue 3D : LiDAR HD de l'IGN en France à partir du zoom 14, complété ailleurs par Terrain Tiles ----------
 const bil=async(l,c,signal)=>{const w=40075016.7/2**c.z,m=20037508.343,r=await fetch(`https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=normal&FORMAT=image/x-bil;bits=32&CRS=EPSG:3857&BBOX=${[c.x*w-m,m-(c.y+1)*w,(c.x+1)*w-m,m-c.y*w]}&WIDTH=256&HEIGHT=256`,{signal});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(b.byteLength!==262144)throw new Error('bil');return new Float32Array(b)};
@@ -132,7 +132,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-3',MAXT=1500;
+const TUILES='grossecarte-tuiles-4',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
