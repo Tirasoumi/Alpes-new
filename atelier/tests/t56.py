@@ -37,7 +37,7 @@ with sync_playwright() as p:
     fiche('infos');dit('Infos : la fiche d’avant',kl(),'Site officiel','Gardiennage','Hors gardiennage','Communauté (3)','Commentaires');ph('infos')
     pg.click('[data-o=avis]');pg.wait_for_timeout(300);k=kl();dit('lecture sans compte',k,'Lea_randos','<b>x</b>','Source à sec.','à revérifier','Dernier avis','Lire le règlement','Passages (3)');egal('masqué invisible','Invisible' in k,False);egal('infos cachées','Site officiel' in k,False);ph('avis');pg.evaluate("kl.scrollTop=360");ph('avis2');pg.evaluate("kl.scrollTop=9999");ph('avis3')
     egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#kl button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate("kl.scrollWidth-kl.clientWidth"),0)
-    pg.click('.lr');dit('règlement lu',gd(),'Rien d’obscène');egal('sans formulaire',pg.locator('#ap').count(),0);pg.click('#gdx')
+    pg.click('.lr');dit('règlement lu',gd(),'Rien d’obscène','Une question');egal('adresse de contact',pg.locator('#gdb .rgl a[href^="mailto:"]').count(),1);pg.locator('#gdb .rgl a').scroll_into_view_if_needed();ph('contact');egal('sans formulaire',pg.locator('#ap').count(),0);pg.click('#gdx')
     pg.click('.aj');dit('compte demandé',pg.inner_text('#gt'),'il faut un compte');pg.click('#gto');pg.wait_for_timeout(500);dit('règlement',gd(),'15 ans','J’accepte');egal('accord exigé',pg.is_disabled('#gdb .bt'),True);
     if pg.is_visible('#wel'):pg.click('#wl')
     ph('reglement');AU="(()=>{const r=document.querySelector('#msg').getBoundingClientRect();return !!document.elementFromPoint(r.x+20,r.y+10)?.closest('#msg')})()"
