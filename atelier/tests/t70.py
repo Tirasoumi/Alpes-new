@@ -51,7 +51,11 @@ with sync_playwright() as p:
     niv=lambda i:(pg.locator('.nv4 button').nth(i).click(),fini())[1]
     t=ouvre(bulletin());dit('tout ouvert, bleue',t,'Télésiège But','Télésiège Alpha','Piste Bleuet','Piste partiellement ouverte','relevées à 11 h 50','Arrivée vers','Ferme à 16 h 30');egal('pas de rouge','Rubis' in t,False)
     egal('zones à toucher',pg.evaluate("[...kl.querySelectorAll('button')].filter(e=>e.offsetHeight<44||e.offsetWidth<44).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate('kl.scrollWidth-kl.clientWidth'),0);pg.screenshot(path=f'/tmp/essais/t70-{TH}.png')
-    dit('rouge',niv(2),'Piste Le Rubis');dit('verte',niv(0),'sans dépasser les vertes','en acceptant les bleues');niv(1)
+    t=niv(2);dit('rouge',t,'Piste Le Rubis','Trajets possibles','Le plus rapide','Max de bleues');egal('le plus rapide choisi au départ',pg.evaluate("[...kl.querySelectorAll('.pps [aria-pressed=true]')].map(b=>b.firstChild.textContent)"),['Le plus rapide'])
+    egal('styles : zones à toucher',pg.evaluate("[...kl.querySelectorAll('.pps button')].every(e=>e.offsetHeight>=44&&e.querySelector('i').offsetWidth>100)"),True);pg.screenshot(path=f'/tmp/essais/t70-styles-{TH}.png')
+    pg.locator('.pps button',has_text='Max de bleues').click();t=kl();dit('max de bleues',t,'Piste Bleuet');egal('max de bleues : sans rouge','Piste Le Rubis' in t,False)
+    t=niv(3);egal('style gardé',pg.evaluate("kl.querySelector('.pps [aria-pressed=true] small').textContent"),'Max de bleues');dit('style absent, dit',t,'Pas de trajet avec nettement plus','de noires');niv(2);pg.locator('.pps button',has_text='Le plus rapide').click()
+    dit('verte',niv(0),'sans dépasser les vertes','en acceptant les bleues');niv(1)
     # Toucher la carte range le panneau et garde le trajet ; la croix l'efface
     pg.click('#kl .cx');egal('croix',pg.is_visible('#kl'),False);pg.click('#rt');pg.click('#ms');egal('effacé','Ma position' in kl(),False)
     t=ouvre(bulletin(('ALPHA',)));dit('détour',t,'Trajet adapté','Fermé d’après la station : Télésiège Alpha','Téléski Bêta','Piste Liaison Haute','État inconnu')

@@ -5,7 +5,7 @@ const PISTER=(()=>{
  NIV={novice:0,easy:1,intermediate:2,advanced:3,expert:3,extreme:3},NOMS=['verte','bleue','rouge','noire'],TEINTE=['novice','easy','intermediate','advanced'].map(k=>PISTE[k][1]),FONCE='#17364f',
  // Hypothèses du temps : 20 km/h sur les pistes, vitesse courante de chaque remontée, et 4 min pour l'atteindre, attendre et repartir
  SKI=5.5,PIED=1,ATTENTE=240,ALLURE={cable_car:8,gondola:5,mixed_lift:4.5,chair_lift:3.5,funicular:7,rope_tow:1.5,magic_carpet:.7},DESCEND=/^(cable_car|gondola|mixed_lift|funicular)$/;
- let A=null,B=null,max=+(store.get('ski.max')??1),T=null,O=null,choix='',v=0,tour=0,etat='',ouvert=false;const gT=L.layerGroup().addTo(map),dessus=map.createPane('aski');dessus.style.zIndex=650;dessus.style.pointerEvents='none';const kb=L.svg({pane:'aski'});
+ let A=null,B=null,max=+(store.get('ski.max')??1),T=null,O=null,PP=[],style=store.get('ski.style')||'v',choix='',v=0,tour=0,etat='',ouvert=false;const gT=L.layerGroup().addTo(map),dessus=map.createPane('aski');dessus.style.zIndex=650;dessus.style.pointerEvents='none';const kb=L.svg({pane:'aski'});
 
  // ----- Ouvertures -----
  const mots=n=>flat(n).split(' ').map(w=>({saint:'st',i:'1',ii:'2',iii:'3'})[w]||w).filter(w=>!/^(le|la|les|l|du|de|des|d|piste|tk|tke|tsd?)$/.test(w)).map(w=>w==='bas'?w:w.replace(/s$/,'')),BOUT=/^(haut|bas)$/;
@@ -39,12 +39,30 @@ const PISTER=(()=>{
   const pas=60,kx=111195*Math.cos(a.q[0]*rad),case_=q=>[Math.floor(q[0]*111195/pas),Math.floor(q[1]*kx/pas)],M=new Map();N.forEach((q,i)=>{const k=case_(q).join();M.has(k)?M.get(k).push(i):M.set(k,[i])});const P={x:'m'};
   for(const[i,x]of new Map(bouts)){const[u,w]=case_(N[i]);for(let p=-1;p<2;p++)for(let q=-1;q<2;q++)for(const j of M.get((u+p)+','+(w+q))||[]){if(i===j)continue;const d=dist(N[i],N[j]);if(d>(x==='r'?60:40))continue;const h=N[j][2]-N[i][2];if(h<12)G[i].push([j,d/PIED+5,P]);if(h>-12)G[j].push([i,d/PIED+5,P])}}
   return{N,G,I}};
+ // File d'attente : le moins coûteux sort d'abord
+ const file=()=>{const H=[];return{H,pousse:(c,i)=>{let k=H.length;H.push([c,i]);while(k){const p=k-1>>1;if(H[p][0]<=c)break;H[k]=H[p];k=p}H[k]=[c,i]},tire:()=>{const r=H[0],l=H.pop();if(H.length){let k=0;for(;;){let c=2*k+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=l[0])break;H[k]=H[c];k=c}H[k]=l}return r}}};
  // Le plus rapide (Dijkstra). juge donne pour chaque piste ou remontée un coefficient, 0 pour l'interdire ; fin, l'heure limite en secondes après le départ
- const chemin=(R,S,F,niv,juge,fin)=>{const{N,G}=R,D=new Float64Array(N.length).fill(1/0),V=new Array(N.length),H=[],but=new Set(F.map(f=>f[0]));
-  const pousse=(c,i)=>{let k=H.length;H.push([c,i]);while(k){const p=k-1>>1;if(H[p][0]<=c)break;H[k]=H[p];k=p}H[k]=[c,i]},tire=()=>{const r=H[0],l=H.pop();if(H.length){let k=0;for(;;){let c=2*k+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=l[0])break;H[k]=H[c];k=c}H[k]=l}return r};
+ const chemin=(R,S,F,niv,juge,fin)=>{const{N,G}=R,D=new Float64Array(N.length).fill(1/0),V=new Array(N.length),{H,pousse,tire}=file(),but=new Set(F.map(f=>f[0]));
   const TR=new Float64Array(N.length);for(const[i,c]of S){D[i]=c;TR[i]=c;pousse(c,i)}
   while(H.length){const[c,i]=tire();if(c>D[i])continue;if(but.has(i)){const L=[];let j=i;while(V[j]){L.push([V[j][0],j,V[j][1]]);j=V[j][0]}return{t:TR[i],L:L.reverse()}}
    for(const[j,d,x]of G[i]){let k=1;if(x.x!=='m'){if(x.x==='p'&&x.c>niv)continue;k=juge(x);if(!k)continue;const f=fin(x);if(f!=null&&TR[i]+(x.x==='r'?ATTENTE:0)>f)continue}const n=c+d*k;if(n<D[j]){D[j]=n;TR[j]=TR[i]+d;V[j]=[i,x];pousse(n,j)}}}return null};
+ // Les styles de trajet : « v » le plus rapide, 1 à 3 le plus possible de cette couleur, « d » le plus de descente
+ const NOMST={v:'Le plus rapide',1:'Max de bleues',2:'Max de rouges',3:'Max de noires',d:'Max de descente'},stylesDe=n=>[...(n>0?[1,2,3].slice(0,n).map(String):[]),'d'];
+ // Tous les chemins depuis le départ, ou vers l'arrivée (G retourné), en préférant ce que poids allège. M : temps, mètres de la couleur voulue, mètres des autres, descente
+ const arbre=(R,G,S,st,poids,envers)=>{const n=R.N.length,D=new Float64Array(n).fill(1/0),V=new Array(n),M=[0,1,2,3].map(()=>new Float64Array(n)),{H,pousse,tire}=file();for(const[i,c]of S){D[i]=c;M[0][i]=c;pousse(c,i)}
+  while(H.length){const[c,i]=tire();if(c>D[i])continue;for(const[j,d,x]of G[i]){const k=poids(x);if(!k)continue;const z=c+d*k;if(z>=D[j])continue;const p=x.x==='p',e=p?dist(R.N[i],R.N[j]):0,u=p&&String(x.c)===st;D[j]=z;V[j]=[i,x,d];M[0][j]=M[0][i]+d;M[1][j]=M[1][i]+(u?e:0);M[2][j]=M[2][i]+(p&&!u?e:0);M[3][j]=M[3][i]+(p?Math.max(0,(R.N[i][2]-R.N[j][2])*(envers?-1:1)):0);pousse(z,j)}}return{D,V,M}};
+ const note=(st,t,u,a,h)=>st==='d'?h-t*.05:u-a-t*2,mesure=(R,r)=>{const m=[0,0,0,0],h=r.L.reduce((n,[a,b,x])=>{if(x.x!=='p')return n;m[x.c]+=dist(R.N[a],R.N[b]);return n+Math.max(0,R.N[a][2]-R.N[b][2])},0);return{pc:m,h}};
+ // Le meilleur trajet d'un style : on essaie de passer par chaque point du réseau, sans reprendre deux fois la même piste, en une fois et demie le temps du plus rapide, plus 10 min
+ const styler=(R,S,F,st,niv,juge,fin,vite)=>{if(!R.J){R.J=R.G.map(()=>[]);R.G.forEach((l,i)=>l.forEach(([j,d,x])=>R.J[j].push([i,d,x])))}
+  const n=R.N.length,limite=vite.t*1.5+600,q=mesure(R,vite),k0=+st||0,vaut=(t,q)=>note(st,t,q.pc[k0],q.pc.reduce((a,b)=>a+b,0)-q.pc[k0],q.h),seuil=vaut(vite.t,q)+(st==='d'?Math.max(100,q.h*.15):300),C=[],s0=new Set(S.map(x=>x[0])),but=new Set(F.map(x=>x[0]));
+  for(const[aime,autre]of[[1,1],[.3,3]]){const poids=x=>x.x==='m'?1:x.x==='p'&&x.c>niv?0:juge(x)*(x.x==='r'?1:st==='d'||x.c===k0?aime:autre),a=arbre(R,R.G,S,st,poids),b=arbre(R,R.J,F,st,poids,true),vu=new Set();
+   for(let i=0;i<n;i++){if(a.D[i]===1/0||b.D[i]===1/0)continue;const[t,u,o,h]=a.M.map((m,k)=>m[i]+b.M[k][i]);if(t>limite)continue;const p=note(st,t,u,o,h);if(p<seuil)continue;const c=Math.round(p*10);if(!vu.has(c)){vu.add(c);C.push([p,i,a,b])}}}
+  C.sort((x,y)=>y[0]-x[0]);
+  essai:for(const[,i,a,b]of C.slice(0,600)){let L=[],j=i;while(a.V[j]){const v=a.V[j];L.push([v[0],j,v[1],v[2]]);j=v[0]}L.reverse();j=i;while(b.V[j]){const v=b.V[j];L.push([j,v[0],v[1],v[2]]);j=v[0]}
+   // Il commence au dernier passage près du départ et s'arrête dès qu'il est arrivé
+   const z=L.findIndex(l=>but.has(l[1]));L=L.slice(0,z+1);j=L.length-1;while(j>0&&!s0.has(L[j][0]))j--;L=L.slice(Math.max(0,j));if(!L.length)continue;
+   const pris=new Set();let h=S.find(x=>x[0]===L[0][0])?.[1]||0;for(let k=0;k<L.length;k++){const[u,w,x,d]=L[k];const c=x.x==='r'?x:Math.min(u,w)+'.'+Math.max(u,w);if(pris.has(c)&&x.x!=='m')continue essai;pris.add(c);if(x.x!=='m'){const f=fin(x);if(f!=null&&h+(x.x==='r'?ATTENTE:0)>f)continue essai}h+=d}
+   const c={t:h,L:L.map(l=>l.slice(0,3))};if(vaut(h,mesure(R,c))>=seuil)return c}return null};
  // Nœuds d'où partir ou arriver : ceux tout près, sinon les plus proches jusqu'à 400 m
  const autour=(R,q)=>{const L=R.N.map((n,i)=>[i,dist(q,n)]).filter(x=>x[1]<400).sort((a,b)=>a[1]-b[1]);const m=L[0]?.[1];return m==null?[]:L.filter(x=>x[1]<=Math.max(60,m+15)).map(([i,d])=>[i,d/PIED])};
  const nomDe=x=>x.n?(x.x==='r'?MONTE[MONTE[x.t]?x.t:'drag'][0].split(' (')[0]+' '+x.n:/^piste/i.test(x.n)?x.n:'Piste '+x.n):x.x==='r'?MONTE[MONTE[x.t]?x.t:'drag'][0].split(' (')[0]+' sans nom':`Piste ${NOMS[x.c]} sans nom`;
@@ -57,11 +75,13 @@ const PISTER=(()=>{
  const calculer=async()=>{if(!A||!B)return peindre();const me=++tour;if(dist(A.q,B.q)<120){T=null;etat='Le départ et l’arrivée sont au même endroit.';v++;tracer();return peindre()}if(dist(A.q,B.q)>25000){T=null;etat='C’est trop loin : 25 km au plus entre le départ et l’arrivée.';v++;tracer();return peindre()}
   etat='…';peindre();let R;try{const S=STATIONS.find(s=>dans(s,A.q)||dans(s,B.q));const[r,o]=await Promise.all([reseau(A,B),S?lireDirect(S):null]);R=r;if(me===tour)O=o}catch{if(me===tour){T=null;etat='Les pistes ou le relief n’ont pas pu être lus. Vérifie le réseau.';v++;tracer();peindre()}return}if(me!==tour)return;
   const m=mode(O),vu=new Map(),E=x=>{if(!vu.has(x))vu.set(x,etatDe(O,m,x.w,x.x));return vu.get(x)},S=R?autour(R,A.q):[],F=R?autour(R,B.q):[],d=new Date(),h0=d.getHours()*3600+d.getMinutes()*60,juge=x=>({f:0,m:1.4,'?':1.15})[E(x).e]??1,fin=x=>m==='direct'&&E(x).fin!=null?E(x).fin*60-h0:null;
-  T=null;etat='';if(!S.length||!F.length)etat=(S.length?'L’arrivée':'Le départ')+' est à plus de 400 m d’une piste ou d’une remontée.';
+  T=null;PP=[];etat='';if(!S.length||!F.length)etat=(S.length?'L’arrivée':'Le départ')+' est à plus de 400 m d’une piste ou d’une remontée.';
   else{const r=chemin(R,S,F,max,juge,fin),libre=m==='rien'?r:chemin(R,S,F,max,()=>1,()=>null);
    // Ce qui ferme le chemin habituel : c'est ce qui explique un détour
    const bloque=libre?[...new Map(libre.L.map(l=>l[2]).filter(x=>x.x!=='m'&&(E(x).e==='f'||fin(x)!=null&&fin(x)<libre.t)).map(x=>[nomDe(x),E(x)])).entries()].map(([n,e])=>[n,e.e==='f'?'f':'h']):[];
-   if(r){const X=etapes(R,r,E);T={X,V:lisibles(X),t:r.t,m,bloque,d:X.reduce((n,s)=>n+(s.x.x==='p'?s.d:0),0),n:new Set(X.filter(s=>s.x.x==='r').map(s=>s.x)).size}}
+   if(r){const fiche=(st,r)=>{const X=etapes(R,r,E);return{sts:[st],X,V:lisibles(X),t:r.t,m,bloque:st==='v'?bloque:[],...mesure(R,r),d:X.reduce((n,s)=>n+(s.x.x==='p'?s.d:0),0),n:new Set(X.filter(s=>s.x.x==='r').map(s=>s.x)).size}},vus=new Map();
+    for(const st of['v',...stylesDe(max)]){const c=st==='v'?r:styler(R,S,F,st,max,juge,fin,r);if(!c)continue;const k=c.L.map(l=>l[1]).join();if(vus.has(k))vus.get(k).sts.push(st);else{const p=fiche(st,c);vus.set(k,p);PP.push(p)}}
+    T=PP.find(p=>p.sts.includes(style))||PP[0]}
    else{let plus='';for(let n=max+1;n<4&&!plus;n++)if(chemin(R,S,F,n,juge,fin))plus=` Il en existe un en acceptant les ${NOMS[n]}s.`;etat=(bloque.length?`Pas de trajet en ce moment. ${fermes(bloque)}`:`Pas de trajet trouvé sans dépasser les ${NOMS[max]}s.`)+plus}}
   v++;tracer();peindre();if(T)cadrer()};
 
@@ -73,12 +93,14 @@ const PISTER=(()=>{
 
  // ----- Le panneau -----
  const min=t=>{const n=Math.max(1,Math.round(t/60));return n<60?`${n} min`:`${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`},hm=n=>`${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`,heureDe=t=>{const d=new Date(t);return hm(d.getHours()*60+d.getMinutes())},km=d=>d<950?`${nf.format(Math.round(d/10)*10)} m`:`${nk.format(d/1000)} km`;
- const effacer=()=>{tour++;A=B=T=O=null;etat=choix='';ouvert=false;v++;tracer();panel('');document.body.classList.remove('pin')};
+ const effacer=()=>{tour++;A=B=T=O=null;PP=[];etat=choix='';ouvert=false;v++;tracer();panel('');document.body.classList.remove('pin')};
  const source=()=>{if(!O)return'Ouvertures du jour inconnues ici : vérifie-les auprès de la station.';const m=mode(O),j=new Date(O.maj).toDateString()===new Date().toDateString()?'':'hier ';return m==='direct'?`Ouvertures de ${O.nom} relevées à ${heureDe(O.maj)}.`:m==='veille'?`Domaine fermé en ce moment. Trajet préparé avec les seules fermetures annoncées par ${O.nom} (${j}${heureDe(O.maj)}).`:`Le dernier relevé de ${O.nom} est trop ancien : ouvertures inconnues.`};
  const peindre=()=>{if(!ouvert||choix)return;const lieu=(k,t,p,vide)=>{const b=el('button',{type:'button',className:'kb',onclick:()=>pointer(k)},el('span',{},el('small',{},t),el('b',{},p?.n||vide)));return b};
   const x=croix();x.onclick=effacer;const niv=el('div',{className:'nv4',role:'group','aria-label':'Couleur à ne pas dépasser'},...NOMS.map((n,i)=>{const b=el('button',{type:'button','aria-pressed':String(i===max),onclick:()=>{max=i;store.set('ski.max',String(i));calculer()}},el('i',{}),n[0].toUpperCase()+n.slice(1));b.firstChild.style.background=TEINTE[i];return b}));
   const S=[];if(etat==='…')S.push(el('small',{},'Calcul du trajet…'));else if(etat)S.push(el('p',{className:'vi',role:'status'},etat));
   if(T){const d=new Date(Date.now()+T.t*1000);S.push(el('div',{className:'st'},...[['Temps estimé',min(T.t)],...(T.m==='direct'?[['Arrivée vers',heureDe(d)]]:[]),['À ski',km(T.d)],...(T.m==='direct'?[]:[['Remontées',String(T.n)]])].map(([a,b])=>el('div',{},el('small',{},a),el('b',{},b)))));
+   if(PP.length>1)S.unshift(el('small',{className:'cou'},'Trajets possibles'),el('div',{className:'pps',role:'group','aria-label':'Trajets possibles'},...PP.map(p=>{const tot=p.pc.reduce((a,b)=>a+b,0)||1,g=el('i',{role:'img','aria-label':p.pc.map((d,i)=>d/tot<.005?'':`${Math.round(d/tot*100)} % de ${NOMS[i]}s`).filter(Boolean).join(', ')},...p.pc.map((d,i)=>{const e=el('u',{});e.style.cssText=`flex:${d} 0 0;background:${TEINTE[i]}`;return d?e:''}).filter(Boolean));return el('button',{type:'button','aria-pressed':String(p===T),onclick:()=>{T=p;style=p.sts[0];store.set('ski.style',style);v++;tracer();peindre();cadrer()}},el('small',{},p.sts.map((k,i)=>i?NOMST[k].replace('Max ',''):NOMST[k]).join(' et ')),el('b',{},min(p.t)),g,el('small',{},`${nf.format(Math.round(p.h/10)*10)} m de descente`))})));
+   const sans=stylesDe(max).filter(k=>!PP.some(p=>p.sts.includes(k))).map(k=>k==='d'?'de descente':`de ${NOMS[k]}s`);if(sans.length)S.push(el('small',{},`Pas de trajet avec nettement plus ${sans.join(' ou ')} sans trop rallonger.`));
    S.push(el('small',{},source()));if(T.bloque.length)S.push(el('p',{className:'vi'},'Trajet adapté. '+fermes(T.bloque)));
    S.push(el('ol',{className:'ets','aria-label':'Étapes'},...T.V.map(s=>{const i=el('i',{}),r=s.x.x==='r',D=[r?'':`${s.x.n?NOMS[s.x.c][0].toUpperCase()+NOMS[s.x.c].slice(1)+', ':''}${km(s.d)}, ${nf.format(Math.max(0,Math.round(s.dz)))} m de descente`,s.e==='m'?s.m?s.m[0]+s.m.slice(1).toLowerCase():'Ouverte en partie':s.e==='?'&&T.m!=='rien'?'État inconnu':'',T.m==='direct'&&r&&s.fin?`Ferme à ${hm(s.fin)}`:''].filter(Boolean).join('. ');if(r)i.innerHTML=AD(MONTE[MONTE[s.x.t]?s.x.t:'drag'][1]);else i.style.background=TEINTE[s.x.c];return el('li',{className:r?'r':'p'},i,el('span',{},el('b',{},nomDe(s.x)),...(D?[el('small',{},D)]:[])))})));
    S.push(el('small',{},'Temps : 20 km/h sur les pistes, 4 min d’accès et d’attente par remontée. La signalisation et les pisteurs passent toujours avant l’appli.'))}
