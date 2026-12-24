@@ -15,6 +15,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Itinéraires connus tracés sur la carte et en 3D à partir du zoom 12 : les toucher ouvre leur fiche (départ, arrivée, lieux traversés, point haut, profil, temps estimé, difficulté, balisage ; orientation et raideur pour le ski ; présentation Wikipédia quand elle existe) et permet de les ajouter à ses itinéraires.
 - Les calculs lourds (satellite hiver, relief 3D, hors sentier) sont dans `src/calc.js`, exécutés en arrière-plan ; les tuiles calculées sont gardées sur l'appareil (1 500 au plus).
 - Journal de bord : pour chaque itinéraire enregistré, noter une sortie (date, état général, conditions du terrain, altitude de la neige, une remarque). Gardé avec l'itinéraire.
+- Activité « Ski » : stations de ski, puis pistes (couleur, nom) et remontées mécaniques (icône par type, nom) en zoomant, en 2D et en 3D. Toucher une piste ou une remontée donne longueur, dénivelé, places, durée, débit. Données OpenStreetMap lues par carreaux sur un serveur Overpass (private.coffee), gardées 30 jours sur l'appareil.
 - Retour : le bouton retour du téléphone annule le dernier clic, dans l'appli comme dans le navigateur.
 - Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
