@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v72
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `58f3383583b6`
+- Empreinte de `src/partage.js` : `aabeeea52e4b`
 
 ## La règle
 
