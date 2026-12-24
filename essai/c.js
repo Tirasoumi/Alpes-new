@@ -112,7 +112,7 @@ const haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,
 const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(PHOTO,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
  const Y=new Float32Array(65536);for(let k=0;k<65536;k++)Y[k]=D[k*4+3]<255?-1:(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;return Y})};
 // Manteau neigeux d'une tuile (zoom 14 au plus) : part enneigée et lumière. Bandes verte et infrarouge moyen : la neige brille dans l'une et pas dans l'autre.
-const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
+const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),K=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
  for(const l of await Promise.all((c.z>10?[[.5,.5],[-e,-e],[1+e,-e],[-e,1+e],[1+e,1+e]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),fresh))))for(const s of l)all.set(s.id,s);
  const G=8,st=S/G,late=new Float32Array(N).fill(-1);let hole=N,tries=0;
  for(const s of[...all.values()].sort((a,b)=>rank(a,fresh)-rank(b,fresh))){if(hole<(tries?N*.012:1)||tries>9)break;
@@ -124,7 +124,7 @@ const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32
   const get=({w,W,ch,t,A},u,v)=>{let x=u*w-.5,y=v*w-.5;x=x<0?0:x>W?W:x;y=y<0?0:y>W?W:y;const a=x|0,b=y|0,p=x-a,r=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b,i=(b/t|0)*ch,i1=(b1/t|0)*ch,j=a/t|0,j1=a1/t|0,k=(b%t)*t,k1=(b1%t)*t;return(A[i+j][k+a%t]*(1-p)+A[i+j1][k+a1%t]*p)*(1-r)+(A[i1+j][k1+a%t]*(1-p)+A[i1+j1][k1+a1%t]*p)*r};
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x;if(F[k]>=0)continue;const a=pos(x+.5,y+.5,0),b=pos(x+.5,y+.5,1);if(a<0||b<0||a>=1||b>=1)continue;const g=get(R[0],a,b);if(!g)continue;const i=get(R[1],a,b),d=(g-i)/(g+i+1),f=Math.max(0,Math.min(1,(d-.05)/.42))*Math.max(0,Math.min(1,(g-150)/500));
    if(g>2600&&d<.32){if(late[k]<0){late[k]=f;V[k]=g*1e-4}continue} // brillant sans être de la neige : un nuage, sans doute
-   F[k]=f;V[k]=g*1e-4;hole--;if(!el&&k>N*.45){day=s.day;az=s.az;el=s.el}}}
+   F[k]=f;K[k]=doux(.62,.82,d);V[k]=g*1e-4;hole--;if(!el&&k>N*.45){day=s.day;az=s.az;el=s.el}}}
  if(hole===N&&!late.some(v=>v>=0))throw new Error('image');for(let k=0;k<N;k++)if(F[k]<0)F[k]=late[k]<0?0:late[k];
  // Lumière : pente vue du soleil au moment de la photo, adoucie
  const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).catch(()=>null),E=(el||42)*Math.PI/180,A=(az||158)*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),B=new Float32Array(N).fill(1);
@@ -133,11 +133,11 @@ const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32
  // Part enneigée : pixel satellite comparé à la neige la plus claire des environs. Lumière : celle de la neige seule, ombres portées comprises.
  const r1=Math.max(1,Math.round(35/res)),r2=Math.max(1,Math.round(30/res)),ref=flou(maxi(L,S,r1),S,r2),moy=flou(L,S,Math.round(8/res)),J=new Float32Array(N),part=new Float32Array(N),lum=new Float32Array(N);
  for(let k=0;k<N;k++)J[k]=V[k]*B[k];const Jm=flou(J,S,Math.round(6/res)),Jr=flou(maxi(J,S,r1),S,r2);
- for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);part[k]=F[k]*doux(.28,.8,q);const t=doux(.8,.95,q),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam)}
+ for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);const s=K[k];part[k]=F[k]*(s+(1-s)*doux(.28,.8,q));const t=Math.max(s,doux(.8,.95,q)),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam)}
  return{part,lum,S,m,day,miss}};
-const RAMPE=[[34,46,66],[84,104,134],[140,160,186],[206,215,226],[253,253,251]];
+const RAMPE=[[48,57,74],[98,115,140],[150,167,190],[207,215,226],[253,253,251]];
 const TEINTE=Uint8Array.from({length:768},(_,i)=>{const v=(i/3|0)/255*4,a=Math.min(3,v|0),t=v-a;return Math.round(RAMPE[a][i%3]*(1-t)+RAMPE[a+1][i%3]*t)});
-const NT={mic:.6,rk:.74,sat:.75,bord:.35,exp:1.12,gam:.72,con:1.15};
+const NT={mic:.6,rk:.74,sat:.75,bord:.35,exp:1.3,gam:.74,con:1.15};
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
  const n=o.n,Z=256*n,seul=c.z<13||cover(SHAPES.fr,c)==='none'&&cover(SHAPES.ch,c)==='none';
  const sat=()=>{garde(SNW,12);return once(SNW,[!!o.fresh,!!o.d3,c.z,c.x,c.y].join('/'),()=>satNeige(c,o))};
