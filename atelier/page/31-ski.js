@@ -104,4 +104,9 @@ const STA=(()=>{
  // Toucher une remontée ou une piste
  const clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}if(map.getZoom()<13)return;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}if(b)detail1(b)};
  map.on('dragstart zoomstart',()=>{essai=0});map.on('zoomend',()=>{if(fin!==map.getZoom()>=12)trait()});map.on('moveend',maj);
- return{maj,clic,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
+ // Piste ou remontée la plus proche d'un endroit, à 120 m au plus, ou rien
+ const proche=async q=>{const c=norm([q[1],q[0]]).map(v=>Math.floor(v*2048)),k=c.join('/');await domaine([c],()=>{});const D=cases.get(k);if(!D)return'';const kx=111195*Math.cos(q[0]*rad),pt=p=>[(p[1]-q[1])*kx,(p[0]-q[0])*111195];let m=120,w=null,t='';
+  for(const x of['p','r'])for(const o of D[x]){if(o.a)continue;for(let i=1;i<o.l.length;i++){const a=pt(o.l[i-1]),b=pt(o.l[i]),dx=b[0]-a[0],dy=b[1]-a[1],f=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(a[0]+f*dx,a[1]+f*dy);if(d<m){m=d;w=o;t=x}}}
+  if(!w)return'';if(t==='r'){const g=MONTE[MONTE[w.t]?w.t:'drag'][0].split(' (')[0],n=w.n||w.f;return n?dedans(g,n)?n:`${g} ${n}`:g}
+  const r=D.q.find(z=>z.m.includes(w.id)),n=w.n||r?.n||w.f||r?.f,c2=PISTE[w.c||r?.c]?.[0];return n?/^piste/i.test(n)?n:`Piste ${n}`:c2?`Piste ${c2}`:'Piste sans nom'};
+ return{maj,clic,proche,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
