@@ -13,10 +13,10 @@ const NOTIF=(()=>{
   // La demande du navigateur doit suivre le geste, avant toute attente
   if(oui&&Notification.permission!=='granted'){b.disabled=true;const p=await Notification.requestPermission();b.disabled=false;if(p!=='granted'){say(p==='denied'?DIT.refus:'Sans ton autorisation, aucune notification ne peut arriver.',6000);return GR.redire()}}
   if(!await GR.outils.faire(b,async()=>{if(oui)garder(await cloud.inscrireAppareil(ici()?.t));await cloud.alerter(g,oui)},e=>{console.warn('notification',e);say('Ce navigateur n’a pas pu s’inscrire aux notifications. Réessaie dans un instant.',6000)}))return;
-  A=oui?[...new Set([...A,g])]:A.filter(x=>x!==g);say(oui?'C’est noté : tu seras prévenu des sorties de ce groupe.':'Tu ne seras plus prévenu pour ce groupe.',4000);GR.redire()};
+  A=oui?[...new Set([...A,g])]:A.filter(x=>x!==g);say(oui?'C’est noté : les sorties de ce groupe t’enverront une notification.':'Ce groupe ne t’enverra plus de notification.',4000);GR.redire()};
  // Sur la page du groupe
  const reglage=G=>{if(!ENVOI||!cloud?.alerter||!lu)return[];const e=etat(),on=actif(G.id),t=el('div',{},el('h2',{},'Me prévenir des sorties'),el('p',{className:'so'},e!=='oui'?DIT[e]:on?'Une notification à chaque sortie proposée ou annulée, même page fermée.':'Éteint. Tu verras les sorties en ouvrant GROSSECARTE.'));
-  if(e!=='oui')return[el('section',{},t)];const b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(on),'aria-label':'Me prévenir des sorties',onclick:()=>changer(b,G.id)},el('i',{}));return[el('section',{className:'prt'},t,b)]};
+  if(e!=='oui')return[el('section',{},...t.childNodes)];const b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(on),'aria-label':'Me prévenir des sorties',onclick:()=>changer(b,G.id)},el('i',{}));return[el('section',{className:'prt'},t,b)]};
  const compte=async()=>{A=[];lu=false;if(!ENVOI||!user||!cloud?.mesAlertes)return;const u=user.uid;
   try{const v=await cloud.mesAlertes();if(user?.uid!==u)return;A=v.g;lu=true;const o=ici();
    // Une fois par jour, on vérifie l'adresse de cet appareil ; si elle a été oubliée, on la remet
