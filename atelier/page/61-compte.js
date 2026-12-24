@@ -40,4 +40,5 @@ if(GOALS[store.get('priorite')])goal=store.get('priorite');
 try{const o=JSON.parse(store.get('route'));if(o?.wps?.length&&o.segs.length===o.wps.length-1&&o.on){wps=o.wps;segs=o.segs;rid=o.rid||null;act=ACTS[o.act]?o.act:'rando';goal=GOALS[o.but]?o.but:'temps';$('gn').value=o.name||'';dos=o.dos||'';chg=o.chg!==false;tracing=true}}catch{}
 // Appli fermée ou rechargée en plein tracé : on le retrouve ouvert
 if(tracing){trace(true);say('Tracé en cours retrouvé.',4000)}else draw();ENR.retrouver();if(segs.length)run();
+window.pret=true; // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
 }</script></body></html>
