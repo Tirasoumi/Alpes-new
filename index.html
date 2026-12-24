@@ -961,6 +961,25 @@ const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),H=zoomed(await terra(q,s
  if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c,signal);let n=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else n++;if(n<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e;miss=true}
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768,e=Math.floor(v);D[k*4]=e>>8;D[k*4+1]=e&255;D[k*4+2]=(v-e)*256;D[k*4+3]=255}g.putImageData(I,0,0);t.miss=miss;return t};
 
+// ---------- Hors sentier : chemin le plus logique sur le relief, du point a au point b, pour chaque pondération [montée, descente] ----------
+const DEM13=new Map();
+const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=>norm([p[1],p[0]]).map(v=>v*n)),span=Math.max(Math.abs(q[0][0]-q[1][0]),Math.abs(q[0][1]-q[1][1])),k=Math.max(2,Math.ceil(span/170)),m=Math.max(24,span*.35);
+ const x0=Math.min(q[0][0],q[1][0])-m,y0=Math.min(q[0][1],q[1][1])-m,W=Math.ceil((Math.abs(q[0][0]-q[1][0])+2*m)/k)+1,H=Math.ceil((Math.abs(q[0][1]-q[1][1])+2*m)/k)+1,L0=k*40075016.7*Math.cos(a[0]*rad)/n;
+ const T=new Map(),J=[];if(DEM13.size>60)DEM13.clear();for(let x=Math.floor(x0)>>8;x<=Math.floor(x0+W*k)>>8;x++)for(let y=Math.floor(y0)>>8;y<=Math.floor(y0+H*k)>>8;y++)J.push(once(DEM13,x+'/'+y,()=>terra({z:13,x,y})).then(d=>T.set(x+'/'+y,d)));await Promise.all(J);
+ const Z=new Float32Array(W*H),C=new Float32Array(W*H),A=new Float32Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=Math.floor(x0+x*k),Y=Math.floor(y0+y*k);Z[y*W+x]=T.get((X>>8)+'/'+(Y>>8))[(Y&255)*256+(X&255)]}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=y*W+x,l=Z[x?o-1:o],g=Z[x<W-1?o+1:o],u=Z[y?o-W:o],w=Z[y<H-1?o+W:o],t=Math.atan(Math.hypot((g-l)/(2*L0),(w-u)/(2*L0)))/rad;A[o]=t;C[o]=1+3*(t/ref)**4+(Math.max(l,g,u,w)-Math.min(l,g,u,w)<.02?12:0)} // parfaitement plat : sans doute un lac
+ const id=p=>Math.round((p[1]-y0)/k)*W+Math.round((p[0]-x0)/k),S=id(q[0]),E=id(q[1]),ex=E%W,ey=(E-ex)/W;
+ const D=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].map(([x,y])=>[x,y,Math.hypot(x,y)*L0]);
+ return V.map(([up,dn])=>{const G=new Float64Array(W*H).fill(Infinity),P=new Int32Array(W*H).fill(-1),h=[];
+  const push=v=>{let i=h.push(v)-1;while(i){const u=(i-1)>>1;if(h[u][0]<=h[i][0])break;[h[u],h[i]]=[h[i],h[u]];i=u}},pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[i][0]<=h[c][0])break;[h[i],h[c]]=[h[c],h[i]];i=c}}return t};
+  G[S]=0;push([0,S,0]);while(h.length){const[,o,g]=pop();if(o===E)break;if(g>G[o])continue;const x=o%W,y=(o-x)/W;
+   for(const[u,v,l]of D){const X=x+u,Y=y+v;if(X<0||Y<0||X>=W||Y>=H)continue;const t=Y*W+X,z=Z[t]-Z[o],c=g+l*(C[o]+C[t])/2+(z>0?z*up:-z*dn);if(c<G[t]){G[t]=c;P[t]=o;push([c+Math.hypot(X-ex,Y-ey)*L0,t,c])}}}
+  let c=[],bad=0,all=0;for(let o=E;o>=0;o=P[o]){c.push([x0+(o%W)*k,y0+Math.floor(o/W)*k]);all++;if(A[o]>ref+5)bad++}c.reverse();c[0]=q[0];if(c.length>1)c[c.length-1]=q[1];else c.push(q[1]);
+  for(let t=0;t<2;t++){const o=[c[0]];for(let i=1;i<c.length;i++){const[u,v]=[c[i-1],c[i]];if(i>1)o.push([u[0]*.75+v[0]*.25,u[1]*.75+v[1]*.25]);if(i<c.length-1)o.push([u[0]*.25+v[0]*.75,u[1]*.25+v[1]*.75])}o.push(c[c.length-1]);c=o}
+  const p=c.map(([x,y])=>[latOf(y/n),lngOf(x/n)]);p[0]=a;p[p.length-1]=b;
+  return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
+
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
 const TUILES='grossecarte-tuiles-3',MAXT=2200;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
@@ -971,7 +990,7 @@ const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.in
 const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.length>MAXT)for(const q of k.slice(0,k.length-MAXT*.75))await b.delete(q);const d=new Date().toISOString().slice(0,10);for(const q of k){const p=new URL(q.url).pathname.split('/');if(p[1]==='neige'&&p[2]!=='hiver'&&p[2]!==d)await b.delete(q)}};
 // En arrière-plan : les dernières tuiles demandées passent d'abord, celles qui ont quitté l'écran sont abandonnées
 if(EN_FOND){const wait=[],live=new Map();let on=0;
- const next=()=>{while(on<4&&wait.length){const q=wait.pop();on++;const a=new AbortController();live.set(q.id,a);tuile(q.kind,q.c,q.o,a.signal).then(r=>a.signal.aborted?r.bmp.close():postMessage({id:q.id,...r},[r.bmp]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
+ const next=()=>{while(on<4&&wait.length){const q=wait.pop();on++;const a=new AbortController();live.set(q.id,a);(q.kind==='hors'?hors(q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
  onmessage=e=>{const q=e.data;if(q.stop){const i=wait.findIndex(w=>w.id===q.stop);if(i>=0)wait.splice(i,1);else live.get(q.stop)?.abort()}else if(q.kind==='menage')menage().catch(()=>{});else{wait.push(q);next()}}}
 </script>
 <script>{
@@ -1009,6 +1028,7 @@ let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='un
   w.onmessage=({data:d})=>{const j=J.get(d.id);J.delete(d.id);if(!j)d.bmp?.close();else d.err?j.ko(new Error(d.err)):j.ok(d)};w.onerror=()=>{for(const j of J.values())j.ko(new Error('calcul'));J.clear()};return w})}catch{POOL=[]}return POOL};
 const calc=(kind,c,o={},signal)=>{const P=pool();if(!P.length)return tuile(kind,c,o,signal);const k=Math.max(0,c.z-12),w=P[((c.x>>k)+(c.y>>k)*2)%P.length],id=++jobId;
  return new Promise((ok,ko)=>{if(signal?.aborted)return ko(new DOMException('','AbortError'));w.jobs.set(id,{ok,ko});w.postMessage({id,kind,c:{z:c.z,x:c.x,y:c.y},o});signal?.addEventListener('abort',()=>{if(!w.jobs.delete(id))return;w.postMessage({stop:id});ko(new DOMException('','AbortError'))},{once:true})})};
+const travail=(kind,o)=>{const P=pool();if(!P.length)return hors(o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
 setTimeout(()=>{const f=()=>{const w=pool()[0];w?.postMessage({kind:'menage'})};window.requestIdleCallback?requestIdleCallback(f):f()},25000);
 let fresh=store.get('neige')==='recente';const DAYS=new Map();
 const neigeO=()=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=c=>[fresh,c.z,c.x,c.y].join('/');
@@ -1292,22 +1312,11 @@ const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[k]?'Tes vitesses':'Hypot
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
 const SHY={ski:27,alpi:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
- const n=256*2**DZ,q=[a,b].map(p=>norm([p[1],p[0]]).map(v=>v*n)),span=Math.max(Math.abs(q[0][0]-q[1][0]),Math.abs(q[0][1]-q[1][1])),k=Math.max(2,Math.ceil(span/170)),m=Math.max(24,span*.35);
- const x0=Math.min(q[0][0],q[1][0])-m,y0=Math.min(q[0][1],q[1][1])-m,W=Math.ceil((Math.abs(q[0][0]-q[1][0])+2*m)/k)+1,H=Math.ceil((Math.abs(q[0][1]-q[1][1])+2*m)/k)+1,L0=k*40075016.7*Math.cos(a[0]*rad)/n;
- const T=new Map(),J=[];for(let x=Math.floor(x0)>>8;x<=Math.floor(x0+W*k)>>8;x++)for(let y=Math.floor(y0)>>8;y<=Math.floor(y0+H*k)>>8;y++)J.push(demTile(x,y).then(d=>T.set(x+'/'+y,d)));await Promise.all(J);
- const Z=new Float32Array(W*H),C=new Float32Array(W*H),A=new Float32Array(W*H);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=Math.floor(x0+x*k),Y=Math.floor(y0+y*k),d=T.get((X>>8)+'/'+(Y>>8)),o=((Y&255)*256+(X&255))*4;Z[y*W+x]=d[o]*256+d[o+1]+d[o+2]/256-32768}
- const ref=SHY[act]||32;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=y*W+x,l=Z[x?o-1:o],g=Z[x<W-1?o+1:o],u=Z[y?o-W:o],w=Z[y<H-1?o+W:o],t=Math.atan(Math.hypot((g-l)/(2*L0),(w-u)/(2*L0)))/rad;A[o]=t;C[o]=1+3*(t/ref)**4+(Math.max(l,g,u,w)-Math.min(l,g,u,w)<.02?12:0)} // parfaitement plat : sans doute un lac
- const up=goal==='plat'?45:goal==='court'?3:WALK[0]*1000/WALK[1],dn=goal==='court'?1:goal==='plat'?2:WALK[0]*500/WALK[2];
- const id=p=>Math.round((p[1]-y0)/k)*W+Math.round((p[0]-x0)/k),S=id(q[0]),E=id(q[1]),ex=E%W,ey=(E-ex)/W,G=new Float64Array(W*H).fill(Infinity),P=new Int32Array(W*H).fill(-1),h=[];
- const D=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].map(([x,y])=>[x,y,Math.hypot(x,y)*L0]);
- const push=v=>{let i=h.push(v)-1;while(i){const u=(i-1)>>1;if(h[u][0]<=h[i][0])break;[h[u],h[i]]=[h[i],h[u]];i=u}},pop=()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1][0]<h[c][0])c++;if(h[i][0]<=h[c][0])break;[h[i],h[c]]=[h[c],h[i]];i=c}}return t};
- G[S]=0;push([0,S,0]);while(h.length){const[,o,g]=pop();if(o===E)break;if(g>G[o])continue;const x=o%W,y=(o-x)/W;
-  for(const[u,v,l]of D){const X=x+u,Y=y+v;if(X<0||Y<0||X>=W||Y>=H)continue;const t=Y*W+X,z=Z[t]-Z[o],c=g+l*(C[o]+C[t])/2+(z>0?z*up:-z*dn);if(c<G[t]){G[t]=c;P[t]=o;push([c+Math.hypot(X-ex,Y-ey)*L0,t,c])}}}
- let c=[],bad=0,all=0;for(let o=E;o>=0;o=P[o]){c.push([x0+(o%W)*k,y0+Math.floor(o/W)*k]);all++;if(A[o]>ref+5)bad++}c.reverse();c[0]=q[0];if(c.length>1)c[c.length-1]=q[1];else c.push(q[1]);
- for(let t=0;t<2;t++){const o=[c[0]];for(let i=1;i<c.length;i++){const[u,v]=[c[i-1],c[i]];if(i>1)o.push([u[0]*.75+v[0]*.25,u[1]*.75+v[1]*.25]);if(i<c.length-1)o.push([u[0]*.25+v[0]*.75,u[1]*.25+v[1]*.75])}o.push(c[c.length-1]);c=o}
- const p=c.map(([x,y])=>[Math.atan(Math.sinh(Math.PI*(1-2*y/n)))/rad,x/n*360-180]);p[0]=a;p[p.length-1]=b;return{p,steep:bad/all}};
+ const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=g==='temps'?['temps','plat']:g==='court'?['court','temps']:['plat'];
+ const R=await travail('hors',{a,b,ref:SHY[act]||32,V:want.map(v=>V[v])}),best=Math.min(...R.map(r=>r.steep))+.1;
+ // Plusieurs façons de pondérer la pente : garde celle qui répond le mieux à la priorité
+ const L=await Promise.all(R.map(async r=>{let v=long(r.p);if(g==='temps'&&R.length>1)try{const z=climb((r.p.map((p,i)=>[p[0],p[1],r.z[i]])));v=hours(v,z[0],z[1],ACTS[k].pace[2]?k:'rando')}catch{}return{v:v+(r.steep>best?1e9:0),r}}));
+ return L.sort((x,y)=>x.v-y.v)[0].r};
 const CARE='Calculé sur le relief seul, sans tenir compte des barres, des crevasses ni des torrents : à vérifier.';
 const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!ACTS[act||'rando'].pace[2],note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
 
