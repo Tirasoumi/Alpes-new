@@ -1,13 +1,13 @@
 {
- "version": 73,
+ "version": 74,
  "natif": 1,
  "fichiers": {
-  "index.html": "89be291e5e016ad4d85768e2b4f55b94831cd04be7ad9e17fbe3ad19fccaea68",
+  "index.html": "09701e76121ca0c9bdca5bc5b07814d556ca6a54f91e3cad6f97dc86b0336112",
   "firebase.js": "a017d770c00efe46508f46cf499c3dfd61fdc7fa42a82093304b433df93bc124",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "943c6c157f192da48702545eddbf3eb5f82639368e1d8d7392dadc1d74367887",
+  "confidentialite.html": "6ba73489088a6089c726a2fab60399a60f5994d0e419c52f7c1497c2d4644478",
   "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
   "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -15,6 +15,14 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 74,
+   "t": [
+    "Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur",
+    "Choisis : le plus rapide, max de bleues, de rouges, de noires ou de descente",
+    "À La Plagne, le trajet évite ce que la station annonce fermé"
+   ]
+  },
   {
    "v": 73,
    "t": [
