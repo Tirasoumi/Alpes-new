@@ -82,7 +82,7 @@ with sync_playwright() as p:
   for th in ('jour','nuit'):
     S['F']=site(NUM);pg=tel(th);pg.wait_for_timeout(4000);egal(th+' annonce : rien si à jour',pop(pg),False)
     S['panne']=True;relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : rien sans réseau',pop(pg),False);S['panne']=False
-    S['F']=site(NUM+1);relance(pg);attend_pop(pg);dit(th+' annonce : titre',pg.inner_text('#mjh'),f'La version {NUM+1} est sortie');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop.png')
+    S['F']=site(NUM+1);relance(pg);attend_pop(pg);dit(th+' annonce : titre',pg.inner_text('#mjp'),f'La version {NUM+1} est prête');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop.png')
     egal(th+' annonce : boutons assez grands',pg.evaluate("[mjo,mjn].every(e=>e.offsetHeight>=48)"),True)
     pg.click('#mjn');egal(th+' annonce : passer ferme et garde la version',(pop(pg),ver(pg),T['base']),(False,NUM,'public'));relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : passée, pas répétée',pop(pg),False)
     S['F']=site(NUM+2);relance(pg);attend_pop(pg);egal(th+' annonce : retour ferme',(pg.evaluate('retour()'),pop(pg)),(True,False))

@@ -29,8 +29,8 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
  const annoncer=async()=>{if(!N||!ici||occupe||Date.now()-vue<36e5)return;let la;try{la=await(await lire(SITE+'version.json',15000)).json()}catch{return}
   if(!(la.version>ici.version)||+store.get('maj.passe')>=la.version){vue=Date.now();return}
   if(occupe||!calme()){clearTimeout(plus);plus=setTimeout(annoncer,60000);return}
-  vue=Date.now();const apk=la.natif>Native.niveau;$('mjh').textContent=`La version ${la.version} est sortie`;
-  dire(apk?'Elle change la partie Android. Pour l’avoir, installe le nouveau fichier APK par-dessus l’appli, sans la désinstaller.':`Tu as la version ${ici.version}. Tes itinéraires et ton compte restent en place.`);
+  vue=Date.now();const apk=la.natif>Native.niveau;$('mjh').textContent='Nouvelle version !';
+  dire(apk?`La version ${la.version} change la partie Android. Pour l’avoir, installe le nouveau fichier APK par-dessus l’appli, sans la désinstaller.`:`La version ${la.version} est prête. Tes itinéraires et ton compte restent en place.`);
   $('mjo').hidden=apk;$('mjn').textContent=apk?'Fermer':'Passer';$('mjn').onclick=()=>{store.set('maj.passe',String(la.version));$('mjp').hidden=true;dire(`Version ${ici.version}. La version ${la.version} est disponible.`)};
   $('mjp').hidden=false;$('mjp').focus({preventScroll:true})};
  $('mjo').onclick=chercher;
