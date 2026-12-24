@@ -958,10 +958,11 @@ const garde=(m,n)=>{while(m.size>n)m.delete(m.keys().next().value)};
 const nappe=async(get,zt,c,N,m)=>{const k=256*2**(zt-c.z),W=N+2*m,at=(o,i)=>(o+(i-m+.5)/N)*k-.5,x0=Math.floor(at(c.x,0))>>8,x1=Math.floor(at(c.x,W-1)+1)>>8,y0=Math.floor(at(c.y,0))>>8,y1=Math.floor(at(c.y,W-1)+1)>>8,nx=x1-x0+1,T=await Promise.all(Array.from({length:nx*(y1-y0+1)},(_,i)=>get(zt,x0+i%nx,y0+(i/nx|0)))),O=new Float32Array(W*W);
  const h=(X,Y)=>T[((Y>>8)-y0)*nx+(X>>8)-x0][(Y&255)*256+(X&255)];
  for(let y=0;y<W;y++){const V=at(c.y,y),Y=Math.floor(V),q=V-Y;for(let x=0;x<W;x++){const U=at(c.x,x),X=Math.floor(U),p=U-X;O[y*W+x]=(h(X,Y)*(1-p)+h(X+1,Y)*p)*(1-q)+(h(X,Y+1)*(1-p)+h(X+1,Y+1)*p)*q}}return O};
+const SOL=[...PHOTO,EOX]; // en Italie, faute de photo aérienne libre : mosaïque Sentinel-2 d'été
 const HAUT=new Map(),PIX=new Map(),MANT=new Map();
 const haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,x,y}))};
-// Clarté (0 à 1) d'une tuile de photo aérienne ; -1 hors de France et de Suisse
-const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(PHOTO,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
+// Clarté (0 à 1) d'une tuile de photo aérienne ; -1 hors des trois pays
+const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(SOL,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
  const Y=new Float32Array(65536);for(let k=0;k<65536;k++)Y[k]=D[k*4+3]<255?-1:(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;return Y})};
 // Manteau neigeux d'une tuile (zoom 14 au plus) : part enneigée et lumière. Bandes verte et infrarouge moyen : la neige brille dans l'une et pas dans l'autre.
 const manteau=async(c,fresh,fin)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),K=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
@@ -991,11 +992,11 @@ const RAMPE=[[48,57,74],[98,115,140],[152,167,188],[211,217,226],[254,253,250]];
 const TEINTE=Uint8Array.from({length:768},(_,i)=>{const v=(i/3|0)/255*4,a=Math.min(3,v|0),t=v-a;return Math.round(RAMPE[a][i%3]*(1-t)+RAMPE[a+1][i%3]*t)});
 const NT={mic:.6,rk:.9,sat:.78,bord:.35,exp:1.28,gam:.74,con:1.12};
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
- const n=o.n,Z=256*n,seul=c.z<11||cover(SHAPES.fr,c)==='none'&&cover(SHAPES.ch,c)==='none';
+ const n=o.n,Z=256*n,seul=c.z<11||['fr','ch','it'].every(p=>cover(SHAPES[p],c)==='none');
  const sat=()=>{garde(SNW,12);return once(SNW,[!!o.fresh,!!o.d3,c.z,c.x,c.y].join('/'),()=>satNeige(c,o))};
  if(seul){let s;try{s=await sat()}catch{return old()}const[t,g]=sheet256(Z);g.drawImage(s,0,0,Z,Z);t.day=s.day;t.miss=!!s.miss;return t}
  const[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
- const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(PHOTO,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
+ const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(SOL,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
  const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,Rm=Math.max(1,Math.round(22*Nm/(res*Z))),mm=4*Rm+2;
  const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,c.z>14,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh,c.z>14)),photo(),nappe(clair,zm,c,Nm,mm)]);
  if(signal?.aborted)throw new Error('annulé');if(a.status==='rejected'||b.status==='rejected')return old();
@@ -1039,7 +1040,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-7',MAXT=1500;
+const TUILES='grossecarte-tuiles-8',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
@@ -1690,7 +1691,7 @@ const newFolder=name=>{name=name.trim().slice(0,40);if(!name)return null;const o
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(o))k.startsWith('on')||k in e?e[k]=v:e.setAttribute(k,v);e.append(...c);return e};
 // Plein hiver ou image récente, et date de l'image affichée au centre
 let dn=0;const dater=async()=>{const on=carte==='neige',me=++dn;$('nd').hidden=!on;if(!on)return;$('n1').setAttribute('aria-pressed',!fresh);$('n2').setAttribute('aria-pressed',fresh);if(map.getZoom()<9)return;
- const p=map.getCenter(),z=Math.min(17,map.getZoom()),[u,v]=norm([p.lng,p.lat]);const c={z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)},k=dayKey(c);let t='Sentinel-2',d=DAYS.get(k);if(d===undefined)try{for(let i=0;i<12&&DAYS.get(k)===undefined&&!three;i++){await new Promise(r=>setTimeout(r,250));if(me!==dn)return}if(DAYS.get(k)===undefined)(await neigeT(c)).close?.();d=DAYS.get(k)}catch{}t=d?'Image '+d.split('-').reverse().join('/'):d===''?'Image d’hiver indisponible':t;
+ const p=map.getCenter(),z=Math.min(17,map.getZoom()),[u,v]=norm([p.lng,p.lat]);const c={z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)},k=dayKey(c);let t='Sentinel-2',d=DAYS.get(k);if(d===undefined)$('info').textContent='Chargement de la neige…';if(d===undefined)try{for(let i=0;i<12&&DAYS.get(k)===undefined&&!three;i++){await new Promise(r=>setTimeout(r,250));if(me!==dn)return}if(DAYS.get(k)===undefined)(await neigeT(c)).close?.();d=DAYS.get(k)}catch{}t=d?'Image '+d.split('-').reverse().join('/'):d===''?'Image d’hiver indisponible':t;
  if(me===dn)$('info').textContent=t};
 for(const[i,f]of[['n1',false],['n2',true]])$(i).onclick=()=>{if(fresh===f)return;fresh=f;store.set('neige',f?'recente':'');redo();say(f?'Enneigement vu par satellite ces dernières semaines, posé sur les photos aériennes d’été.':'Enneigement vu par satellite entre février et avril, posé sur les photos aériennes d’été. Ce n’est pas l’enneigement du jour.',5000)};
 const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
