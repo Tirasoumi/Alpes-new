@@ -1,43 +1,95 @@
-# Toute la France : la carte hors des Alpes, le satellite hiver limité aux Alpes, l'Espagne, les massifs, la recherche, les liens d'avalanche
-import os,sys
+# Mise à jour de l'appli Android : vraie page, vrai src/native.js, faux téléphone (fichiers et réglages en mémoire) et faux site.
+# Non couvert ici : le vrai système Android. À essayer sur un téléphone avant de donner l'APK.
+import os,sys,json,base64,hashlib,subprocess
 ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t55.py')).read().split('with sync_playwright')[0])
-OUT=os.environ.get('OUT','/tmp/essais');er=[];VU=[]
+RAC=os.path.dirname(os.path.dirname(ICI));OUT=os.environ.get('OUT','/tmp/essais');er=[]
+if not os.path.exists(RAC+'/app/node_modules/esbuild'):subprocess.run(['npm','ci','--silent'],cwd=RAC+'/app',check=True)
+subprocess.run([RAC+'/app/node_modules/.bin/esbuild',RAC+'/src/native.js','--bundle','--minify','--format=iife','--target=es2020','--outfile=/tmp/essais/native.js','--log-level=error'],env={**os.environ,'NODE_PATH':RAC+'/app/node_modules'},check=True)
+subprocess.run([sys.executable,RAC+'/atelier/version.py','--controle'],check=True)
+V=json.load(open(RAC+'/version.json'));NUM=V['version'];lu=lambda f:open(f,'rb').read()
+EMB={f:lu(f'{RAC}/{f}') for f in V['fichiers']};EMB['version.json']=lu(RAC+'/version.json');EMB['native.js']=lu('/tmp/essais/native.js')
+MAP=b'<div id="map"></div>';assert EMB['index.html'].count(MAP)==1
+EMB['index.html']=EMB['index.html'].replace(MAP,b'<script src="native.js"></script>'+MAP)
+def site(n,page=None,natif=1):
+  F={f:lu(f'{RAC}/{f}') for f in V['fichiers']};F['index.html']=(page or (lambda s:s))(F['index.html'].replace(b'<title>',b'<!--v%d--><title>'%n,1))
+  F['version.json']=json.dumps({'version':n,'natif':natif,'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
+DATA='/data/user/0/fr.tirasoumi.alpestopo/files/'
+T={};S={}
+def neuf():T.clear();T.update(base='public',garde='',disque={})
+def natif(source,g,m,o):
+  o=o or {}
+  if g=='WebView':
+    if m=='getServerBasePath':return {'path':T['base']}
+    if m=='persistServerBasePath':T['garde']=T['base'];return {}
+    T['base']=o['path'];source['page'].evaluate("setTimeout(()=>location.replace('https://localhost/'),150)");return {}
+  if g=='Filesystem':
+    p=o['path']
+    if m=='writeFile':
+      if T.get('plein'):raise Exception('disque plein')
+      T['disque'][DATA+p]=base64.b64decode(o['data']);return {'uri':'file://'+DATA+p}
+    if m=='getUri':return {'uri':'file://'+DATA+p}
+    if m=='readdir':return {'files':[{'name':x} for x in sorted({k[len(DATA+p)+1:].split('/')[0] for k in T['disque'] if k.startswith(DATA+p+'/')})]}
+    if m=='rmdir':
+      for k in [k for k in T['disque'] if k.startswith(DATA+p+'/')]:del T['disque'][k]
+      return {}
+  raise Exception(g+'.'+m)
+PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o)}}"""
+TY={'html':'text/html','js':'text/javascript','css':'text/css','json':'application/json','webmanifest':'application/json','png':'image/png','woff2':'font/woff2'}
+def rt2(r):
+  u=r.request.url.split('?')[0]
+  if u.startswith('https://localhost/'):
+    n=u[18:] or 'index.html';o=EMB.get(n) if T['base']=='public' else T['disque'].get(T['base']+'/'+n)
+    return r.fulfill(body=o,content_type=TY.get(n.split('.')[-1],'text/plain')) if o is not None else r.fulfill(status=404,body='')
+  if 'tirasoumi.github.io' in u:
+    n=u.split('/')[-1];C['site:'+n]+=1
+    if S.get('panne'):return r.abort()
+    return r.fulfill(body=S['F'][n],headers=H,content_type=TY.get(n.split('.')[-1],'text/plain'))
+  return rt(r)
 def egal(n,a,b):
   print(('ok   ' if a==b else 'NON  ')+n,'' if a==b else f'{a!r} au lieu de {b!r}')
   if a!=b:er.append(n)
-def rt2(r):VU.append(r.request.url);return rt(r)
+def dit(n,ou,mot):
+  print(('ok   ' if mot in ou else 'NON  ')+n,'' if mot in ou else ou)
+  if mot not in ou:er.append(n)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-  for TH in ('jour','nuit'):
-    c=b.new_context(viewport={'width':390,'height':800},has_touch=True);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
-    pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t}",TH)
-    def va(lat,lon,z,fonds=None,ms=1800):
-      pg.evaluate("([v,f])=>{localStorage['alpes.view']=JSON.stringify(v);if(f)localStorage['alpes.fonds']=JSON.stringify(f)}",[[lat,lon,z],fonds]);pg.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))")
-      VU.clear();pg.reload();pg.wait_for_timeout(700)
-      if pg.is_visible('#wel'):pg.click('#wl')
-      pg.wait_for_timeout(ms)
-    info=lambda:pg.inner_text('#info')
-    CARTE={'fr':'topo','ch':'topo','it':'topo','es':'topo'};HIV={'fr':'neige','ch':'neige','it':'neige','es':'sat'}
-    for n,la,lo in(('Gavarnie',42.735,-.01),('Corse',42.22,9.05),('Sancy',45.53,2.81),('Vosges',48.04,7.01),('Saint-Malo',48.65,-2.02),('Paris',48.86,2.35),('Alpes',45.9,6.87)):
-      va(la,lo,14,CARTE,300);egal('carte IGN, '+n,info(),'IGN 1/25 000')
-    va(42.62,.03,14,CARTE);egal('Espagne',info(),'OpenTopoMap');egal('Espagne, tuiles',any('opentopomap' in u for u in VU),True)
-    # Satellite hiver : calculé dans les Alpes, photos d'été ailleurs
-    va(45.9,6.87,14,HIV,5000);egal('hiver aux Alpes : satellite lu',any('element84' in u for u in VU),True);egal('hiver aux Alpes : choix de date',pg.is_visible('#nd'),True)
-    for n,la,lo in(('Pyrénées',42.78,-.15),('Corse',42.22,9.05)):
-      va(la,lo,14,HIV,3000);egal(f'hiver, {n} : aucun satellite',[u for u in VU if 'element84' in u or 'cog.test' in u],[]);egal(f'hiver, {n} : photo',info(),'Photo aérienne IGN');egal(f'hiver, {n} : pas de date',pg.is_visible('#nd'),False);egal(f'hiver, {n} : photos lues',any('ORTHOPHOTOS' in u for u in VU),True)
-    va(43.45,6.5,12,HIV,5000);egal('limite des Alpes : les deux',[any('element84' in u for u in VU),any('ORTHOPHOTOS' in u for u in VU)],[True,True]);pg.screenshot(path=f'{OUT}/t57-{TH}-limite.png')
-    # Choisir l'hiver hors des Alpes : l'appli le dit
-    va(42.78,-.15,13,CARTE);pg.click('#op');pg.wait_for_timeout(300);t=pg.inner_text('#fc');egal('titre du fond','satellite hiver (alpes)' in t.lower(),True);egal('Espagne au choix','espagne et andorre' in t.lower(),True);pg.locator('#fc').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t57-{TH}-fonds.png')
-    pg.click('[data-g=hiver]');pg.wait_for_timeout(400);egal('message','seulement les Alpes' in pg.inner_text('#msg'),True);egal('bouton allumé',pg.get_attribute('[data-g=hiver]','aria-pressed'),'true');egal('Espagne en été',pg.get_attribute('[data-c=es][data-f=sat]','aria-pressed'),'true');pg.click('[data-g=carte]')
-    # Un ancien réglage, sans l'Espagne
-    va(45.9,6.87,13,{'fr':'neige','ch':'neige','it':'neige'},800);pg.click('#op');egal('ancien réglage',pg.get_attribute('[data-c=es][data-f=sat]','aria-pressed'),'true')
-    # Massifs
-    va(45.9,6.87,13,CARTE);pg.click('#mb');pg.wait_for_timeout(300);egal('titres',[x.lower() for x in pg.locator('#mas h3').all_inner_texts()],['alpes françaises','pyrénées','corse','vosges, jura, massif central','suisse','italie et slovénie']);pg.screenshot(path=f'{OUT}/t57-{TH}-massifs.png')
-    egal('massifs',pg.locator('#mas button').count()>=34,True);pg.click('#mas button:has-text("Vignemale")');pg.wait_for_timeout(700);egal('Vignemale',pg.inner_text('#gps').startswith('42.77'),True)
-    # Recherche : l'IGN cherche d'abord autour de la carte
-    VU.clear();pg.fill('#q','vignemale');pg.keyboard.press('Enter');pg.wait_for_timeout(900);egal('recherche autour',any('geocodage' in u and 'lat=42.8' in u for u in VU),True)
-    # Vue d'ensemble
-    va(46.6,2.5,6,CARTE);pg.screenshot(path=f'{OUT}/t57-{TH}-france.png');egal('zoom 6',info(),'IGN, vue d’ensemble')
-    c.close()
-  b.close()
+  def tel(th='jour'):
+    neuf();c=b.new_context(viewport={'width':390,'height':800},has_touch=True);pg=c.new_page();pg.set_default_timeout(30000);c.expose_binding('__natif',natif);pg.add_init_script(MOCK);pg.add_init_script(PONT)
+    pg.route(re.compile('^https'),rt2);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));pg.goto('https://localhost/');pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t}",th);relance(pg);return pg
+  def relance(pg):T['base']=T['garde'] or 'public';pg.goto('https://localhost/');pg.wait_for_function('window.pret')
+  def regl(pg):
+    if pg.is_visible('#wel'):pg.click('#wl')
+    pg.click('#fb');pg.click('#pm [data-r=reg]');pg.wait_for_selector('#mjb')
+    pg.locator('#mjb').scroll_into_view_if_needed()
+  T_=lambda pg:pg.inner_text('#mjt')
+  attend=lambda pg,m:pg.wait_for_function("m=>document.querySelector('#mjt').textContent.includes(m)",arg=m)
+  ver=lambda pg:pg.evaluate("fetch('version.json').then(r=>r.json()).then(v=>v.version)")
+  for th in ('jour','nuit'):
+    pg=tel(th);S.update(F=site(NUM),panne=False);regl(pg);egal(th+' : version affichée',T_(pg),f'Version {NUM}.');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-1.png')
+    egal(th+' : bouton assez grand',pg.evaluate("mjb.offsetHeight>=48"),True)
+    pg.click('#mjb');attend(pg,'C’est la dernière');egal(th+' : déjà à jour',T_(pg),f'Version {NUM}. C’est la dernière.')
+    C.clear();S['F']=site(NUM+1);pg.evaluate("localStorage['alpes.temoin']='1'");pg.click('#mjb')
+    pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : nouvelle version ouverte',ver(pg),NUM+1);pg.screenshot(path=f'{OUT}/t57-{th}-2.png')
+    egal(th+' : seul le fichier changé est téléchargé',sorted(k for k in C if k.startswith('site:')),['site:index.html','site:version.json']);egal(th+' : données gardées',pg.evaluate("localStorage['alpes.temoin']"),'1')
+    egal(th+' : retenue par le téléphone',T['garde']!='' and T['garde']==T['base'],True);relance(pg);egal(th+' : toujours là après fermeture',ver(pg),NUM+1)
+    S['F']=site(NUM+2);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : deuxième mise à jour',ver(pg),NUM+2)
+    egal(th+' : ancien dossier effacé',len({k[len(DATA):].split('/')[1] for k in T['disque']}),1);egal(th+' : page sans erreur',pg.err,[]);pg.context.close()
+  # Page cassée : elle ne démarre pas, l'ancienne revient seule
+  casse=lambda s:s.replace(b'window.pret=true',b'throw Error("cassee");window.pret=true',1)
+  pg=tel();S['F']=site(NUM+1,casse);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')",timeout=60000)
+  egal('page cassée : ancienne version remise',(ver(pg),T['base'],T['garde']),(NUM,'public',''));egal('page cassée : dossier effacé',T['disque'],{});pg.screenshot(path=f'{OUT}/t57-echec.png')
+  # Même chose, mais l'appli est fermée avant le retour automatique
+  regl(pg);pg.click('#mjb');
+  while T['base']=='public':pg.wait_for_timeout(100)
+  pg.wait_for_timeout(3000);egal('essai non retenu',(T['base']!='public',T['garde']),(True,''));relance(pg);pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')");egal('fermée pendant l’essai : ancienne version',ver(pg),NUM);pg.context.close()
+  # Téléchargements refusés
+  pg=tel();regl(pg);S['F']=site(NUM+1);S['F']['index.html']+=b' ';pg.click('#mjb');attend(pg,'reste en place');egal('fichier abîmé refusé',(T['disque'],T['base']),({},'public'))
+  S['panne']=True;pg.click('#mjb');attend(pg,'Impossible de joindre');S['panne']=False
+  S['F']=site(NUM+1,natif=99);pg.click('#mjb');attend(pg,'nouveau fichier APK');egal('partie Android trop ancienne : rien installé',T['disque'],{});pg.screenshot(path=f'{OUT}/t57-apk.png')
+  S['F']=site(NUM-1);pg.click('#mjb');attend(pg,'C’est la dernière');egal('jamais en arrière',T['disque'],{})
+  S['F']=site(NUM+1);T['plein']=True;pg.click('#mjb');attend(pg,'reste en place');egal('téléphone plein',T['base'],'public');T['plein']=False
+  pg.evaluate("document.querySelector('#enr').hidden=false");pg.evaluate("document.querySelector('#mjb').click()");attend(pg,'enregistrement est en cours');egal('pas pendant un enregistrement',T['disque'],{});pg.context.close()
+  # Sur le site : la version, sans bouton
+  c=b.new_context(viewport={'width':390,'height':800});pg=c.new_page();pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8124/index.html');pg.wait_for_function('window.pret');pg.click('#wl') if pg.is_visible('#wel') else 0;pg.click('#fb');pg.click('#pm [data-r=reg]');pg.wait_for_selector('#mjt');dit('site : version',T_(pg),'à chaque ouverture');egal('site : pas de bouton',pg.is_visible('#mjb'),False)
+  pg.locator('#mjt').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t57-site.png')
 print('errors',er)
