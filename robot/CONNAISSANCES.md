@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v69
+- Vérifié pour la version : v70
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `03dfeb7074dc`
 
@@ -72,6 +72,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
+- v70 : groupes d’amis (créer, inviter, position partagée sur la carte) : pas concerné, ces données privées vivent dans Firebase et le robot n’y touche pas.
 - v69 : appli Android, bouton « Mettre à jour l’appli » qui reprend la page du site (`version.json`) : pas concerné.
 - v68 : refuges, onglet « Communauté » (passages publiés par les utilisateurs, photos examinées sur l’appareil) : pas concerné, ces données vivent dans Firebase et le robot n’y touche pas.
 - v67 : charte définitive (blanc, bleu nuit, un seul rouge ; icônes pleines pour la montagne, au trait pour les menus) : pas concerné.
