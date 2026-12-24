@@ -1,0 +1,34 @@
+// Code commun à l'appli et au robot (robot/collecte.mjs) : une seule façon de demander et de ranger les données.
+// Le robot se relance tout seul quand ce fichier change, et l'appli ignore une copie dont le FORMAT n'est pas le sien.
+const PARTAGE=(()=>{
+ const FORMAT=1; // à augmenter dès que la forme des fichiers écrits plus bas change
+ const DONNEES='https://raw.githubusercontent.com/Tirasoumi/Alpes-new/donnees/',ZONE=[43.45,4.9,47.65,14]; // sud, ouest, nord, est : l'emprise de l'appli
+ const N=2048; // carreaux du ski : 14 km de côté environ
+ const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]},lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
+ const coin=(x0,y0,x1,y1,n=N)=>[latOf((y1+1)/n),lngOf(x0/n),latOf(y0/n),lngOf((x1+1)/n)].map(v=>v.toFixed(5)).join();
+ const texte=v=>String(v??'').trim(),grand=t=>t?t[0].toUpperCase()+t.slice(1):'';
+ // ----- OpenStreetMap : pistes, remontées, stations -----
+ const REMONTEES='cable_car|gondola|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet';
+ const qPistes=(B,t=25)=>`[out:json][timeout:${t}];(way["piste:type"="downhill"](${B});way["aerialway"~"^(${REMONTEES})$"](${B});way["railway"="funicular"](${B}););out tags geom qt;relation["piste:type"="downhill"]["route"](${B});out body;`;
+ const qStations=(B,t=25)=>`[out:json][timeout:${t}];(nwr["landuse"="winter_sports"]["name"](${B});relation["site"="piste"]["name"](${B}););out tags bb;`;
+ // Range la réponse par carreau : p pistes, r remontées, q itinéraires de pistes. Un objet à cheval va dans chaque carreau traversé
+ const pistes=(E,cles)=>{const G=new Map(cles.map(k=>[k,{p:[],r:[],q:[]}])),c=v=>Math.round(v*1e5)/1e5,Q=[];
+  for(const e of E){const t=e.tags||{};if(e.type==='relation'){Q.push({n:t['name:fr']||t.name||'',f:t['piste:ref']||t.ref||'',c:t['piste:difficulty']||'',m:(e.members||[]).filter(m=>m.type==='way').map(m=>m.ref)});continue}
+   const l=(e.geometry||[]).filter(Boolean).map(q=>[c(q.lat),c(q.lon)]);if(l.length<2)continue;const k=t.aerialway||(t.railway==='funicular'?'funicular':''),w=k?{id:e.id,n:t['name:fr']||t.name||'',f:t.ref||'',t:k,o:+t['aerialway:occupancy']||0,d:t['aerialway:duration']||'',k:+t['aerialway:capacity']||0,l}:{id:e.id,n:t['piste:name']||t['name:fr']||t.name||'',f:t['piste:ref']||t.ref||'',c:t['piste:difficulty']||'',a:t.area==='yes'||t['area:highway']?1:0,g:t['piste:grooming']||'',e:t['piste:lit']||t.lit||'',l};
+   for(const h of new Set(l.map(q=>norm([q[1],q[0]]).map(v=>Math.floor(v*N)).join('/'))))G.get(h)?.[k?'r':'p'].push(w)}
+  for(const o of G.values()){const I=new Set(o.p.map(w=>w.id));o.q=Q.filter(q=>q.m.some(i=>I.has(i)))}return G};
+ const propre=n=>{const t=texte(n).replace(/^(domaines? skiables?|domaine|stations?( de ski)?|skigebiet|ski ?area|ski ?resort|comprensorio( sciistico)?)\s+(alpin\s+)?(de |du |des |d['’]|di |del |della )?/i,m=>/des $/i.test(m)?'Les ':'').trim();return grand(t).slice(0,60)};
+ const stations=(E,cles)=>{const G=new Map(cles.map(k=>[k,[]]));for(const e of E){const t=e.tags||{},b=e.bounds||(e.lat!=null?{minlat:e.lat,maxlat:e.lat,minlon:e.lon,maxlon:e.lon}:null),nom=propre(t['name:fr']||t.name);if(!b||!nom||/nordique|langlauf|fondo/i.test(t.name))continue;
+   G.get(norm([(b.minlon+b.maxlon)/2,(b.minlat+b.maxlat)/2]).map(v=>Math.floor(v*N)).join('/'))?.push({n:nom,b:[b.minlat,b.minlon,b.maxlat,b.maxlon],u:t.website||t['contact:website']||''})}return G};
+ // ----- Camptocamp : refuges et courses, par carreaux d'un demi-degré comme Refuges.info -----
+ const C2C='https://api.camptocamp.org/',ABRIS='hut,gite,shelter,bivouac',CARREAU=(lat,lon)=>Math.floor(lon*2)+'/'+Math.floor(lat*2);
+ const ACTES={skitouring:'ski',snow_ice_mixed:'neige',mountain_climbing:'alpi',rock_climbing:'escalade',ice_climbing:'glace',hiking:'rando',snowshoeing:'raquettes',paragliding:'parapente',mountain_biking:'vtt',via_ferrata:'via',slacklining:'slack'};
+ const loc=d=>(d.locales||[]).find(l=>l.lang==='fr')||(d.locales||[])[0]||{},QUAL={empty:0,draft:1,medium:2,fine:3,great:4};
+ const point=d=>{try{const[x,y]=JSON.parse(d.geometry.geom).coordinates,R=20037508.342789244;return[latOf(.5-y/R/2),lngOf(.5+x/R/2)].map(v=>+v.toFixed(5))}catch{return null}};
+ // Une course : numéro, nom, activités, cotation, dénivelé, altitude maximale, qualité de la fiche, orientations
+ const course=d=>{const l=loc(d),o=v=>v==null?'':String(v),cot=[d.global_rating,d.ski_rating,d.labande_global_rating&&!d.global_rating?d.labande_global_rating:'',d.engagement_rating,d.ice_rating,d.mixed_rating,d.rock_free_rating&&(d.rock_required_rating&&d.rock_required_rating!==d.rock_free_rating?`${d.rock_free_rating}>${d.rock_required_rating}`:d.rock_free_rating),d.aid_rating,d.via_ferrata_rating,d.hiking_rating,d.snowshoe_rating,d.mtb_up_rating,d.mtb_down_rating].map(o).filter(Boolean).join(' ');
+  return[d.document_id,[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),(d.activities||[]).map(a=>ACTES[a]).filter(Boolean).join(),cot,d.height_diff_up||0,d.elevation_max||0,QUAL[d.quality]??1,(d.orientations||[]).join()]};
+ // Un refuge : ce qui sert à compléter la fiche, puis les numéros de ses courses
+ const refuge=(d,R)=>{const oui=v=>v==null?undefined:!!v;return{i:d.document_id,n:texte(loc(d).title),m:point(d),a:d.elevation||0,t:d.waypoint_type,g:d.custodianship||'',p:d.capacity_staffed||0,h:d.capacity||0,u:texte(d.url),e:{mat:oui(d.matress_unstaffed),couv:oui(d.blanket_unstaffed),gaz:oui(d.gas_unstaffed),poele:oui(d.heating_unstaffed)},r:R}};
+ return{FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+if(typeof module!=='undefined')module.exports=PARTAGE;

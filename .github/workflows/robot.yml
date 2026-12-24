@@ -1,0 +1,39 @@
+name: Robot des données
+# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges et courses (Camptocamp).
+# Pour l'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». L'appli relit alors les sources en direct.
+on:
+  schedule:
+    - cron: '17 3 4 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/partage.js', 'robot/collecte.mjs', '.github/workflows/robot.yml']
+permissions:
+  contents: write
+concurrency:
+  group: robot
+  cancel-in-progress: false
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Copie précédente
+        run: git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
+      - name: Pistes de ski, puis refuges et courses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publier() {
+            # Une seule version sur la branche « donnees » : l'historique du dépôt ne grossit pas
+            rm -rf "$RUNNER_TEMP/p" && cp -r "$RUNNER_TEMP/d" "$RUNNER_TEMP/p" && rm -rf "$RUNNER_TEMP/p/.git" && cd "$RUNNER_TEMP/p"
+            git init -q -b donnees && git add . && git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Données du $(date -u +%F)"
+            git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
+            cd "$GITHUB_WORKSPACE"
+          }
+          rate=0
+          for s in c2c ski; do node robot/collecte.mjs "$RUNNER_TEMP/d" --sauf $s || rate=$((rate+1)); cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/j-$s.txt"; cat "$RUNNER_TEMP"/j-*.txt > "$RUNNER_TEMP/d/journal.txt"; publier; done
+          test $rate -lt 2
