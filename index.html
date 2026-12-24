@@ -1938,7 +1938,7 @@ const REF=(()=>{
   try{const[a,c]=await Promise.all([lire(`point?id=${o.i}&detail=complet&format=geojson&format_texte=texte`),lire(`commentaires?id_point=${o.i}&format=json&format_texte=texte`).catch(()=>null)]),q=a.features?.[0]?.properties;if(!q)throw new Error('vide');const d={q,c:Object.values(c||{}).filter(x=>x&&typeof x==='object')};if(c)poser(b,'fiche/'+o.i,d);const j=await J;if(la())remplir(o,d,0,j)}
   catch{const m=await pris(b,'fiche/'+o.i);const j=await J;if(!la())return;if(m)remplir(o,m.d,m.lu,j);else carte(o,el('p',{style:'margin:4px'},'La fiche complète n’a pas pu être lue. Réessaie avec du réseau.'),...credit(o))}};
  // Toucher la carte : le refuge le plus proche du doigt
- const clic=e=>{if(!on)return false;let b=null;if(e.abri)b=P.find(o=>o.i===e.abri);else if(!three&&map.getZoom()>=9){let m=22;const p=map.latLngToContainerPoint(e.latlng);for(const o of P){const q=map.latLngToContainerPoint(o.m),d=Math.hypot(q.x-p.x,q.y-p.y)-(vues.has(o.i)?6:0);if(d<m){m=d;b=o}}}if(!b)return false;ouvrir(b);return true};
+ const clic=(e,lim=22)=>{if(!on)return false;let b=null;if(e.abri)b=P.find(o=>o.i===e.abri);else if(!three&&map.getZoom()>=9){let m=lim;const p=map.latLngToContainerPoint(e.latlng);for(const o of P){const q=map.latLngToContainerPoint(o.m),d=Math.hypot(q.x-p.x,q.y-p.y)-(vues.has(o.i)?6:0);if(d<m){m=d;b=o}}}if(!b)return false;ouvrir(b);return true};
  map.on('moveend',maj);$('ri').onclick=()=>montrer(!on);
  return{clic,refaire:()=>dessiner(),teinte,mort,get on(){return on},get v(){return v},get P(){return on?P:[]}}})();
 const NETS={ski:skiMap,...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,[L.tileLayer(`https://tile.waymarkedtrails.org/${k}/{z}/{x}/{y}.png`,{pane:'slope',minZoom:7,maxZoom:18,maxNativeZoom:17,bounds:ALPS.pad(.02),opacity:.9,attribution:'© Waymarked Trails (CC-BY-SA)'})]]))};
@@ -2062,7 +2062,7 @@ let look=null; // itinéraire dont la fiche est ouverte
 const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of look?.known?[...routes,look]:routes){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
   const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:'#fff',weight:w+3,opacity:.85}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);
   const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;
-  L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held>600)sheet(p,false,true)});
+  L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
   L.marker(l[l.length>>1],{interactive:false,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
 const pins=()=>{trails();gPins.clearLayers();const show=pts.filter(p=>!masked.has(keyOf(p))||p.id===cur?.id);if(cur&&!pts.some(p=>p.id===cur.id))show.push(cur);
  for(const p of show){const m=L.marker([p.lat,p.lon],{keyboard:false,zIndexOffset:-200,icon:L.divIcon({className:'pt',html:PIN(tint(folderOf(p))),iconSize:[40,40],iconAnchor:[20,39]})}).addTo(gPins);

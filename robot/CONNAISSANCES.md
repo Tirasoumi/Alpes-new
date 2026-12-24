@@ -70,6 +70,6 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
-- v65 : nom GROSSECARTE, trois jeux de couleurs et icônes au trait à l'essai, profil refait : pas concerné. Premier passage complet du robot réussi (666 carreaux de pistes, 2 052 refuges, 11 060 courses).
+- v65 : nom GROSSECARTE, trois jeux de couleurs et icônes au trait à l'essai, profil refait, une icône de refuge passe devant un tracé enregistré quand on la touche : pas concerné. Premier passage complet du robot réussi (666 carreaux de pistes, 2 052 refuges, 11 060 courses).
 - v64 : les pistes viennent de l'extrait « Alpes » de Geofabrik et non plus du serveur Overpass, trop chargé pour tout lire d'un coup. Même rangement, même format. `src/partage.js` contient les filtres communs.
 - v63 : création du robot. Charte Adret et choix jour ou nuit : pas concerné.
