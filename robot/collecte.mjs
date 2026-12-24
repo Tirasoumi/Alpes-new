@@ -11,7 +11,7 @@ const P = createRequire(import.meta.url)('../src/partage.js');
 
 const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4] : '';
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
-const EXTRAIT = 'https://download.geofabrik.de/europe/alps-latest.osm.pbf';
+const EXTRAITS = ['alps', 'france'].map(n => `https://download.geofabrik.de/europe/${n}-latest.osm.pbf`);
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
 const attendre = ms => new Promise(r => setTimeout(r, ms)), jour = new Date().toISOString().slice(0, 10), journal = [];
 const dire = t => { const l = `${new Date().toISOString().slice(11, 19)} ${t}`; journal.push(l); console.log(l) };
@@ -25,13 +25,17 @@ async function demander(url, o = {}, ms = 60000) {
   return r.json();
 }
 
-// ----- OpenStreetMap : l'extrait « Alpes » de Geofabrik, trié par osmium. Un seul téléchargement, sans charger le serveur Overpass -----
+// ----- OpenStreetMap : les extraits « Alpes » et « France » de Geofabrik, triés par osmium l'un après l'autre puis réunis. Deux téléchargements, sans charger le serveur Overpass -----
 const net = v => v.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
 async function osm(pbf) {
   const tmp = mkdtempSync(join(tmpdir(), 'osm-')), run = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'] });
   try {
-    if (!pbf) { pbf = join(tmp, 'alpes.osm.pbf'); run('curl', ['-fsSL', '--retry', '5', '--retry-delay', '60', '--retry-all-errors', '-A', AGENT, '-o', pbf, EXTRAIT]); dire(`  extrait reçu : ${Math.round(statSync(pbf).size / 1e6)} Mo`) }
-    run('osmium', ['tags-filter', pbf, ...P.FILTRE, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
+    const F = [];
+    for (const [i, u] of (pbf ? pbf.split(',') : EXTRAITS).entries()) {
+      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); run('curl', ['-fsSL', '--retry', '5', '--retry-delay', '60', '--retry-all-errors', '-A', AGENT, '-o', f, u]); dire(`  extrait reçu : ${Math.round(statSync(f).size / 1e6)} Mo`) }
+      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F[i]]); if (!pbf) rmSync(f) // la place manque pour garder les deux
+    }
+    run('osmium', ['merge', ...F, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
     run('osmium', ['cat', join(tmp, 'f.osm.pbf'), '--no-progress', '-f', 'opl,add_metadata=false', '-o', join(tmp, 'f.opl')]);
     // Une ligne par objet, dans l'ordre : points, chemins, relations
     const N = new Map(), W = new Map(), E = [], grand = (b, q) => { if (q) { b.minlat = Math.min(b.minlat, q.minlat ?? q.lat); b.maxlat = Math.max(b.maxlat, q.maxlat ?? q.lat); b.minlon = Math.min(b.minlon, q.minlon ?? q.lon); b.maxlon = Math.max(b.maxlon, q.maxlon ?? q.lon) } return b }, vide = () => ({ minlat: 90, minlon: 180, maxlat: -90, maxlon: -180 });
@@ -42,7 +46,7 @@ async function osm(pbf) {
       else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e)) E.push(e) }
       else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e)) E.push(e) }
     }
-    return E;
+    return [...new Map(E.map(e => [e.type + e.id, e])).values()]; // un objet présent dans les deux extraits ne compte qu'une fois
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 async function ski(I) {
