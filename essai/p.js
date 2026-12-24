@@ -1,4 +1,4 @@
-const three=false,key='';const wmts=(layer,fmt,priv,style='normal')=>c=>`https://data.geopf.fr/${priv?'private/':''}wmts?${priv?'apikey='+encodeURIComponent(key)+'&':''}SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=${layer}&STYLE=${style}&FORMAT=image/${fmt}&TILEMATRIXSET=PM&TILEMATRIX=${c.z}&TILEROW=${c.y}&TILECOL=${c.x}`;
+const three=false,key='',store={get:()=>''};const wmts=(layer,fmt,priv,style='normal')=>c=>`https://data.geopf.fr/${priv?'private/':''}wmts?${priv?'apikey='+encodeURIComponent(key)+'&':''}SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=${layer}&STYLE=${style}&FORMAT=image/${fmt}&TILEMATRIXSET=PM&TILEMATRIX=${c.z}&TILEROW=${c.y}&TILECOL=${c.x}`;
 const swiss=l=>c=>`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/${c.z}/${c.x}/${c.y}.jpeg`;
 const fetchTile=(url,signal)=>fetch(url,{signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>createImageBitmap(b));
 const TIF=new Map(),BLK=new Map(),SCN=new Map();let blkSize=0;
@@ -21,14 +21,13 @@ const utm=(zone,lo,la)=>{const r=Math.PI/180,f=la*r,l=(lo-(zone*6-183))*r,e=.006
  const M=6378137*((1-e/4-3*e*e/64-5*e**3/256)*f-(3*e/8+3*e*e/32+45*e**3/1024)*Math.sin(2*f)+(15*e*e/256+45*e**3/1024)*Math.sin(4*f)-35*e**3/3072*Math.sin(6*f));
  return[5e5+.9996*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*p)*A**5/120),.9996*(M+N*s/c*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*p)*A**6/720))]};
 const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
-// Images des 45 derniers jours, par carreau de 0,5° ; les plus nuageuses sont écartées
-const STAC='https://earth-search.aws.element84.com/v1/search';
-const scenes=(lo,la)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return once(SCN,a+'/'+b,async()=>{const now=new Date(),old=new Date(now-45*864e5);
- const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:old.toISOString().slice(0,19)+'Z/'+now.toISOString().slice(0,19)+'Z',query:{'eo:cloud_cover':{lt:75}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','properties.s2:nodata_pixel_percentage','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});
- if(!r.ok)throw new Error(r.status);const seen=new Set();
- return(await r.json()).features.map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
-let sday=null; // date choisie, sinon la plus récente assez dégagée
-const rank=s=>{const age=(Date.now()-Date.parse(s.day))/864e5;return sday?Math.abs(Date.parse(s.day)-Date.parse(sday))/864e5+s.cloud/1e3:s.cloud+age*1.5};
+// Deux séries par carreau de 0,5° : le plein hiver (mi-février à début avril des trois dernières années, soleil haut et neige basse) ou les 45 derniers jours
+const STAC='https://earth-search.aws.element84.com/v1/search';let fresh=store.get('neige')==='recente',sday=null;
+const spans=()=>{const n=new Date(),i=d=>d.toISOString().slice(0,19)+'Z',Y=n.getFullYear()-(n.getMonth()<3?1:0);return fresh?[[i(new Date(n-45*864e5)),i(n),75]]:[0,1,2].map(k=>[`${Y-k}-02-12T00:00:00Z`,`${Y-k}-04-08T00:00:00Z`,12])};
+const scenes=(lo,la)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return once(SCN,[fresh,a,b].join('/'),async()=>{
+ const F=await Promise.all(spans().map(async([d,e,cloud])=>{const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:d+'/'+e,query:{'eo:cloud_cover':{lt:cloud}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});if(!r.ok)throw new Error(r.status);return(await r.json()).features}));
+ const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
+const rank=s=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return sday?Math.abs(t-Date.parse(sday))/864e5+s.cloud/1e3:fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08};
 const TONE=Uint8Array.from({length:4096},(_,i)=>Math.round(30+225*(1-Math.exp(-1.9*(i*5/1e4)**.8)))); // la neige au soleil garde ses nuances
 const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas');t.width=t.height=S;const g=t.getContext('2d'),I=g.createImageData(S,S),D=I.data;
  const lo=lngOf((c.x+.5)/n),la=latOf((c.y+.5)/n),corners=[[lo,la],...[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)])];
