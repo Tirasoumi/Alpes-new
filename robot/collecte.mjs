@@ -1,6 +1,6 @@
 // Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges et courses (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
-//   node robot/collecte.mjs <dossier de sortie> [--sauf ski|c2c]
+//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,courses]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const P = createRequire(import.meta.url)('../src/partage.js');
 
-const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4] : '';
+const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4].split(',') : [];
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
 const EXTRAIT = 'https://download.geofabrik.de/europe/alps-latest.osm.pbf';
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
@@ -83,11 +83,31 @@ async function camptocamp(I) {
   dire(`Camptocamp : ${faits} refuges relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${nc} liens vers des courses`);
 }
 
+// ----- Camptocamp : description des courses d'alpinisme. Une fiche inchangée n'est pas relue ; ce qui manque attend le passage suivant -----
+async function courses(I) {
+  const L = new Map(), A = {}, F = {}; let lues = 0, gardees = 0, rates = 0, suite = 0;
+  for (const k of I.c2c?.cases || []) for (const c of Object.values(lire(`c2c/${k.replace('/', '-')}.json`, { c: {} }).c)) if (P.ALPINISME(c)) L.set(c[0], c[8]);
+  if (!L.size) throw new Error('aucune course connue, copie précédente gardée');
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`courses/${n}.json`, {}));
+  dire(`Descriptions : ${L.size} courses d'alpinisme, ${Object.keys(A).length} déjà copiées`);
+  const garde = id => { if (A[id]) { F[id] = A[id]; gardees++ } else rates++ };
+  for (const [id, v] of L) {
+    if (A[id] && A[id].v === v || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id)); suite = 0; if (f) { F[id] = f; lues++; if (lues % 500 === 0) dire(`  ${lues} descriptions lues`) } else rates++ }
+    catch (x) { if (x.code !== 404) suite++; if (suite === 1 || suite === 16) dire(`  course ${id} : ${x.message}`); if (x.code === 404) rates++; else garde(id) }
+  }
+  const N = Object.keys(F).length; if (!N) throw new Error('aucune description lue');
+  const G = {}; for (const [id, f] of Object.entries(F)) (G[P.LOT(+id)] ||= {})[id] = f;
+  rmSync(join(D, 'courses'), { recursive: true, force: true }); for (let n = 0; n < P.LOTS; n++) ecrire(`courses/${n}.json`, G[n] || {});
+  I.courses = { date: jour, nombre: N, manque: rates };
+  dire(`Descriptions : ${lues} lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+}
+
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
-for (const [k, f] of [['ski', ski], ['c2c', camptocamp]]) { if (sauf === k) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'courses']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['courses', courses]]) { if (sauf.includes(k)) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\` : refuges et courses de Camptocamp.org, licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\` et \`courses/\` : refuges, courses et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

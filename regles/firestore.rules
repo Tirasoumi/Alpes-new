@@ -35,17 +35,27 @@ service cloud.firestore {
       allow delete: if moi() == u;
     }
 
+    // Un refuge, ou une course quand r vaut « c<numéro Camptocamp> » : mêmes droits, seul le contenu change
     match /refuges/{r}/passages/{p} {
       function ici() { return /databases/$(base)/documents/refuges/$(r)/passages/$(p); }
-      // Ce que l'auteur écrit : date passée, période, équipement, avis, vignettes
+      // Refuge : période, équipement oui ou non, avis. Il faut au moins une info
+      function refuge(d) {
+        return d.s in ['g', 'h'] && d.e.keys().hasOnly(['couv', 'mat', 'eau', 'douche', 'wc', 'repas', 'cuis', 'gaz', 'poele', 'bois', 'elec', 'wifi', 'cb', 'chien'])
+          && d.e.values().hasOnly([true, false]) && d.t.size() <= 600
+          && (d.e.size() > 0 || d.t.size() > 0 || d.v.size() > 0);
+      }
+      // Course : sommet ou demi-tour, puis conditions, terrain, horaire et matériel, tous facultatifs
+      function sortie(d) {
+        return d.s in ['o', 'x'] && d.e.keys().hasOnly(['co', 'ter', 'ho', 'mat']) && d.e.get('co', 1) in [1, 2, 3]
+          && d.e.get('ter', []) is list && d.e.get('ter', []).size() <= 11 && d.e.get('ter', []).hasOnly(['sec', 'mou', 'nei', 'mol', 'gla', 'reg', 'pas', 'cre', 'rim', 'cor', 'pie'])
+          && d.e.get('ho', '') is string && d.e.get('ho', '').size() <= 120 && d.e.get('mat', '') is string && d.e.get('mat', '').size() <= 200 && d.t.size() <= 2000;
+      }
+      // Ce que l'auteur écrit : date passée, contenu, vignettes
       function contenu(d) {
         return d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && timestamp.date(int(d.d[0:4]), int(d.d[5:7]), int(d.d[8:10])) <= request.time + duration.value(1, 'd')
-          && d.s in ['g', 'h'] && d.e is map && d.e.keys().hasOnly(['couv', 'mat', 'eau', 'douche', 'wc', 'repas', 'cuis', 'gaz', 'poele', 'bois', 'elec', 'wifi', 'cb', 'chien'])
-          && d.e.values().hasOnly([true, false])
-          && d.t is string && d.t.size() <= 600
-          && d.v is list && d.v.size() <= 4
+          && d.e is map && d.t is string && d.v is list && d.v.size() <= 4
           && (d.v.size() < 1 || vignette(d.v[0])) && (d.v.size() < 2 || vignette(d.v[1])) && (d.v.size() < 3 || vignette(d.v[2])) && (d.v.size() < 4 || vignette(d.v[3]))
-          && (d.e.size() > 0 || d.t.size() > 0 || d.v.size() > 0);
+          && (r.matches('^c[0-9]+$') ? sortie(d) : refuge(d));
       }
       function vignette(b) { return b is bytes && b.size() <= 40000; }
       function membre() {
