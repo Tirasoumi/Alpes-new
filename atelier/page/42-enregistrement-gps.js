@@ -93,7 +93,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
  ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
  ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)),()=>carnet(),'sorties'],
- ['Mes groupes','Skier entre amis : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
+ ['Mes groupes',POS.dit()||'Skier entre amis : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
  ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
  ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
  ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],

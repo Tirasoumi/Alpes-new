@@ -15,7 +15,7 @@ const GR=(()=>{
  // Comme vue(), sans effacer le message affiché : la page se redessine à chaque nouvelle du groupe
  const montre=(t,...c)=>{$('gdh').textContent=t;$('gdn').replaceChildren();$('gdb').replaceChildren(...c);$('gd').hidden=false};
  // La page d'un groupe et ses sous-pages partagent la même écoute, coupée dès qu'on en sort
- const fermer=k=>{if(k&&suivi&&k.startsWith('groupe '+suivi))return;stop?.();stop=null;suivi='';G=null;maj=null;PH.forEach(u=>URL.revokeObjectURL(u));PH.clear()};
+ const fermer=k=>{if(k&&suivi&&k.startsWith('groupe '+suivi))return;stop?.();stop=null;suivi='';G=null;maj=null;};
  const liste=()=>{page('groupes',liste);say('');const zone=el('div'),pied=[bouton('Créer un groupe',()=>entree(creer,'Pour créer un groupe, il faut un compte.')),bouton('J’ai un code',()=>entree(()=>entrer(''),'Pour rejoindre un groupe, il faut un compte.'),'b2')];
   const vide=el('section',{},el('h2',{},'Skier entre amis'),el('p',{},'Crée un groupe pour ton séjour et invite tes amis. Seuls ses membres voient qui en fait partie.'));vue('Mes groupes',zone,...pied);
   if(!user||!cloud?.mesGroupes)return zone.replaceChildren(vide);zone.replaceChildren(el('p',{className:'so'},'Lecture…'));
@@ -29,16 +29,16 @@ const GR=(()=>{
   const b=bouton('Continuer',async()=>{const k=propre(n.value);if(k.length!==10)return dire(r,'Le code a dix lettres et chiffres.');dire(r,'');const i=await faire(b,async()=>await cloud.chercherCode(k)||'rien');if(!i)return;if(i==='rien')return dire(r,'Aucun groupe avec ce code. Il a peut-être été renouvelé : demande le nouveau.');accueil(i)});
   vue('Rejoindre un groupe',el('section',{className:'fo'},el('label',{},'Code reçu',n),r),b);if(suite)b.click()};
  const accueil=i=>{page('groupe-accueil',()=>accueil(i));const b=bouton('Rejoindre le groupe',async()=>{if(await faire(b,()=>cloud.rejoindre(i,AVIS.pseudo))){liste();GH.length=0;ouvrir(i.id);say(`Bienvenue dans « ${i.nom} ».`,4000)}});
-  vue('Rejoindre un groupe',el('section',{},el('h2',{},i.nom),el('p',{},`Les membres du groupe verront ton pseudo, « ${AVIS.pseudo} », et ta photo si tu en mets une. Ils ne voient ni ton adresse e-mail, ni tes itinéraires, ni ta position.`)),b)};
+  vue('Rejoindre un groupe',el('section',{},el('h2',{},i.nom),el('p',{},`Les membres du groupe verront ton pseudo, « ${AVIS.pseudo} », et ta photo si tu en mets une. Ils ne voient ni ton adresse e-mail, ni tes itinéraires. Ta position reste éteinte tant que tu ne la partages pas.`)),b)};
  const ouvrir=g=>{page('groupe '+g,()=>ouvrir(g));maj=()=>peindre();
   if(suivi===g){if(G)peindre();return}fermer();suivi=g;maj=()=>peindre();vue('Groupe',el('p',{className:'so'},'Lecture…'));
-  stop=cloud.suivreGroupe(g,v=>{if(suivi!==g)return;G=v;maj?.()},()=>{if(suivi!==g)return;fermer();cloud.oublierGroupe(g).catch(()=>{});close();liste();say('Tu ne fais plus partie de ce groupe, ou il a été supprimé.',6000)},()=>{if(suivi===g&&!G)vue('Groupe',el('section',{},el('p',{},'Le groupe n’a pas pu être lu. Vérifie le réseau.'),bouton('Réessayer',()=>{fermer();ouvrir(g)},'b2')))});
+  stop=cloud.suivreGroupe(g,v=>{if(suivi!==g)return;G=v;POS.connu(g,v.nom);maj?.()},()=>{if(suivi!==g)return;fermer();POS.oublie(g);cloud.oublierGroupe(g).catch(()=>{});close();liste();say('Tu ne fais plus partie de ce groupe, ou il a été supprimé.',6000)},()=>{if(suivi===g&&!G)vue('Groupe',el('section',{},el('p',{},'Le groupe n’a pas pu être lu. Vérifie le réseau.'),bouton('Réessayer',()=>{fermer();ouvrir(g)},'b2')))});
   setTimeout(()=>{if(suivi===g&&!G&&navigator.onLine===false)vue('Groupe',el('section',{},el('p',{},'Pas de réseau : le groupe s’affichera à son retour.')))},4000)};
  const chef=()=>G.u===G.moi;
  const peindre=()=>{const h=$('gd').hidden?0:$('gd').scrollTop,s=G.sj[G.sj.length-1],b=el('div',{className:'bng'});b.innerHTML=$('prm').innerHTML&&`<svg viewBox="0 0 400 178" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${$('prm').innerHTML}</svg>`;
   montre(G.nom,b,el('div',{className:'pile'},...G.membres.map(portrait)),el('p',{className:'dtg'},dates(s)),
    el('section',{},el('h2',{},G.membres.length>1?`${G.membres.length} membres`:'Tu es seul pour l’instant'),el('div',{className:'grm'},...G.membres.map(m=>el('div',{},portrait(m),el('b',{},nomDe(m)),...(m.u===G.u?[el('small',{},'créateur')]:[]))))),
-   bouton('Inviter quelqu’un',()=>inviter()),
+   ...(G.membres.length>1?[POS.reglage(G),bouton('Voir le groupe sur la carte',()=>POS.montrer(G.id,G.nom)),bouton('Inviter quelqu’un',()=>inviter(),'b2')]:[bouton('Inviter quelqu’un',()=>inviter())]),
    menu(['profil','Mon pseudo et ma photo','Ce que le groupe voit de toi',()=>fiche()],chef()&&['reglages','Gérer le groupe','Nom, dates, membres, code',()=>gerer()]),
    el('button',{type:'button',className:'b2',onclick:()=>partir()},'Quitter le groupe'));$('gd').scrollTop=h};
  const inviter=()=>{page(`groupe ${G.id} inviter`,()=>inviter());const peins=()=>{const lien=SITE+'#groupe='+G.code,q=cloud.qr(lien),im=el('div',{className:'qr',role:'img','aria-label':'QR code d’invitation'});im.innerHTML=`<svg viewBox="-3 -3 ${q.n+6} ${q.n+6}" shape-rendering="crispEdges" aria-hidden="true"><path d="${q.d}" fill="currentColor"/></svg>`;
@@ -52,7 +52,7 @@ const GR=(()=>{
     el('section',{},el('h2',{},'Code d’invitation'),el('p',{className:'so'},'Renouvelle-le s’il a trop circulé. L’ancien ne marche plus, et les membres restent.'),el('b',{className:'cod'},beau(G.code)),el('div',{className:'du',style:'grid-template-columns:1fr'},AVIS.deux('Renouveler le code',x=>faire(x,()=>cloud.renouveler(G)).then(o=>o&&say('Nouveau code prêt.',3000)),''))),
     AVIS.deux('Supprimer le groupe',x=>finir(x,()=>cloud.supprimerGroupe(suivi),'Groupe supprimé pour tout le monde.'),'b2 w'));$('gd').scrollTop=h};maj=peins;peins()};
  // Pendant qu'on part, l'écoute se tait : elle dirait « tu ne fais plus partie du groupe »
- const finir=async(b,f,m)=>{const g=suivi,s=maj;stop?.();stop=null;if(await faire(b,f)){fermer();close();liste();say(m,4000)}else{suivi='';maj=s;ouvrir(g)}};
+ const finir=async(b,f,m)=>{const g=suivi,s=maj;stop?.();stop=null;if(await faire(b,f)){fermer();POS.oublie(g);close();liste();say(m,4000)}else{suivi='';maj=s;ouvrir(g)}};
  const partir=()=>{page(`groupe ${G.id} partir`,()=>partir());const autres=G.membres.filter(m=>m.u!==G.moi),nom=G.nom,g=G.id;maj=null;const seul=chef()&&!autres.length,b=bouton(seul?'Supprimer le groupe':'Quitter le groupe',()=>finir(b,()=>cloud.quitter(g),seul?'Groupe supprimé.':`Tu as quitté « ${nom} ».`),seul?'b2 w':'bt');
   vue('Quitter le groupe',el('section',{},el('h2',{},nom),el('p',{},'Ton pseudo et ta photo disparaissent du groupe. Pour revenir, il te faudra le code.'),...(chef()?[el('p',{},autres.length?`Tu l’as créé : ${autres[0].a} prendra la suite.`:'Tu es seul : le groupe sera supprimé.')]:[])),b,bouton('Rester',()=>reculer(),'b2'))};
  // Pseudo et photo : les mêmes dans tous mes groupes
@@ -68,4 +68,4 @@ const GR=(()=>{
  {const c=propre(location.hash.startsWith('#groupe=')?location.hash:'');if(c.length===10){attente=c;history.replaceState(history.state,'',location.pathname+location.search)}}
  addEventListener('hashchange',()=>{if(!location.hash.startsWith('#groupe='))return;const c=propre(location.hash);history.replaceState(history.state,'',location.pathname+location.search);if(c.length===10){attente=c;compte()}});
  const compte=()=>{if(suivi&&G&&G.moi!==user?.uid){fermer();close()}if(!attente)return;const c=attente;attente='';setTimeout(()=>entree(()=>entrer(c,true),'Un ami t’invite dans son groupe. Pour le rejoindre, il faut un compte.'))};
- return{liste,compte,fermer}})();
+ return{liste,compte,fermer,redire:()=>{if(G&&!$('gd').hidden)maj?.()},taire:()=>{maj=null}}})();

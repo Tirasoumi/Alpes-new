@@ -37,6 +37,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `32`, `34` | refuges ; onglet Communauté (passages publiés, règlement, filtres, modération) |
 | `33` | calques et activités |
 | `35` | groupes d'amis : créer, inviter, rejoindre, gérer, quitter |
+| `36` | position partagée avec un groupe, membres sur la carte |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |

@@ -66,7 +66,7 @@ with sync_playwright() as p:
     def autre(u,h='',compte=True):
       pg.evaluate("([u,c])=>{localStorage.zMoi=u;c?localStorage.zU='1':localStorage.removeItem('zU')}",[u,compte]);N[0]+=0;pg.goto(f'http://localhost:8124/index.html?{u}{h}');pg.wait_for_timeout(1500)
     code=G('code');autre('ami','#groupe='+code,False);dit('invité sans compte',pg.inner_text('#gt'),'Un ami t’invite');ph('invite');pg.click('#gto');pg.wait_for_timeout(500);fermeWel();pg.fill('#ap','Paul');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(600)
-    dit('accueil',gd(),'Les Plagnards','« Paul »','ni ta position');egal('code retiré de l’adresse',pg.evaluate('location.hash'),'');zones('accueil');ph('accueil');bt('Rejoindre le groupe').click();pg.wait_for_timeout(400);dit('entré',gd(),'8 membres','Léa');egal('pas de gestion','Gérer le groupe' in gd(),False);dit('bienvenue',msg(),'Bienvenue')
+    dit('accueil',gd(),'Les Plagnards','« Paul »','Ta position reste éteinte');egal('code retiré de l’adresse',pg.evaluate('location.hash'),'');zones('accueil');ph('accueil');bt('Rejoindre le groupe').click();pg.wait_for_timeout(400);dit('entré',gd(),'8 membres','Léa');egal('pas de gestion','Gérer le groupe' in gd(),False);dit('bienvenue',msg(),'Bienvenue')
     # Retiré pendant qu'il regarde
     pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);delete d.G.g0.m.ami;localStorage.zG=JSON.stringify(d);[...__ecoutes].forEach(f=>f())})()");pg.wait_for_timeout(400);dit('prévenu',msg(),'Tu ne fais plus partie');egal('plus rien à lire','Léa' in gd(),False)
     # Code tapé à la main
