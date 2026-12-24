@@ -115,14 +115,14 @@ const haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,
 const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(PHOTO,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
  const Y=new Float32Array(65536);for(let k=0;k<65536;k++)Y[k]=D[k*4+3]<255?-1:(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;return Y})};
 // Manteau neigeux d'une tuile (zoom 14 au plus) : part enneigée et lumière. Bandes verte et infrarouge moyen : la neige brille dans l'une et pas dans l'autre.
-const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),K=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
+const manteau=async(c,fresh,fin)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),K=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
  for(const l of await Promise.all((c.z>10?[[.5,.5],[-e,-e],[1+e,-e],[-e,1+e],[1+e,1+e]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),fresh))))for(const s of l)all.set(s.id,s);
  const G=8,st=S/G,late=new Float32Array(N).fill(-1);let hole=N,tries=0;
  for(const s of[...all.values()].sort((a,b)=>rank(a,fresh)-rank(b,fresh))){if(hole<(tries?N*.012:1)||tries>9)break;
   const P=[];let lx=9,ly=9,hx=-9,hy=-9;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at((i*st-m)/256,(j*st-m)/256)),a=(x-s.x)/109800,b=(s.y-y)/109800;P.push(a,b);if(a<lx)lx=a;if(a>hx)hx=a;if(b<ly)ly=b;if(b>hy)hy=b}
   if(hx<0||hy<0||lx>=1||ly>=1)continue;const pos=(x,y,o)=>{const u=x/st,v=y/st,i=u|0,j=v|0,p=u-i,q=v-j,z=(j*(G+1)+i)*2+o,w=z+(G+1)*2;return(P[z]*(1-p)+P[z+2]*p)*(1-q)+(P[w]*(1-p)+P[w+2]*p)*q};
   if(tries){let use=false;for(let y=4;y<S&&!use;y+=8)for(let x=4;x<S;x+=8){if(F[y*S+x]>=0)continue;const a=pos(x,y,0),b=pos(x,y,1);if(a>=0&&b>=0&&a<1&&b<1){use=true;break}}if(!use)continue}
-  tries++;const R=[];try{for(const[u,min]of[[s.g,c.z>13?10:20],[s.g.replace(/B03(\.\w+)$/,'B11$1'),20]]){const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
+  tries++;const R=[];try{for(const[u,min]of[[s.g,fin?10:20],[s.g.replace(/B03(\.\w+)$/,'B11$1'),20]]){const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
    for(let b=cl(ly*q.w-1)/q.t|0;b<=(cl(hy*q.w+1)/q.t|0);b++)for(let a=cl(lx*q.w-1)/q.t|0;a<=(cl(hx*q.w+1)/q.t|0);a++){const i=b*ch+a;J.push(block(u,lv,i).then(d=>{A[i]=d}))}await Promise.all(J);R.push({w:q.w,W,ch,t:q.t,A})}}catch{miss=true;continue}
   const get=({w,W,ch,t,A},u,v)=>{let x=u*w-.5,y=v*w-.5;x=x<0?0:x>W?W:x;y=y<0?0:y>W?W:y;const a=x|0,b=y|0,p=x-a,r=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b,i=(b/t|0)*ch,i1=(b1/t|0)*ch,j=a/t|0,j1=a1/t|0,k=(b%t)*t,k1=(b1%t)*t;return(A[i+j][k+a%t]*(1-p)+A[i+j1][k+a1%t]*p)*(1-r)+(A[i1+j][k1+a%t]*(1-p)+A[i1+j1][k1+a1%t]*p)*r};
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x;if(F[k]>=0)continue;const a=pos(x+.5,y+.5,0),b=pos(x+.5,y+.5,1);if(a<0||b<0||a>=1||b>=1)continue;const g=get(R[0],a,b);if(!g)continue;const i=get(R[1],a,b),d=(g-i)/(g+i+1),f=Math.max(0,Math.min(1,(d-.05)/.42))*Math.max(0,Math.min(1,(g-150)/500));
@@ -148,7 +148,7 @@ const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).
  const[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
  const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(PHOTO,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
  const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,Rm=Math.max(1,Math.round(22*Nm/(res*Z))),mm=4*Rm+2;
- const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh)),photo(),nappe(clair,zm,c,Nm,mm)]);
+ const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,c.z>14,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh,c.z>14)),photo(),nappe(clair,zm,c,Nm,mm)]);
  if(signal?.aborted)throw new Error('annulé');if(a.status==='rejected'||b.status==='rejected')return old();
  const M=a.value,t=b.value,g=t.getContext('2d'),I=g.getImageData(0,0,Z,Z),D=I.data,A=new Float32Array(Z*Z);t.day=M.day;t.miss=!!t.miss||M.miss||e.status==='rejected';let vide=false;
  for(let k=0;k<Z*Z;k++)A[k]=(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;const Y=flou(A,Z,Math.round(.8/res));
@@ -190,7 +190,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-6',MAXT=1500;
+const TUILES='grossecarte-tuiles-7',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
