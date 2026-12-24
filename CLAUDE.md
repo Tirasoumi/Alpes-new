@@ -40,6 +40,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par jour, séjours, trophées |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
+| `39` | aller à ski : trajet par pistes et remontées, ouvertures du jour |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |

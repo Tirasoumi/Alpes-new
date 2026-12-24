@@ -64,7 +64,7 @@ $('rx').onclick=()=>{const old=[wps,segs,rid,$('gn').value,act,goal,chg,dos],los
  if(lost)say(old[2]?'Modifications abandonnées.':'Tracé abandonné.',7000,['Annuler l’abandon',()=>{if(tracing)return;restore(old);trace(true);lists();run()}])};
 const restore=p=>{[wps,segs,rid]=p;$('gn').value=p[3];act=p[4];goal=p[5];chg=p[6];dos=p[7]};
 // Le + ouvre un menu : nouvel itinéraire ou itinéraires enregistrés
-const menu=on=>{$('menu').hidden=!on;document.body.classList.toggle('menu',on);$('rt').setAttribute('aria-expanded',on);if(on){say('');panel('');seek(false);$('mq').textContent=`(${routes.length})`}};
+const menu=on=>{$('menu').hidden=!on;document.body.classList.toggle('menu',on);$('rt').setAttribute('aria-expanded',on);if(on){say('');panel('');seek(false);$('mq').textContent=`(${routes.length})`;$('ms').hidden=!favs().includes('piste')}};
 $('rt').onclick=()=>menu($('menu').hidden);$('veil').onclick=()=>menu(false);$('mn').onclick=()=>{menu(false);create()};$('mk').onclick=()=>{menu(false);tab='i';$('fb').onclick();rub('sav')};
 addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 // Aller au profil, à la carte ou à la recherche referme le menu

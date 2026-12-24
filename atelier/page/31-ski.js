@@ -40,7 +40,7 @@ const STA=(()=>{
    return O.map(o=>({...o,id:w.id,x:'p',n:[w.f&&!dedans(w.f,w.n)?w.f:'',w.n].filter(Boolean).join(' '),c:PISTE[w.c],a:w.a,g:w.g,e:w.e,m:mi(o.lines[0])}))}).sort((a,b)=>b.d-a.d);
   R=lot(T,w=>w.n?w.t+w.n:w.id).flatMap(g=>chain(g.map(x=>x.l)).map(([d,l])=>{const w=g.find(x=>x.l.includes(l[0]))||g[0],k=MONTE[w.t]?w.t:'drag';return{d,lines:[l],id:w.id,x:'r',k,n:w.n||w.f,s:TIRE[w.t]||'',o:w.o,t:w.d,h:w.k,m:mi(l)}})).sort((a,b)=>b.d-a.d)};
  let fin=false,enDom=false,encore=false;const trait=()=>{gL.clearLayers();fin=map.getZoom()>=12;if(three||!fin)return;const o={renderer:kc,interactive:false,smoothFactor:1.2},C=new Map();for(const p of P)if(!p.a){const c=p.c?.[1]||'#5e7a90';C.has(c)||C.set(c,[]);C.get(c).push(...p.lines)}
-  const e=sel?.22:1;for(const p of P)if(p.a)L.polygon(p.lines[0],{...o,stroke:false,fillColor:p.c?.[1]||'#5e7a90',fillOpacity:.22*e}).addTo(gL);
+  const e=sel?.22:PISTER.lignes().length?.4:1;for(const p of P)if(p.a)L.polygon(p.lines[0],{...o,stroke:false,fillColor:p.c?.[1]||'#5e7a90',fillOpacity:.22*e}).addTo(gL);
   const T=[...C.values()].flat(),M=R.flatMap(q=>q.lines);if(T.length)L.polyline(T,{...o,color:'#fff',weight:5,opacity:.75*e}).addTo(gL);for(const[c,l]of C)L.polyline(l,{...o,color:c,weight:3,opacity:e}).addTo(gL);
   if(M.length){L.polyline(M,{...o,color:'#fff',weight:5.5,opacity:.9*e}).addTo(gL);L.polyline(M,{...o,color:'#17364f',weight:2.4,opacity:e}).addTo(gL);L.polyline(M,{...o,color:'#17364f',weight:7,dashArray:'1.5 13',lineCap:'butt',opacity:e}).addTo(gL)}
   if(sel){const c=teinte(sel),b=sel.lines[0];L.polyline(sel.lines,{...o,color:'#fff',weight:10}).addTo(gL);L.polyline(sel.lines,{...o,color:c,weight:5.5}).addTo(gL);if(!sel.a)for(const q of[b[0],b[b.length-1]])L.circleMarker(q,{renderer:kc,interactive:false,radius:6,color:c,weight:3,fillColor:'#fff',fillOpacity:1}).addTo(gL)}};
@@ -100,9 +100,12 @@ const STA=(()=>{
    // Remontées qui arrivent au départ de la piste, et celles qui partent de son arrivée
    if(q.x==='p'){const bout=o=>[o.lines[0][0],o.lines[0][o.lines[0].length-1]],pres=p=>R.filter(o=>o.n&&bout(o).some(e=>dist(e,p)<130)),H=pres(t[0]),B=pres(t[t.length-1]).filter(o=>!H.includes(o)),nom=A=>[...new Set(A.map(o=>`${o.n} (${MONTE[o.k][0].toLowerCase()})`))].slice(0,4).join(', ');L1.push(['Au départ',nom(H)],['En bas',nom(B)])}}
   if(!st.length&&q.x==='r')L1.push(['Durée',mn],['Débit',q.h?`${nf.format(q.h)} personnes par heure`:'']);
-  if(q.x==='p'){const g={classic:'damée',mogul:'à bosses',backcountry:'non damée'}[q.g];if(g)L1.push(['Entretien',g]);if(q.e==='yes')L1.push(['Éclairage','oui'])}if(dl.isConnected)dl.replaceWith(lignes(L1))};
+  if(q.x==='p'){const g={classic:'damée',mogul:'à bosses',backcountry:'non damée'}[q.g];if(g)L1.push(['Entretien',g]);if(q.e==='yes')L1.push(['Éclairage','oui'])}if(dl.isConnected){const y=el('button',{type:'button',className:'aj',onclick:()=>PISTER.vers(q,t?.[0])},'Y aller à ski');dl.replaceWith(lignes(L1),...(q.a||!t?[]:[y]))}};
  // Toucher une remontée ou une piste
- const clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}if(map.getZoom()<13)return;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}if(b)detail1(b)};
+ const sous=e=>{if(map.getZoom()<13)return null;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}return b},
+ clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}const b=sous(e);if(b)detail1(b)},
+ // Carreaux tels que le robot les range, pour le calcul d'un trajet
+ brut=async N=>{await domaine(N,()=>{});return N.map(([x,y])=>cases.get(x+'/'+y)).filter(Boolean)};
  map.on('dragstart zoomstart',()=>{essai=0});map.on('zoomend',()=>{if(fin!==map.getZoom()>=12)trait()});map.on('moveend',maj);
  // Piste ou remontée la plus proche d'un endroit, à 120 m au plus, ou rien
  const proche=async q=>{const c=norm([q[1],q[0]]).map(v=>Math.floor(v*2048)),k=c.join('/');await domaine([c],()=>{});const D=cases.get(k);if(!D)return'';const kx=111195*Math.cos(q[0]*rad),pt=p=>[(p[1]-q[1])*kx,(p[0]-q[0])*111195];let m=120,w=null,t='';
@@ -118,4 +121,4 @@ const STA=(()=>{
    for(let i=1;i<S.length;i++){const d=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);T+=d;let m=35,n='';for(const w of V){const e=loin(w,S[i]);if(w.t==='r'){if(e<25)U.set(w.n,(U.get(w.n)||0)+1)}else if(e<m){m=e;n=w.n}}if(n)N.set(n,(N.get(n)||0)+d)}
    // Une descente en cabine suit le câble, tout droit ; un skieur sous le câble tourne
    const f=S[S.length-1],droit=T<1.06*Math.hypot(f[0]-S[0][0],f[1]-S[0][1]);return{r:droit&&S.length>5&&Math.max(0,...U.values())>=.85*(S.length-1),p:[...N].filter(x=>x[1]>=150).map(x=>x[0])}})};
- return{maj,clic,proche,descentes,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
+ return{maj,clic,sous,pale:()=>trait(),brut,proche,descentes,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
