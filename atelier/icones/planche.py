@@ -3,7 +3,8 @@ import os
 ICI=os.path.dirname(os.path.abspath(__file__))
 from dessins import *
 import re
-USAGE=[k for k in I if k not in('velo','ajouter')]
+# Pleines : la montagne (activités, refuges, remontées, équipements) et les boutons de la carte
+USAGE=[k for k in I if k not in('velo','ajouter','recherche','itineraires','enregistrer','importer','nouveau','carte','profil','auto','soleil','lune','activites','sauvegardes','vitesses','sorties','records','avalanche','livre','cotations','reglages')]
 out=[]
 for k in USAGE:
     d=I[k][1]('a-'+k)
@@ -12,7 +13,9 @@ for k in USAGE:
     out.append(f'<symbol id="i-{k}" viewBox="0 0 48 48">{d}</symbol>')
 import json
 T=json.load(open(os.path.join(ICI,'trait.json')))
-for k in USAGE:
+# Au trait : les menus seulement. Tout le reste est plein
+MENUS='recherche itineraires enregistrer importer nouveau carte profil auto soleil lune activites sauvegardes vitesses sorties avalanche livre cotations reglages'.split()
+for k in MENUS:
     d=T.get(k)
     if d:
         d=re.sub(r'(\d\.\d*?[1-9])0+(?=\D)',r'\1',d);d=re.sub(r'(?<=\d)\.0+(?=\D)','',d);out.append(f'<symbol id="t-{k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{d}</g></symbol>')
