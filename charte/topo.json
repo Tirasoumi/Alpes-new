@@ -1,0 +1,65 @@
+{
+ "nom": "Topo",
+ "roles": {
+  "fond": "#f2f4f0",
+  "pan": "#ffffff",
+  "trait": "#cfd7d0",
+  "encre": "#16241f",
+  "doux": "#52625a",
+  "act": "#16241f",
+  "surAct": "#ffffff",
+  "acc": "#c2410c",
+  "surAcc": "#ffffff",
+  "sel": "#16241f",
+  "surSel": "#ffffff",
+  "trace": "#e8500a"
+ },
+ "couleurs": [
+  "#16241f",
+  "#52625a",
+  "#b3261e",
+  "#c2410c",
+  "#cfd7d0",
+  "#e8500a",
+  "#f2f4f0",
+  "#ffffff"
+ ],
+ "arrondis": [
+  "8px",
+  "6px",
+  "3px",
+  "50%"
+ ],
+ "textes": [
+  "13px",
+  "14px",
+  "15px",
+  "16px",
+  "18px",
+  "22px",
+  "27px",
+  "32px"
+ ],
+ "graisses": [
+  "500",
+  "600",
+  "700"
+ ],
+ "traits": [
+  "1.75"
+ ],
+ "ombres": [
+  "0 1px 3px rgba(22,36,31,.18)",
+  "none"
+ ],
+ "polices": [
+  "'Barlow',Arial,sans-serif",
+  "'Barlow Semi Condensed','Arial Narrow',sans-serif",
+  "inherit"
+ ],
+ "bordure": "1px solid #CFD7D0",
+ "icones": [
+  "Trait de 1,75, bouts droits, angles nets, jamais de remplissage.",
+  "Une surface = un contour ; les détails sont des traits de même épaisseur."
+ ]
+}

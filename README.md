@@ -46,3 +46,7 @@ Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs Open
 Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.apk
 
 Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub compile un APK non signé (branche `a-signer`) ; la version signée est publiée dans la branche `apk`. Avec un secret `ANDROID_KEY`, la signature et la publication deviennent automatiques.
+
+## Charte graphique
+
+Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/charte.py` contrôle la page : il tourne avant chaque fabrication de l'appli et l'arrête en cas d'écart. L'agent `.claude/agents/charte.md` relit le reste (icônes, contraste, zones à toucher, textes).

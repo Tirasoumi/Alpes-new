@@ -1,0 +1,72 @@
+{
+ "note": "Couleurs dictées par le terrain ou par la carte. Elles ne servent jamais à habiller l'interface.",
+ "pistes": {
+  "verte": "#17803a",
+  "bleue": "#1259c3",
+  "rouge": "#c81e37",
+  "noire": "#1b1b1f",
+  "non sécurisée": "#c96a00",
+  "inconnue": "#6b7a74"
+ },
+ "avalanche": [
+  "#ccff66",
+  "#ffff00",
+  "#ff9900",
+  "#e00000",
+  "#1b1b1f"
+ ],
+ "itineraires": [
+  "#7b2cbf",
+  "#c2410c",
+  "#0b7285",
+  "#2b7a2b"
+ ],
+ "dossiers": [
+  "#14211d",
+  "#b3124f",
+  "#1769e0",
+  "#1f7a3f",
+  "#c65a00",
+  "#6a3fb5"
+ ],
+ "relief3d": [
+  "#4f8fd0",
+  "#d5e7f5",
+  "#dbe7ef",
+  "#cfd8d2",
+  "#a9c8e4"
+ ],
+ "gps": [
+  "#0a56c4",
+  "#ffffff"
+ ],
+ "couleurs": [
+  "#0a56c4",
+  "#0b7285",
+  "#1259c3",
+  "#14211d",
+  "#1769e0",
+  "#17803a",
+  "#1b1b1f",
+  "#1f7a3f",
+  "#2b7a2b",
+  "#4f8fd0",
+  "#6a3fb5",
+  "#6b7a74",
+  "#7b2cbf",
+  "#a9c8e4",
+  "#b3124f",
+  "#c2410c",
+  "#c65a00",
+  "#c81e37",
+  "#c96a00",
+  "#ccff66",
+  "#cfd8d2",
+  "#d5e7f5",
+  "#dbe7ef",
+  "#e00000",
+  "#ff9900",
+  "#ffff00",
+  "#ffffff"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "nom": "Balise",
+ "roles": {
+  "fond": "#f0f0ec",
+  "pan": "#ffffff",
+  "trait": "#141414",
+  "encre": "#141414",
+  "doux": "#4b4b46",
+  "act": "#141414",
+  "surAct": "#ffffff",
+  "acc": "#ffc800",
+  "surAcc": "#141414",
+  "sel": "#ffc800",
+  "surSel": "#141414",
+  "trace": "#141414"
+ },
+ "couleurs": [
+  "#0a56c4",
+  "#141414",
+  "#4b4b46",
+  "#b3261e",
+  "#f0f0ec",
+  "#ffc800",
+  "#ffffff"
+ ],
+ "arrondis": [
+  "4px",
+  "3px",
+  "2px",
+  "50%"
+ ],
+ "textes": [
+  "13px",
+  "14px",
+  "15px",
+  "16px",
+  "18px",
+  "22px",
+  "27px",
+  "32px"
+ ],
+ "graisses": [
+  "500",
+  "600",
+  "700",
+  "800"
+ ],
+ "traits": [
+  "2.6",
+  "1.9",
+  "1"
+ ],
+ "ombres": [
+  "none",
+  "none"
+ ],
+ "polices": [
+  "'Archivo',Arial,sans-serif",
+  "'Archivo',Arial,sans-serif",
+  "inherit"
+ ],
+ "bordure": "2px solid #141414",
+ "icones": [
+  "Formes pleines, détails en réserve (1,9). Les éléments sans surface sont des traits de 2,6.",
+  "Icône noire sur jaune ou blanc ; jaune sur noir pour les remontées sur la carte."
+ ]
+}

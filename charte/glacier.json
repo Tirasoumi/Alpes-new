@@ -1,0 +1,70 @@
+{
+ "nom": "Glacier",
+ "roles": {
+  "fond": "#0c1a28",
+  "pan": "#15283a",
+  "trait": "#2d465c",
+  "encre": "#f1f7fb",
+  "doux": "#a9becf",
+  "act": "#8ee3ff",
+  "surAct": "#08202e",
+  "acc": "#ff7a45",
+  "surAcc": "#1d0a02",
+  "sel": "#8ee3ff",
+  "surSel": "#08202e",
+  "trace": "#ff7a45"
+ },
+ "couleurs": [
+  "#08202e",
+  "#0c1a28",
+  "#15283a",
+  "#1d0a02",
+  "#2d465c",
+  "#8ee3ff",
+  "#a9becf",
+  "#f1f7fb",
+  "#ff7a45",
+  "#ffb4a6"
+ ],
+ "arrondis": [
+  "18px",
+  "26px",
+  "34px",
+  "22px",
+  "12px",
+  "8px",
+  "50%"
+ ],
+ "textes": [
+  "13px",
+  "14px",
+  "15px",
+  "16px",
+  "18px",
+  "22px",
+  "27px",
+  "32px"
+ ],
+ "graisses": [
+  "500",
+  "600",
+  "700",
+  "800"
+ ],
+ "traits": [
+  "2"
+ ],
+ "ombres": [
+  "0 6px 18px rgba(4,12,20,.38)",
+  "none"
+ ],
+ "polices": [
+  "'Red Hat Text',Arial,sans-serif",
+  "'Red Hat Display',Arial,sans-serif",
+  "inherit"
+ ],
+ "bordure": "1px solid #2D465C",
+ "icones": [
+  "Trait de 2, bouts et angles ronds, surfaces remplies à 28 % de la couleur du trait."
+ ]
+}
