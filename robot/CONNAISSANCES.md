@@ -81,5 +81,5 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 - v67 : charte définitive (blanc, bleu nuit, un seul rouge ; icônes pleines pour la montagne, au trait pour les menus) : pas concerné.
 - v66 : code source rangé dans `atelier/`, balises d'installation rétablies : pas concerné.
 - v65 : nom GROSSECARTE, trois jeux de couleurs et icônes au trait à l'essai, profil refait, une icône de refuge passe devant un tracé enregistré quand on la touche : pas concerné. Premier passage complet du robot réussi (666 carreaux de pistes, 2 052 refuges, 11 060 courses).
-- v64 : les pistes viennent de l'extraits « Alpes » et « France » de Geofabrik et non plus du serveur Overpass, trop chargé pour tout lire d'un coup. Même rangement, même format. `src/partage.js` contient les filtres communs.
+- v64 : les pistes viennent de l'extrait « Alpes » de Geofabrik et non plus du serveur Overpass, trop chargé pour tout lire d'un coup. Même rangement, même format. `src/partage.js` contient les filtres communs.
 - v63 : création du robot. Charte Adret et choix jour ou nuit : pas concerné.
