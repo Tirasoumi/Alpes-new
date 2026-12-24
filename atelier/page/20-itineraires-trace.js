@@ -77,7 +77,7 @@ const ski=async(a,b)=>{const m=.012,x0=Math.floor((Math.min(a[1],b[1])-m)*10),x1
 
 // Chaque activité a son réseau et ses moteurs, essayés dans l'ordre
 // `best` : demandes comparées entre elles selon la priorité. `use` : secours, essayés un par un si aucune n'aboutit.
-// `pace` : km/h à plat, m/h en montée, m/h en descente ; sert au temps estimé.
+// `pace` : km/h à plat, m/h en montée, m/h en descente ; sert au temps estimé. `elec` : la même chose à vélo électrique, estimée. `voie` : propose « Par la route ».
 const GOALS={temps:'Meilleur temps',court:'Plus court',plat:'Moins de D+'};
 const IGN=['IGN',ign],BR=p=>['BRouter',brouter(p)],OS=n=>['OSRM',osrm(n)];
 const V=(costing,o,strict)=>g=>[['Valhalla',valhalla(costing,o,2)],...(g==='court'?[['Valhalla',valhalla(costing,{...o,...strict,shortest:true},1)]]:g==='plat'?[['Valhalla',valhalla(costing,{...o,use_hills:0},2)]]:[])];
@@ -89,34 +89,42 @@ const ACTS={
  rando:{detour:3,found:'Sentier balisé',name:'À pied',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
  trail:{detour:3,found:'Sentier connu',name:'Trail',on:'Sur sentiers',none:'sentier',pace:[9,800,1600],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.5,sidewalk_factor:1.5})),use:[BR('hiking-mountain')]},
  alpi:{detour:2.5,found:'Sentier connu',name:'Alpinisme',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]},
- route:{detour:Infinity,found:'Route',name:'Vélo de route',on:'Sur routes',none:'route cyclable',pace:[25,800],tar:true,best:g=>[['Valhalla',valhalla('bicycle',TAR,2,STREET)],...(g==='court'?[['Valhalla',valhalla('bicycle',{...TAR,shortest:true},1,STREET)]]:[['Valhalla',valhalla('bicycle',{...TAR,use_hills:0},1,STREET)]])],use:[['Valhalla',valhalla('bicycle',TAR)],BR('fastbike'),OS('bike')]},
- gravel:{detour:2.5,found:'Itinéraire gravel connu',name:'Gravel',on:'Sur chemins',none:'chemin cyclable',pace:[18,650],best:bike({bicycle_type:'Cross',use_roads:.2,use_hills:.6,avoid_bad_surfaces:.1}),use:[BR('trekking'),OS('bike')]},
- vtt:{detour:2.5,found:'Itinéraire VTT connu',name:'VTT',on:'Sur chemins',none:'chemin cyclable',pace:[13,550],best:bike({bicycle_type:'Mountain',use_roads:0,use_hills:.9,avoid_bad_surfaces:0}),use:[BR('trekking'),OS('bike')]},
+ route:{detour:Infinity,found:'Route',name:'Vélo de route',on:'Sur routes',none:'route cyclable',pace:[25,800],velo:true,elec:[25,1100],tar:true,best:g=>[['Valhalla',valhalla('bicycle',TAR,2,STREET)],...(g==='court'?[['Valhalla',valhalla('bicycle',{...TAR,shortest:true},1,STREET)]]:[['Valhalla',valhalla('bicycle',{...TAR,use_hills:0},1,STREET)]])],use:[['Valhalla',valhalla('bicycle',TAR)],BR('fastbike'),OS('bike')]},
+ gravel:{detour:2.5,found:'Itinéraire gravel connu',name:'Gravel',on:'Sur chemins',none:'chemin cyclable',pace:[18,650],velo:true,elec:[18,1000],best:bike({bicycle_type:'Cross',use_roads:.2,use_hills:.6,avoid_bad_surfaces:.1}),use:[BR('trekking'),OS('bike')]},
+ vtt:{detour:2.5,found:'Itinéraire VTT connu',name:'VTT',on:'Sur chemins',none:'chemin cyclable',pace:[13,550,1500],velo:true,elec:[13,1000,1500],voie:true,best:bike({bicycle_type:'Mountain',use_roads:0,use_hills:.9,avoid_bad_surfaces:0}),use:[BR('trekking'),OS('bike')]},
  ski:{detour:3,found:'Itinéraire de ski connu',name:'Ski de rando',on:'Sur tracés',none:'tracé de ski de rando',pace:[4,400,2000],best:()=>[['Tracés',ski]],use:[]},
  autre:{detour:3,found:'Chemin connu',name:'Autre',on:'Sur chemins',none:'chemin',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]}};
 const long=t=>{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);return d};
 // Vitesses réglées par l'utilisateur, par activité ; à défaut, celles d'ACTS
 const nd=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1}),LIM=[[1,60],[50,3000],[50,10000]];
-const okPace=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>ACTS[k]&&Array.isArray(v)&&v.length===ACTS[k].pace.length&&v.every((x,i)=>Number.isFinite(x)&&x>=LIM[i][0]&&x<=LIM[i][1])));
-let mine={};try{mine=okPace(JSON.parse(store.get('vitesses')))}catch{}
-const pace=k=>mine[k]||ACTS[k].pace;
+// À vélo électrique, les vitesses réglées sont rangées à part, sous « vtt-e » : on retrouve les siennes en changeant de vélo
+const deBase=c=>{const k=c.replace(/-e$/,''),A=Object.hasOwn(ACTS,k)&&ACTS[k];return A?c===k?A.pace:A.elec:null};
+// Une vitesse de descente ajoutée depuis (VTT) complète un ancien réglage au lieu de l'effacer
+const okPace=o=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).map(([k,v])=>{const d=deBase(k);return[k,d&&Array.isArray(v)&&v.length===2&&d.length===3&&/^vtt/.test(k)?[...v,d[2]]:v,d]}).filter(([,v,d])=>d&&Array.isArray(v)&&v.length===d.length&&v.every((x,i)=>Number.isFinite(x)&&x>=LIM[i][0]&&x<=LIM[i][1])).map(([k,v])=>[k,v]));
+const okElec=o=>(Array.isArray(o)?o:[]).filter((k,i,t)=>ACTS[k]?.elec&&t.indexOf(k)===i).sort();
+let mine={},elec=[];try{mine=okPace(JSON.parse(store.get('vitesses')))}catch{}try{elec=okElec(JSON.parse(store.get('elec')))}catch{}
+const cle=k=>elec.includes(k)?k+'-e':k,pace=k=>mine[cle(k)]||deBase(cle(k));
 // Temps de marche classique : le plus long des deux temps (plat ou dénivelé), plus la moitié de l'autre
 const hours=(d,up,dn,k)=>{const[v,u,w]=pace(k),h=d/1000/v,z=up/u+(w?dn/w:0);return Math.max(h,z)+Math.min(h,z)/2};
+// Temps d'une suite de points. En VTT, une descente de plus de 5 % ne s'ajoute pas au plat : elle se compte seule, à la vitesse de descente, sans dépasser deux fois celle du plat
+const temps=(t,k,plus=0)=>{const[u,n]=climb(t),[v,m,w]=pace(k);let d=long(t),hs=0;
+ if(ACTS[k].velo&&w)for(let i=0;i<t.length-1;){let j=i,l=0;while(j<t.length-1&&l<100){l+=dist(t[j],t[j+1]);j++}const z=t[i][2]-t[j][2];if(l&&z/l>.05){d-=l;hs+=Math.max(z/w,l/2000/v)}i=j}
+ d+=plus;return{h:hours(Math.max(0,d),u,hs||ACTS[k].velo?0:n,k)+hs,hd:Math.max(0,d)/1000/v,hz:u/m+(w&&!ACTS[k].velo?n/w:0),hs}};
 // Temps d'un tracé enregistré ou en cours : hors sentier compté 40 % plus long, portage au rythme de la marche
-const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==null))return null;const d=S.reduce((n,v)=>n+long(v.pts),0),[u,n]=climb(t),off=k!=='ski'&&S.some(v=>v.off),walk=S.some(v=>v.walk),mix=S.some(v=>v.off||v.walk),[a,b,c]=pace(k);
- return{d,u,n,off,walk,mix,hd:d/1000/a,hz:u/b+(c?n/c:0),h:mix?S.reduce((T,v)=>{const[x,y]=climb(v.pts),q=v.walk?'rando':k;return T+hours(long(v.pts),x,y,q)*(v.off&&q!=='ski'?1.4:1)},0):hours(d,u,n,k)}};
+const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==null))return null;const d=S.reduce((n,v)=>n+long(v.pts),0),[u,n]=climb(t),off=k!=='ski'&&S.some(v=>v.off),walk=S.some(v=>v.walk),mix=S.some(v=>v.off||v.walk),T=temps(t,k);
+ return{d,u,n,off,walk,mix,...T,h:mix?S.reduce((s,v)=>{const q=v.walk?'rando':k;return s+temps(v.pts,q).h*(v.off&&q!=='ski'?1.4:1)},0):T.h}};
 const clock=h=>{const q=Math.max(1,Math.round(h*12))*5;return q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')};
-const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[k]?'Tes vitesses':'Hypothèses'} : ${nd.format(a)} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
+const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[cle(k)]?'Tes vitesses':'Hypothèses'}${elec.includes(k)?' en électrique':''} : ${nd.format(a)} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
 const SHY={ski:27,alpi:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
  const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=['temps','court','plat'];
  const R=await travail('hors',{a,b,ref:SHY[act]||32,V:want.map(v=>V[v])}),best=Math.min(...R.map(r=>r.steep))+.1;
  // Plusieurs façons de pondérer la pente : garde celle qui répond le mieux à la priorité
- const L=await Promise.all(R.map(async r=>{let v=long(r.p);if(g!=='court'){const z=climb(r.p.map((p,i)=>[p[0],p[1],r.z[i]]));v=g==='plat'?z[0]+v/1000:hours(v,z[0],z[1],ACTS[k].pace[2]?k:'rando')}return{v:v+(r.steep>best?1e9:0),r}}));
+ const L=await Promise.all(R.map(async r=>{let v=long(r.p);if(g!=='court'){const z=climb(r.p.map((p,i)=>[p[0],p[1],r.z[i]]));v=g==='plat'?z[0]+v/1000:hours(v,z[0],z[1],ACTS[k].velo?'rando':k)}return{v:v+(r.steep>best?1e9:0),r}}));
  return L.sort((x,y)=>x.v-y.v)[0].r};
 const CARE='Calculé sur le relief seul, sans tenir compte des barres, des crevasses ni des torrents : à vérifier.';
-const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!ACTS[act||'rando'].pace[2],note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
+const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!!ACTS[act||'rando'].velo,note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
 
 // Meilleur trajet d'un réseau. `far` : écart accepté entre les points posés et le réseau
 const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=null,line=Promise.resolve();const why=[];
@@ -126,7 +134,7 @@ const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=nul
  const got=(await Promise.all(A.best(g).map(q=>q[0]==='Valhalla'?line=line.then(()=>ask(q)):ask(q)))).flat();
  if(!got.length&&(A.tar||!(none&&!why.length)))for(const q of A.use){got.push(...await ask(q));if(got.length)break}
  if(!got.length)throw none||new Error(why.join(', '));
- const rate=async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null,gap=dist(a,p[0])+dist(b,p[p.length-1]),e=d+3*gap;return{v:g==='court'?e:!z?Infinity:g==='plat'?z[0]+gap/4+e/1000:hours(e,z[0],z[1],k),d,h:z?hours(d,z[0],z[1],k):d/1000/pace(k)[0],up:z&&z[0],p}};
+ const rate=async p=>{const t=await withAlt(p),d=long(t),z=t.every(q=>q[2]!=null)?climb(t):null,gap=dist(a,p[0])+dist(b,p[p.length-1]),e=d+3*gap;return{v:g==='court'?e:!z?Infinity:g==='plat'?z[0]+gap/4+e/1000:temps(t,k,3*gap).h,d,h:z?temps(t,k).h:d/1000/pace(k)[0],up:z&&z[0],p}};
  const all=await Promise.all(got.map(rate));
  all.sort((x,y)=>x.v===y.v?x.d-y.d:x.v-y.v);if(A.tar){// le premier trajet propre dans l'ordre de la priorité ; à défaut, le plus propre
   const seen=[];let sure=!why.length;for(const q of all){if(seen.some(o=>Math.abs(o.d-q.d)<20))continue;const m=await rough(q.p);if(m===null){sure=false;continue}q.bad=m;seen.push(q);if(m<=300)break}
@@ -140,8 +148,8 @@ const nomAct=k=>k==='piste'?'Ski':ACTS[k].name;
 const known=new Map();
 // 1. le réseau de l'activité ; 2. à défaut, ou s'il impose un grand détour, les sentiers d'été ; 3. sinon le terrain.
 // Un itinéraire connu écarté est proposé, jamais imposé.
-const follow=async(a,b)=>{const k=act||'rando',A=ACTS[k],bike=!A.pace[2],D=dist(a,b),near=bike?300:Math.min(300,Math.max(40,24*156543*Math.cos(a[0]*rad)/2**map.getZoom()));
- const id=[k,goal,pace(k),near,...a,...b].join();if(known.has(id))return known.get(id);
+const follow=async(a,b,k=act||'rando')=>{const A=ACTS[k],bike=!!A.velo,D=dist(a,b),near=bike?300:Math.min(300,Math.max(40,24*156543*Math.cos(a[0]*rad)/2**map.getZoom()));
+ const id=[k,act,goal,pace(k),pace(act||'rando'),near,...a,...b].join();if(known.has(id))return known.get(id);
  // Au-delà de la précision du doigt, le point ne bouge pas : il est relié au réseau par le terrain
  const join=async p=>{let off=0;const z=p[p.length-1],side=async(u,v)=>{if(dist(u,v)<=near)return[];let q=[u,v];try{q=(await wild(u,v)).p}catch{}off+=long(q);return q};return{p:[...await side(a,p[0]),...p,...await side(z,b)],off}};
  let lost=null;const N=await net(a,b,A,300).catch(e=>{if(!(e instanceof NoPath)&&k!=='ski')throw e;lost=e;return null});
@@ -158,6 +166,14 @@ const follow=async(a,b)=>{const k=act||'rando',A=ACTS[k],bike=!A.pace[2],D=dist(
  if(best===N)return done(N,null,null,N.sure);
  return done(best,k==='ski'?'Tracé sur les sentiers d’été.':bike?(N?'Tracé plus direct par les sentiers, portage possible.':`Pas de ${A.none} connu jusque-là : tracé sur les sentiers, portage possible.`).replace('route cyclable connu','route cyclable connue'):dist(a,best.p[0])<=300&&dist(b,best.p[best.p.length-1])<=300?'Passe par des sentiers de haute montagne, parfois difficiles.':null,offer(N),best.sure)};
 
+// Pente sous le tracé, en couleur : bleu nuit en descente, rose à plat, rouge en montée. Moyenne sur 200 m environ, par pas de 2 %, au plus foncé dès 20 %
+const PENTE=(()=>{const E=['#0c1a28','#5f7f9c','#f0b9cb','#d0386f','#6d0428'],vus=new WeakMap();let on=store.get('pente')==='1';
+ const couleur=s=>{const k=Math.max(-20,Math.min(20,s))/10+2,i=Math.min(3,Math.floor(k)),h=c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16)),a=h(E[i]),b=h(E[i+1]);return`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*(k-i)))})`};
+ // Une couleur par point ; rien si une altitude manque
+ const teintes=t=>{if(!vus.has(t)){let o=null;if(t.length>1&&t.every(q=>q[2]!=null)){const D=[0];for(let i=1;i<t.length;i++)D.push(D[i-1]+dist(t[i-1],t[i]));let a=0,b=0;o=t.map((q,i)=>{while(D[i]-D[a]>100)a++;while(b<t.length-1&&D[b]-D[i]<100)b++;return couleur(D[b]>D[a]?Math.round((t[b][2]-t[a][2])/(D[b]-D[a])*50)*2:0)})}vus.set(t,o)}return vus.get(t)};
+ // Suites de points de même couleur, prêtes à dessiner ; rien si l'option est éteinte
+ const morceaux=t=>{const C=on&&teintes(t);if(!C)return null;const o=[];for(let i=1;i<t.length;i++){const l=o[o.length-1];if(l&&l[0]===C[i])l[1].push([t[i][0],t[i][1]]);else o.push([C[i],[[t[i-1][0],t[i-1][1]],[t[i][0],t[i][1]]]])}return o};
+ return{get on(){return on},teintes,morceaux,fond:`linear-gradient(90deg,${E})`,poser(v){on=v;store.set('pente',v?'1':'')}}})();
 const gRoute=L.layerGroup().addTo(map),gPts=L.layerGroup().addTo(map);
 const track=()=>{const o=[];segs.forEach((s,i)=>{for(const p of s.pts||s.raw||[wps[i],wps[i+1]]){const l=o[o.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])o.push(p)}});return o};
 const climb=t=>{let up=0,dn=0,ref=t[0][2];for(const p of t){const d=p[2]-ref;if(d>=8){up+=d;ref=p[2]}else if(d<=-8){dn-=d;ref=p[2]}}return[up,dn]};
@@ -174,6 +190,8 @@ const spot=()=>{if(!bub)return;const p=three?gl.project([bub[1],bub[0]]):map.lat
 map.on('move zoom',spot);map.on('zoomstart',()=>bubble(null));$('bub').firstChild.onclick=()=>{const i=wps.indexOf(bub);if(i>=0)cut(i)};
 // Déplacer un point demande un appui maintenu ; un simple glissement sur un point bouge la carte
 let grab=null,freed=0;
+// Façon de rejoindre le point suivant, gardée avec le tronçon : hors sentier, ou par la route
+const voie=v=>({...(v.wild?{wild:true}:{}),...(v.road?{road:true}:{})});
 const lifted=(m,w,end)=>{const e=m.getElement();e.addEventListener('pointerdown',v=>{if(v.button||grab||mode==='free'||fingers.size>1)return;const g=grab={id:v.pointerId,x:v.clientX,y:v.clientY,m,w,end,on:false};
  g.t=setTimeout(()=>{if(grab!==g)return;g.on=true;map.dragging.disable();bubble(null);e.classList.add('up');navigator.vibrate?.(20);
   // Le doigt reste posé sans bouger : propose de supprimer le point
@@ -185,11 +203,12 @@ window.addEventListener('pointermove',e=>{const g=grab;if(!g||e.pointerId!==g.id
 for(const t of['pointerup','pointercancel'])window.addEventListener(t,e=>{if(!grab||e.pointerId!==grab.id)return;const g=release();if(!g||g.del)return;if(g.moved&&t==='pointerup')g.end(g.m.getLatLng());else{draw();if(t==='pointerup'){if(g.w)bubble(g.w);if(g.sur)poserSur(g.sur)}}},true);
 const draw=()=>{if(grab?.on)return;release();bubble(null);gRoute.clearLayers();gPts.clearLayers();
  segs.forEach((s,i)=>{const p=(s.pts||s.raw||[wps[i],wps[i+1]]).map(q=>[q[0],q[1]]);
-  L.polyline(p,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(gRoute);L.polyline(p,{color:teint('--carte'),weight:4,opacity:s.pts?1:.5,dashArray:!s.pts?'4 8':s.off?'11 7':null,interactive:false}).addTo(gRoute)});
+  L.polyline(p,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(gRoute);L.polyline(p,{color:teint('--carte'),weight:4,opacity:s.pts?1:.5,dashArray:!s.pts?'4 8':s.off?'11 7':null,interactive:false}).addTo(gRoute);
+  if(s.pts&&!s.off)PENTE.morceaux(s.pts)?.forEach(([c,l])=>L.polyline(l,{color:c,weight:5,interactive:false}).addTo(gRoute))});
  if(tracing)wps.forEach((w,i)=>{const m=L.marker(w,{keyboard:false,icon:L.divIcon({className:'wp '+role(i),html:`<i>${{first:GO,last:END}[role(i)]||''}</i>`,iconSize:[40,40]})}).addTo(gPts);
   m.on('click',()=>{if(mode!=='free'&&Date.now()-freed>400)bubble(bub===w?null:w)});
   lifted(m,w,q=>{i=wps.indexOf(w)<0?i:wps.indexOf(w);keep();wps=wps.with?wps.with(i,[q.lat,q.lng]):wps.map((v,j)=>j===i?[q.lat,q.lng]:v);
-   segs=segs.map((v,j)=>j===i||j===i-1?(v.snap?{snap:true,wild:v.wild,pts:null}:bend(v,wps[j],wps[j+1])):v);draw();run()})});
+   segs=segs.map((v,j)=>j===i||j===i-1?(v.snap?{snap:true,...voie(v),pts:null}:bend(v,wps[j],wps[j+1])):v);draw();run()})});
  // Un « + » au milieu de chaque tronçon assez long : le glisser ajoute une étape
  if(tracing&&mode!=='free')segs.forEach((v,i)=>{if(!v.pts||v.pts.length<2)return;const[a,b]=[wps[i],wps[i+1]].map(p=>map.latLngToContainerPoint(p)),k=v.pts.length>>1,c=map.latLngToContainerPoint([v.pts[k][0],v.pts[k][1]]);if(Math.min(c.distanceTo(a),c.distanceTo(b))<38)return;
   const m=L.marker([v.pts[k][0],v.pts[k][1]],{keyboard:false,zIndexOffset:-100,icon:L.divIcon({className:'wp mid',html:'<i>+</i>',iconSize:[40,40]})}).addTo(gPts),put=q=>segs[i]===v?split(i,v,[q.lat,q.lng]):draw();m.on('click',()=>{if(Date.now()-freed>400)put(m.getLatLng())});lifted(m,null,put)});
@@ -199,14 +218,14 @@ const draw=()=>{if(grab?.on)return;release();bubble(null);gRoute.clearLayers();g
  else{const d=long(t);h=`<b>${nk.format(d/1000)} km`;
   if(wait)h+='</b><small>Calcul du tracé…';else if(e=estim(segs,act||'rando'))h+=` · ≈ ${clock(e.h)}</b><small>D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m`;else h+='</b><small>Dénivelé indisponible';h+='</small>'}
  $('st').innerHTML=h;$('hy').textContent=e?speeds(act||'rando',e)+'.':'';$('ru').disabled=!past.length;$('rs').disabled=!segs.length||wait;
- store.set('route',JSON.stringify({on:tracing&&!!act,rid,chg,act,but:goal,dos,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,wild:s.wild,off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,wild:s.wild,pts:null,raw:s.raw})}))};
+ store.set('route',JSON.stringify({on:tracing&&!!act,rid,chg,act,but:goal,dos,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,...voie(s),off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,...voie(s),pts:null,raw:s.raw})}))};
 const drawn=v=>!v.snap&&!v.miss;
 // Retire un point : ses deux tronçons n'en font plus qu'un ; un dessin à la main garde sa forme
 const cut=i=>{keep();const a=segs[i-1],b=segs[i];wps=wps.filter((_,j)=>j!==i);
  if(!a||!b)segs=a?segs.slice(0,-1):segs.slice(1);
- else segs=[...segs.slice(0,i-1),drawn(a)||drawn(b)?{snap:false,pts:null,raw:[a,b].flatMap(v=>v.pts||v.raw||[]).map(p=>[p[0],p[1]])}:{snap:true,wild:a.wild&&b.wild,pts:null},...segs.slice(i+1)];
+ else segs=[...segs.slice(0,i-1),drawn(a)||drawn(b)?{snap:false,pts:null,raw:[a,b].flatMap(v=>v.pts||v.raw||[]).map(p=>[p[0],p[1]])}:{snap:true,...voie({wild:a.wild&&b.wild,road:a.road&&b.road}),pts:null},...segs.slice(i+1)];
  if(!wps.length)segs=[];draw();run()};
-const split=(i,v,q,k=v.pts.length>>1)=>{if(segs[i]!==v)return;keep();const a=wps[i],b=wps[i+1],two=drawn(v)?[bend({pts:v.pts.slice(0,k+1)},a,q),bend({pts:v.pts.slice(k)},q,b)]:[0,1].map(()=>({snap:true,wild:v.wild,pts:null}));
+const split=(i,v,q,k=v.pts.length>>1)=>{if(segs[i]!==v)return;keep();const a=wps[i],b=wps[i+1],two=drawn(v)?[bend({pts:v.pts.slice(0,k+1)},a,q),bend({pts:v.pts.slice(k)},q,b)]:[0,1].map(()=>({snap:true,...voie(v),pts:null}));
  wps=[...wps.slice(0,i+1),q,...wps.slice(i+1)];segs=[...segs.slice(0,i),...two,...segs.slice(i+1)];draw();run()};
 map.on('zoomend',()=>{if(tracing&&wps.length>1&&!ink)draw()});
 // Endroit du tracé sous le doigt : tronçon, rang du sommet suivant et point exact
@@ -216,17 +235,17 @@ const surTrace=(ll,px=13)=>{const n=256*2**map.getZoom(),W=a=>norm([a[1],a[0]]).
 // Pose une étape sur le tracé sans rien recalculer : il garde sa forme tant qu'on ne la déplace pas
 const poserSur=o=>{const{i,v,k,q}=o;if(segs[i]!==v)return;keep();const{raw,fix,...r}=v;wps=[...wps.slice(0,i+1),[q[0],q[1]],...wps.slice(i+1)];
  segs=[...segs.slice(0,i),{...r,pts:[...v.pts.slice(0,k),q]},{...r,pts:[q,...v.pts.slice(k)]},...segs.slice(i+1)];draw()};
-const suite=q=>{keep();wps=[...wps,[q.lat,q.lng]];if(wps.length>1)segs=[...segs,{snap:true,wild:mode==='wild',pts:null}];draw();run()};
+const suite=q=>{keep();wps=[...wps,[q.lat,q.lng]];if(wps.length>1)segs=[...segs,{snap:true,...voie({wild:mode==='wild',road:mode==='road'}),pts:null}];draw();run()};
 const keep=()=>{past.push([wps,segs,rid,$('gn').value,act,goal,chg,dos]);chg=true;if(past.length>60)past.shift()};
 // Calcule les tronçons en attente un par un, dans l'ordre
 const run=async()=>{if(busy)return;busy=true;let i;
  while((i=segs.findIndex(s=>!s.pts))>=0){const s=segs[i],a=wps[i],b=wps[i+1];let p=s.raw||[a,b];
   let said=null;
-  if(s.snap)try{const w=s.fix?{p:s.fix}:s.wild?await offroad(a,b):await follow(a,b),f=w.p;s.off=!!w.off;s.walk=!!w.walk;if(w.note||w.alt)said=w;
+  if(s.snap)try{const w=s.fix?{p:s.fix}:s.wild?await offroad(a,b):await follow(a,b,s.road?'route':undefined),f=w.p;s.off=!!w.off;s.walk=!!w.walk;if(w.note||w.alt)said=w;
     // Le tracé commence et finit sur le sentier : les points s'y recalent
     const A=i?a:f[0],B=segs.length===i+1?f[f.length-1]:b;p=[A,...f,B];
     if(segs[i]===s){wps=wps.slice();if(wps[i]===a)wps[i]=A;if(wps[i+1]===b&&segs.length===i+1)wps[i+1]=B;else p[p.length-1]=wps[i+1]}
-   }catch(e){s.snap=false;s.miss=true;if(segs[i]===s)say(e instanceof NoPath?(e.message||`Aucun ${ACTS[act||'rando'].none} connu près de ces points.`).replace('Aucun route cyclable connu','Aucune route cyclable connue')+' Tronçon tracé en ligne droite : tu peux l’annuler et le dessiner à main levée.':'Le calcul du tracé ne répond pas : tronçon tracé en ligne droite. Tu peux l’annuler et le dessiner à main levée. ('+e.message+')',9000)}
+   }catch(e){s.snap=false;s.miss=true;if(segs[i]===s)say(e instanceof NoPath?(e.message||`Aucun ${ACTS[s.road?'route':act||'rando'].none} connu près de ces points.`).replace('Aucun route cyclable connu','Aucune route cyclable connue')+' Tronçon tracé en ligne droite : tu peux l’annuler et le dessiner à main levée.':'Le calcul du tracé ne répond pas : tronçon tracé en ligne droite. Tu peux l’annuler et le dessiner à main levée. ('+e.message+')',9000)}
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw();
   if(said&&segs[i]===s)say([said.note,said.alt?.text].filter(Boolean).join(' '),said.alt?20000:9000,said.alt&&['Suivre l’itinéraire connu',()=>{if(!segs.includes(s))return;keep();segs=segs.map(v=>v===s?{snap:true,pts:null,fix:said.alt.p}:v);draw();run()}])}
  busy=false;draw()};

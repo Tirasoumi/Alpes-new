@@ -21,7 +21,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Retour : le bouton retour du téléphone annule le dernier clic, dans l'appli comme dans le navigateur.
 - Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
-- Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse.
+- Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse, pente en couleur sur le tracé (option). Vélo sans moteur ou électrique, descente comptée à part en VTT, tronçons « Par la route » en VTT.
 - Vitesses par activité réglables dans le profil (à plat, montée, descente), valeurs de base par défaut.
 - Sans compte : 3 itinéraires et 9 points au plus, sur l'appareil. Au-delà, un écran propose la connexion Google.
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
