@@ -24,7 +24,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `app/` | enveloppe Android (Capacitor) |
-| `index.html`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
+| `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
 
 Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms : un seul script, tout est partagé entre eux. Un nom déclaré deux fois casse la page.
 
@@ -38,6 +38,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `33` | calques et activités |
 | `35` | groupes d'amis : créer, inviter, rejoindre, gérer, quitter |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
+| `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |
 | `60`, `61` | import GPX, compte |
 
@@ -46,12 +47,12 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 - `atelier/fabriquer.sh` fabrique `index.html` et contrôle la syntaxe, la charte et le robot. Il refuse en cas d'écart : corriger la cause, jamais le contrôle.
 - `atelier/tests/lancer.sh` lance tout (15 min) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
-- À chaque publication : augmenter la version dans `sw.js`, la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
+- À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
 
 ## Travailler à plusieurs fils
 
 - Un fil = un sujet = une branche partie de `main`, par exemple `ski/legende` ou `refuges/avis`. Rester dans les fichiers de son sujet. Pour les styles, regrouper ses règles à la fin de `01-style.css` sous un titre à son nom.
-- Ne pas envoyer `index.html` ni changer `sw.js` depuis une branche : c'est ce qui crée des conflits.
+- Ne pas envoyer `index.html`, `version.json` ni changer `sw.js` depuis une branche : c'est ce qui crée des conflits.
 - **Un seul fil publie**, « Publication » : il réunit les branches dans `main`, fabrique, lance tous les tests, augmente la version et vérifie la page en ligne. Publier sur `main`, c'est mettre en ligne aussitôt.
 - Finir un fil par trois lignes : ce qui a changé, ce qui a été testé, ce qui reste.
 

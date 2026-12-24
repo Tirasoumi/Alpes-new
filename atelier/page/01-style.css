@@ -122,6 +122,8 @@ body.enr #av1{bottom:calc(214px + var(--safe-area-inset-bottom,env(safe-area-ins
 #gdb .ph label{display:grid;place-items:center;align-content:center;gap:4px;min-height:112px;padding:8px;text-align:center;border:1.5px dashed var(--soft);border-radius:12px;font-weight:600;font-size:14px;cursor:pointer}#gdb .ph label svg{width:24px;height:24px}#gdb .ph input{position:absolute;opacity:0;width:1px;height:1px}#gdb .ph label:focus-within{outline:3px solid var(--lien)}
 #gdb .mo{display:grid;gap:8px}#gdb .mo button{min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;text-align:left;padding:0 14px}#gdb .mo [aria-pressed=true]{background:var(--teinte);color:var(--lien);border-color:var(--lien)}#gdb .grd{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:12px;background:var(--case)}
 #gdb .du{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#gdb .du button{min-height:48px;border:0;border-radius:12px;background:var(--case);font-weight:600;font-size:15px;overflow-wrap:anywhere}
+/* Réglages, mise à jour */
+#mj{padding-bottom:14px}#mj[hidden],#mjb[hidden]{display:none}#pz :is(#mjt,#tn){color:var(--soft);font-size:14px}#mjt{margin:0 0 10px}#mjb{width:100%;min-height:48px;border:0;border-radius:8px;background:var(--case);font-weight:600;font-size:15px}#mjb:disabled{color:var(--soft)}
 /* Les messages passent au-dessus des pages pleines */
 body:has(#gd:not([hidden])) #msg{z-index:1009;top:calc(62px + var(--safe-area-inset-top,env(safe-area-inset-top)))}
 /* Groupes d'amis */

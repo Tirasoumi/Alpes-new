@@ -10,3 +10,4 @@ python3 atelier/icones/planche.py
 python3 atelier/assembler.py
 python3 outils/charte.py
 python3 outils/robot.py
+python3 atelier/version.py

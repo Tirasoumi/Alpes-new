@@ -1,10 +1,66 @@
 // Fonctions propres à l'appli installée (Capacitor). Absent de la version web.
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, WebView } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil'), Partage = registerPlugin('Partage');
+
+// ---------- Mise à jour de la page sans nouvel APK ----------
+// La nouvelle page est rangée dans un dossier de l'appli, puis ouverte à l'essai. Android ne la retient que si elle a démarré ;
+// sinon la page d'avant revient, tout de suite ou à la prochaine ouverture. Un nouvel APK remet toujours sa propre page.
+const NOTE = 'alpes.maj', RANGE = { path: 'maj', directory: Directory.Data };
+const base = async () => (await WebView.getServerBasePath()).path;
+const ouvrir = p => p.startsWith('/') ? WebView.setServerBasePath({ path: p }) : WebView.setServerAssetPath({ path: p });
+const noter = o => o ? localStorage.setItem(NOTE, JSON.stringify(o)) : localStorage.removeItem(NOTE);
+const menage = async () => {
+  const garder = await base(), { files } = await Filesystem.readdir(RANGE).catch(() => ({ files: [] }));
+  for (const f of files) if (!garder.endsWith('/maj/' + f.name)) await Filesystem.rmdir({ path: 'maj/' + f.name, directory: Directory.Data, recursive: true }).catch(() => {});
+};
+const demarree = () => new Promise(fin => {
+  const t0 = Date.now(), voir = () => window.pret ? fin(true) : Date.now() - t0 > 20000 ? fin(false) : setTimeout(voir, 200);
+  voir();
+});
+// Rend { ok: version }, { echec: version } ou rien
+const verdict = async () => {
+  let n = null;
+  try { n = JSON.parse(localStorage.getItem(NOTE)); } catch { /* note illisible : rien à juger */ }
+  if (!n) return null;
+  if (n.dossier && await base() === n.dossier) {
+    if (await demarree()) { await WebView.persistServerBasePath(); noter(null); await menage(); return { ok: n.version }; }
+    noter({ echec: n.version });
+    await ouvrir(n.avant);
+    return null;
+  }
+  noter(null);
+  await menage();
+  return { echec: n.version || n.echec };
+};
+const en64 = octets => new Promise((ok, non) => {
+  const l = new FileReader();
+  l.onload = () => ok(l.result.slice(l.result.indexOf(',') + 1)); l.onerror = () => non(l.error);
+  l.readAsDataURL(new Blob([octets]));
+});
+
 window.Native = {
+  // À augmenter à chaque nouveauté Android dont la page dépend, avec NATIF dans atelier/version.py
+  niveau: 2,
+  maj: {
+    verdict: verdict().catch(() => null),
+    // fichiers : { nom: octets }, déjà contrôlés. La page est rechargée juste après.
+    async installer(version, fichiers) {
+      const marque = '<div id="map"></div>', page = new TextDecoder().decode(fichiers['index.html']);
+      if (page.split(marque).length !== 2) throw new Error('page inattendue');
+      const r = await fetch('native.js');
+      if (!r.ok) throw new Error('native.js absent');
+      const tout = { ...fichiers, 'index.html': new TextEncoder().encode(page.replace(marque, '<script src="native.js"></script>' + marque)), 'native.js': await r.arrayBuffer() };
+      await menage();
+      const path = `maj/v${version}-${Date.now()}`;
+      for (const [nom, o] of Object.entries(tout)) await Filesystem.writeFile({ path: `${path}/${nom}`, data: await en64(o), directory: Directory.Data, recursive: true });
+      const dossier = decodeURIComponent(new URL((await Filesystem.getUri({ path, directory: Directory.Data })).uri).pathname);
+      noter({ version, dossier, avant: await base() });
+      await WebView.setServerBasePath({ path: dossier });
+    }
+  },
   async google() {
     try {
       const r = await FirebaseAuthentication.signInWithGoogle();
