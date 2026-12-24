@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v68
+- Vérifié pour la version : v69
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `03dfeb7074dc`
 
@@ -64,13 +64,14 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
 | `regions.avalanches.org`, `static.avalanche.report` | bulletins d'avalanche | direct : change tous les jours, jamais une copie vieille d'un mois |
 | `meteofrance.com`, `whiterisk.ch`, `bollettini.aineva.it` | bulletins officiels | liens seulement |
-| `alpes-topo.firebaseapp.com` et Google Firebase | comptes et sauvegardes | direct : données privées, le robot n'y touche jamais |
+| `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
 | `tirasoumi.github.io` | la page elle-même : l’appli Android y prend ses mises à jour | direct, seulement quand on touche le bouton |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 
 ## Journal
 
+- v69 : appli Android, bouton « Mettre à jour l’appli » qui reprend la page du site (`version.json`) : pas concerné.
 - v68 : refuges, onglet « Communauté » (passages publiés par les utilisateurs, photos examinées sur l’appareil) : pas concerné, ces données vivent dans Firebase et le robot n’y touche pas.
 - v67 : charte définitive (blanc, bleu nuit, un seul rouge ; icônes pleines pour la montagne, au trait pour les menus) : pas concerné.
 - v66 : code source rangé dans `atelier/`, balises d'installation rétablies : pas concerné.
