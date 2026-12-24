@@ -1160,7 +1160,7 @@ const panel=n=>{$('kl').hidden=true;$('set').hidden=n!=='set';$('mas').hidden=n!
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=()=>panel('');
 for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
-let shut=false;map.on('click',()=>{shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
+let shut=false,klSeul=false;map.on('click',()=>{klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
 
 // ---------- Vue 3D ----------
@@ -1579,7 +1579,7 @@ map.on('moveend',()=>tracks());
 const ecart=(r,q,n,px)=>{r.N=r.N||r.lines.map(l=>l.map(p=>norm([p[1],p[0]])));let d=1e9;
   for(const l of r.N)for(let i=1;i<l.length;i++){const ax=l[i-1][0]*n-q[0],ay=l[i-1][1]*n-q[1],bx=l[i][0]*n-q[0],by=l[i][1]*n-q[1];if(Math.min(ax,bx)>px||Math.max(ax,bx)<-px||Math.min(ay,by)>px||Math.max(ay,by)<-px)continue;const u=bx-ax,v=by-ay,t=Math.max(0,Math.min(1,-(ax*u+ay*v)/(u*u+v*v||1)));d=Math.min(d,Math.hypot(ax+t*u,ay+t*v))}return d};
 const under=(ll,px)=>{const n=256*2**map.getZoom(),q=norm([ll.lng,ll.lat]).map(v=>v*n),O=[];for(const r of KR){const d=ecart(r,q,n,px);if(d<=px)O.push([d,r])}return O.sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name,'fr')).map(v=>v[1])};
-map.on('click',e=>{if(tracing||shut||cur||Date.now()-held<700)return;const H=e.ids?KR.filter(r=>e.ids.includes(r.id)):under(e.latlng,16);if(!H.length)return STA.clic(e);if(H.length===1)return openKn(H[0]);liste(H)});
+map.on('click',e=>{if(tracing||cur||Date.now()-held<700)return;if(shut)return void(klSeul&&STA.clic(e));const H=e.ids?KR.filter(r=>e.ids.includes(r.id)):under(e.latlng,16);if(!H.length)return STA.clic(e);if(H.length===1)return openKn(H[0]);liste(H)});
 // Plusieurs itinéraires au même endroit : de quoi les distinguer avant d'ouvrir
 let depuis=null;const liste=H=>{const me=liste.n=(liste.n||0)+1;
  $('kl').replaceChildren(el('h2',{},`${H.length} itinéraires passent ici`),...H.map((r,j)=>{const i=el('i'),n=el('b',{},r.name),t=el('small',{},enBref(r));i.style.background=KN[r.k];
@@ -1675,8 +1675,8 @@ const MONTE={
  TIRE={platter:'perche',['t-bar']:'archet',['j-bar']:'archet simple'},
  PISTE={novice:['verte','#17933b'],easy:['bleue','#1565d8'],intermediate:['rouge','#d21f3c'],advanced:['noire','#1b1b1f'],expert:['noire','#1b1b1f'],extreme:['noire','#1b1b1f'],freeride:['non sécurisée','#c96a00']};
 const STA=(()=>{
- const HOTE=['https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter'],BOITE='grossecarte-ski-1',ATT='Chargement des stations…',ATP='Chargement des pistes…',MOIS=30*864e5;let file=Promise.resolve(),file2=Promise.resolve(),tour=0,bon=0;
- const demande=async(q,ms)=>{let e;for(let i=0;i<HOTE.length;i++){const j=(bon+i)%HOTE.length,u=HOTE[j],c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw new Error(r.status);const d=await r.json();if(/error|timed out/i.test(d.remark||''))throw new Error(d.remark);bon=j;return d.elements}catch(x){e=x}finally{clearTimeout(t)}}throw e};
+ const HOTE='https://overpass-api.de/api/interpreter',BOITE='grossecarte-ski-1',ATT='Chargement des stations…',ATP='Chargement des pistes…',MOIS=30*864e5;let file=Promise.resolve(),file2=Promise.resolve(),tour=0;
+ const demande=async(q,ms)=>{let e;for(let i=0;i<2;i++){if(i)await new Promise(q=>setTimeout(q,2500));const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(HOTE,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw new Error(r.status);const d=await r.json();if(/error|timed out/i.test(d.remark||''))throw new Error(d.remark);return d.elements}catch(x){e=x;if(x.name==='AbortError'||x.message==='429')break}finally{clearTimeout(t)}}throw e};
  // Deux demandes à la fois au plus : le serveur est gratuit et partagé
  const doux=f=>{const p=(tour++%2?file:file2).then(f);if(tour%2)file2=p.catch(()=>{});else file=p.catch(()=>{});return p};
  // Gardé 30 jours sur l'appareil ; au-delà, l'ancien sert le temps de rafraîchir, ou sans réseau
