@@ -1,6 +1,19 @@
 {
- "71": ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"],
- "70": ["Des groupes d’amis : crée le tien et invite avec un lien ou un QR code", "Partage ta position avec ton groupe, sur la carte"],
- "69": ["Un bouton dans les réglages pour mettre à jour l’appli Android"],
- "68": ["Refuges : lis et publie des passages, avec photos et équipements"]
+ "72": [
+  ["Les nouveautés expliquées après chaque mise à jour", "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."]
+ ],
+ "71": [
+  ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Seules les sorties de ski enregistrées au GPS comptent, et seulement si tu acceptes. Le groupe voit tes chiffres, jamais tes tracés."],
+  ["Ce message t’annonce chaque nouvelle version et ce qu’elle apporte", "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."]
+ ],
+ "70": [
+  ["Des groupes d’amis : crée le tien et invite avec un lien ou un QR code", "Tout se passe dans Profil, puis Mes groupes. Seuls les membres voient qui en fait partie."],
+  ["Partage ta position avec ton groupe, sur la carte", "Le partage reste éteint tant que tu ne l’allumes pas, et s’arrête tout seul en fin de journée. Le groupe voit ta dernière position, jamais ton trajet."]
+ ],
+ "69": [
+  ["Un bouton dans les réglages pour mettre à jour l’appli Android", "Il est dans Profil, puis Réglages. Si une nouvelle version ne démarre pas, celle d’avant revient."]
+ ],
+ "68": [
+  ["Refuges : lis et publie des passages, avec photos et équipements", "Touche un refuge sur la carte, puis l’onglet Communauté. Tu y vois ce que les autres ont trouvé sur place."]
+ ]
 }

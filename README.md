@@ -57,7 +57,7 @@ Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.ap
 
 Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub compile un APK non signé (branche `a-signer`) ; la version signée est publiée dans la branche `apk`. Avec un secret `ANDROID_KEY`, la signature et la publication deviennent automatiques.
 
-**Mise à jour sans APK** (Profil, Réglages, « Mettre à jour l’appli ») : l'appli compare sa `version.json` à celle du site, télécharge les fichiers changés, contrôle leur empreinte et ouvre la nouvelle page à l'essai. Si elle ne démarre pas, la page d'avant revient. À l'ouverture, un popup annonce chaque nouvelle version : « Télécharger » ou « Passer », avec les nouveautés écrites dans `atelier/nouveautes.json`. Un nouvel APK reste nécessaire quand la partie Android change (`app/`, `src/native.js`) : augmenter alors `niveau` dans `src/native.js`, et `NATIF` dans `atelier/version.py` si la page en a besoin.
+**Mise à jour sans APK** (Profil, Réglages, « Mettre à jour l’appli ») : l'appli compare sa `version.json` à celle du site, télécharge les fichiers changés, contrôle leur empreinte et ouvre la nouvelle page à l'essai. Si elle ne démarre pas, la page d'avant revient. À l'ouverture, un popup annonce chaque nouvelle version : « Télécharger » ou « Passer », avec les nouveautés écrites dans `atelier/nouveautes.json`. Juste après l'installation, un second popup les explique. Un nouvel APK reste nécessaire quand la partie Android change (`app/`, `src/native.js`) : augmenter alors `niveau` dans `src/native.js`, et `NATIF` dans `atelier/version.py` si la page en a besoin.
 
 ## Charte graphique
 
