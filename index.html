@@ -1502,7 +1502,7 @@ const run=async()=>{if(busy)return;busy=true;let i;
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw();
   if(said&&segs[i]===s)say([said.note,said.alt?.text].filter(Boolean).join(' '),said.alt?20000:9000,said.alt&&['Suivre l’itinéraire connu',()=>{if(!segs.includes(s))return;keep();segs=segs.map(v=>v===s?{snap:true,pts:null,fix:said.alt.p}:v);draw();run()}])}
  busy=false;draw()};
-map.on('click',e=>{if(!tracing||shut||Date.now()-freed<400||mode==='free'||step)return;if(bub)return bubble(null);const o=surTrace(e.latlng);if(o){poserSur(o);return say('Étape ajoutée. Maintiens-la pour la déplacer.',5000,['Finir ici plutôt',()=>{if(past.length&&!$('ru').disabled)$('ru').click();suite(e.latlng)}])}suite(e.latlng);if(wps.length===2&&!store.get('astuce')){store.set('astuce','1');say('Maintiens un point pour le déplacer. Garde le doigt dessus sans bouger pour le supprimer. Touche le trait pour ajouter une étape.',9000)}});
+map.on('click',e=>{if(!tracing||shut||Date.now()-freed<400||mode==='free'||step)return;if(bub)return bubble(null);const o=surTrace(e.latlng);if(o){poserSur(o);return say(three?'Étape ajoutée. Repasse en 2D pour la déplacer.':'Étape ajoutée. Maintiens-la pour la déplacer.',5000,['Finir ici plutôt',()=>{if(past.length&&!$('ru').disabled)$('ru').click();suite(e.latlng)}])}suite(e.latlng);if(wps.length===2&&!store.get('astuce')){store.set('astuce','1');say('Maintiens un point pour le déplacer. Garde le doigt dessus sans bouger pour le supprimer. Touche le trait pour ajouter une étape.',9000)}});
 // Main levée : un doigt (ou la souris) dessine, deux doigts déplacent et zooment
 const box=map.getContainer(),fingers=new Set();let ink=null;
 const drop=()=>{ink?.line.remove();ink=null};
