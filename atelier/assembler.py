@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Assemble index.html à partir de atelier/page/, dans l'ordre des noms de fichiers."""
+import glob, os, re
+ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(ICI)
+lire = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
+
+s = ''.join(lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
+css = re.sub(r'url\((?!data)[^)]*\)', 'none', lire(ICI, 'lib', 'leaflet.css'))
+js = lire(ICI, 'lib', 'leaflet.js').replace('//# sourceMappingURL=leaflet.js.map', '')
+for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/', lire(RACINE, 'src', 'partage.js')), ('/*CALC*/', lire(RACINE, 'src', 'calc.js')),
+             ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', lire(ICI, 'lib', 'frontieres.json'))):
+    s = s.replace(a, b)
+
+# Ce qui n'existe qu'en ligne : installation, icône, couleur de la barre, hors connexion
+T = '<title>GROSSECARTE</title>'
+assert T in s
+s = s.replace(T, T + '\n<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ffffff">', 1)
+s = s.replace('Ouverte comme simple fichier, l’appli n’y a pas toujours accès.', 'Autorise la localisation pour ce site dans Chrome.')
+i = s.rindex('}</script></body>')
+s = s[:i] + "if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.Native)navigator.serviceWorker.register('sw.js').catch(()=>{});\n" + s[i:]
+open(os.path.join(RACINE, 'index.html'), 'w', encoding='utf-8').write(s)
+print('index.html :', len(s), 'caractères')

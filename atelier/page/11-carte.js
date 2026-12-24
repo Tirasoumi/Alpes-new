@@ -1,0 +1,41 @@
+// ---------- Carte ----------
+const ALPS=L.latLngBounds([43.45,4.9],[47.65,14]);
+let v;try{v=JSON.parse(store.get('view'))}catch{}
+if(!v||!ALPS.contains([v[0],v[1]]))v=[45.9237,6.8694,14];
+const map=L.map('map',{zoomControl:false,maxBounds:ALPS.pad(.08),maxBoundsViscosity:1,minZoom:7,maxZoom:18}).setView([v[0],v[1]],v[2]);
+map.attributionControl.setPrefix(false);
+map.createPane('nat').style.zIndex=250;map.createPane('slope').style.zIndex=300;map.createPane('saved').style.zIndex=390;
+let nat=[],three=false,gl=null,lock=false;
+const layers=()=>{nat.forEach(l=>l.remove());bad=0;
+ if(three)return;
+ const pose=(shape,f)=>new Clipped({pane:'nat',shape,url:f.url||(()=>''),paint:peint(f),maxNativeZoom:(f.url?f:NEIGE).max,maxZoom:18,attribution:(f.url?f:NEIGE).credit}).addTo(map);nat=unis()?[pose('',fondDe('fr'))]:Object.keys(PAYS).map(c=>pose(c,fondDe(c)))};
+const slopes=new Clipped({pane:'slope',shape:'fr',quiet:true,url:wmts(G+'SLOPES.MOUNTAIN','png',0),maxNativeZoom:16,maxZoom:18,minZoom:10,opacity:.55});
+
+const paysDe=()=>{const p=map.getCenter(),x=norm([p.lng,p.lat]);return Object.keys(PAYS).find(c=>inside(SHAPES[c],...x))||''};
+const what=()=>{const c=paysDe(),f=c&&fondDe(c),s=!c?unis()?'Satellite Sentinel-2':'Hors zone':f.dit?f.dit(map.getZoom()):f.g==='hiver'?'Satellite Sentinel-2':f.n;
+ $('info').textContent=s;Promise.resolve().then(()=>dater())};
+// Coordonnées du point blanc au centre, et longueur que représente la petite barre (64 pixels au plus)
+const aim=()=>{const p=map.getCenter(),m=64*40075016.7*Math.cos(p.lat*Math.PI/180)/256/2**map.getZoom(),u=10**Math.floor(Math.log10(m)),d=[5,2,1].find(v=>v*u<=m)*u;$('gps').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);$('ed').textContent=d>=1000?d/1000+' km':d+' m';$('ec').style.width=64*d/m+'px'};map.on('move zoom',aim);aim();
+map.on('moveend',()=>{const p=map.getCenter();store.set('view',JSON.stringify([p.lat,p.lng,map.getZoom()]));what()});
+layers();what();
+
+// ---------- Commandes ----------
+$('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
+$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;if(on)$('po').scrollIntoView({inline:'end',block:'nearest'});mirror();if(on)say('Pentes : couche IGN, France uniquement.',4000)};
+$('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
+// Panneau : une ligne pour changer partout d'un coup, puis chaque pays avec ses cartes et ses satellites
+const ETE={ete:'Satellite été',hiver:'Satellite hiver'},PARTOUT={carte:['Carte','topo'],ete:['Satellite été','sat'],hiver:['Satellite hiver','neige']};
+{const D=(t,o={},...c)=>{const e=Object.assign(document.createElement(t),o);e.append(...c);return e};
+ const bouton=(c,k)=>{const P=PAYS[c],f=P.o[k],i=new Image(),v=f.g==='hiver'?P.o.sat:f,z=Math.min(13,v.max),d=13-z,b=D('button',{type:'button',onclick:()=>{choix[c]=k;fond(true)}},i,D('span',{textContent:f.n}));b.dataset.f=k;b.dataset.c=c;i.loading='lazy';i.alt='';i.className=f.g==='hiver'?k:'';i.src=v.url({z,x:P.ou[0]>>d,y:P.ou[1]>>d});return b};
+ const rang=(c,g)=>Object.keys(PAYS[c].o).filter(k=>PAYS[c].o[k].g===g).map(k=>bouton(c,k)),groupe=(c,t,g)=>{const e=D('div',{className:'fg'},D('h4',{textContent:t}),D('div',{className:'fr'},...rang(c,g)));e.setAttribute('role','group');e.setAttribute('aria-label',`${PAYS[c].nom}, ${t.toLowerCase()}`);return e};
+ $('fc').append(D('div',{},D('h4',{textContent:'Partout à la fois'}),D('div',{className:'fp'},...Object.entries(PARTOUT).map(([g,[t,k]])=>{const b=D('button',{type:'button',textContent:t,onclick:()=>{for(const c in PAYS)choix[c]=k;fond(true)}});b.dataset.g=g;return b}))),
+  ...Object.keys(PAYS).map(c=>D('section',{},D('h3',{textContent:PAYS[c].nom}),groupe(c,'Cartes','carte'),D('div',{className:'fs'},...Object.entries(ETE).map(([g,t])=>groupe(c,t,g))))))}
+const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===choix[b.dataset.c]));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',Object.keys(PAYS).every(c=>fondDe(c).g===b.dataset.g)));if(!on)return;store.set('fonds',JSON.stringify(choix));redo()};
+const redo=()=>{layers();what();if(gl)gl.getSource('fond')?.setTiles([tile3('fond')])};fond();
+let auPanneau=null;const panel=n=>{auPanneau?.();$('kl').hidden=true;$('kl').classList.remove('long');$('set').hidden=n!=='set';$('mas').hidden=n!=='mas';$('mb').setAttribute('aria-expanded',n==='mas');$('op').setAttribute('aria-expanded',n==='set');$('prof').hidden=n!=='fo';$(n==='fo'?'fb':'cb').setAttribute('aria-current','page');$(n==='fo'?'cb':'fb').removeAttribute('aria-current');if(n)seek(false);document.body.classList.toggle('save',n==='fo')};
+const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
+$('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=()=>panel('');
+for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
+let shut=false,klSeul=false;map.on('click',()=>{klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
+$('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
+

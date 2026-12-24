@@ -1,0 +1,43 @@
+// ---------- Journal de bord : les sorties réalisées sur un itinéraire enregistré, et l'état du terrain ce jour-là ----------
+const ETAT={1:['Bonnes','#17803a'],2:['Moyennes','#b35900'],3:['Mauvaises','#c81e37']};
+const TERRAIN={
+ piste:{dam:'Bien damée',pou:'Poudreuse',dur:'Dure',gla:'Verglacée',bos:'Bosses',sou:'Soupe',peu:'Peu de neige',cai:'Cailloux',ven:'Vent fort',vis:'Mauvaise visibilité',mon:'Beaucoup de monde'},
+ ski:{pou:'Poudreuse',moq:'Moquette',cro:'Croûtée',dur:'Dure, gelée',lou:'Lourde',ven:'Travaillée par le vent',pla:'Plaques à vent',cou:'Coulées récentes',peu:'Peu de neige',cre:'Crevasses ouvertes'},
+ pied:{sec:'Sentier sec',bou:'Boue',gli:'Glissant',nev:'Névés',nei:'Sentier enneigé',ver:'Verglas',abi:'Sentier abîmé',arb:'Arbres en travers',tor:'Torrent difficile à passer',bal:'Balisage peu visible',pie:'Chutes de pierres'},
+ alpi:{sec:'Rocher sec',mou:'Rocher mouillé',nei:'Neige portante',mol:'Neige molle',gla:'Glace vive',reg:'Bon regel',pas:'Pas de regel',cre:'Crevasses ouvertes',rim:'Rimaye difficile',cor:'Corniches',pie:'Chutes de pierres'},
+ route:{pro:'Route propre',gra:'Gravillons',deg:'Revêtement abîmé',mou:'Route mouillée',tra:'Travaux',fer:'Route fermée',cir:'Beaucoup de voitures',ven:'Vent fort'},
+ vtt:{sec:'Sec',bou:'Boue',gli:'Glissant',cai:'Pierres instables',orn:'Ornières',arb:'Arbres en travers',por:'Portage',nei:'Neige',fer:'Passage fermé'}};
+const RESSENTI={1:'Facile',2:'Bien',3:'Dur',4:'Épuisant'};
+const solDe=p=>({piste:'piste',ski:'ski',alpi:'alpi',route:'route',gravel:'vtt',vtt:'vtt'})[p.act]||'pied',LIMITE={ski:'Skis aux pieds dès',pied:'Neige à partir de',alpi:'Neige à partir de'};
+const logOf=p=>{try{const v=JSON.parse(p.log||'[]');return(Array.isArray(v)?v:[]).filter(e=>e&&e.id&&/^\d{4}-\d\d-\d\d$/.test(e.d)).sort((a,b)=>b.d.localeCompare(a.d))}catch{return[]}};
+const jour=(d,o={day:'numeric',month:'long',year:'numeric'})=>new Date(d+'T12:00').toLocaleDateString('fr-FR',o),trajet=id=>routes.find(p=>p.id===id);
+const poser=(id,L)=>{const p=trajet(id);if(!p)return false;const q={...p,log:JSON.stringify(L.slice(0,300)),maj:Date.now()};if(!saveItem('routes',q))return false;if(look?.id===id){look=q;carnetFiche(q)}rows();return true};
+// Ce qui a été noté, en une ligne : terrain puis limite
+const terrainDe=(p,e)=>{const T=TERRAIN[solDe(p)];return(e.t||[]).map(k=>T[k]).filter(Boolean)};
+const limiteDe=(p,e)=>e.z&&LIMITE[solDe(p)]?`${LIMITE[solDe(p)]} ${nf.format(e.z)} m`:'';
+const pastille=e=>{const i=el('i',{className:'pa'});i.style.background=ETAT[e.e]?.[1]||'var(--soft)';return i};
+const etatDe=e=>ETAT[e.e]?'conditions '+ETAT[e.e][0].toLowerCase():'à compléter',gpsDe=p=>{try{const g=JSON.parse(p.gps||'null');return g&&g.d>=0?g:null}catch{return null}};
+// Dans la fiche de l'itinéraire : dernière sortie, et bouton pour en noter une
+const carnetFiche=p=>{const L=logOf(p),e=L[0],b=$('jb');b.hidden=!!p.known;if(p.known)return;
+ b.replaceChildren(...(e?[el('button',{type:'button',className:'jl',onclick:()=>e.e?journal(p.id):noter(p.id,e.id)},pastille(e),el('span',{},el('b',{},`${jour(e.d,{day:'numeric',month:'short',year:'numeric'})}, ${etatDe(e)}`),el('small',{},[RESSENTI[e.r]&&'Ressenti : '+RESSENTI[e.r].toLowerCase(),...terrainDe(p,e),limiteDe(p,e),e.n].filter(Boolean).join(' · ')||(e.e?'Aucun détail':'Touche pour noter tes ressentis'))))]:[]),
+  el('div',{className:'row'},el('button',{type:'button',id:'jn',onclick:()=>noter(p.id)},'Noter une sortie'),...(L.length>1?[el('button',{type:'button',id:'jt',onclick:()=>journal(p.id)},`Voir les ${L.length} sorties`)]:[])))};
+const vue=(titre,...c)=>{say('');menu(false);$('gdh').textContent=titre;$('gdn').replaceChildren();$('gdb').replaceChildren(...c);$('gd').hidden=false;$('gd').scrollTop=0};
+const sortie=(p,e,nom)=>{const T=terrainDe(p,e),z=limiteDe(p,e),s=el('section',{className:'jo'},el('h2',{},pastille(e),maj1(etatDe(e))),el('p',{className:'so'},jour(e.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})));
+ if(nom)s.prepend(el('button',{type:'button',className:'jr',onclick:()=>journal(p.id)},p.name));const G=e.g&&gpsDe(p);if(G)s.append(el('p',{className:'gs'},ENR.bref(G,p.act)));if(RESSENTI[e.r])s.append(el('p',{},'Ressenti : '+RESSENTI[e.r].toLowerCase()));if(T.length)s.append(el('div',{className:'tg'},...T.map(t=>el('span',{},t))));if(z)s.append(el('p',{},z));if(e.n)s.append(el('p',{className:'tx'},e.n));
+ if(nom&&!e.e)s.append(el('div',{className:'row'},el('button',{type:'button',onclick:()=>noter(p.id,e.id)},'Compléter')));
+ if(!nom){let sur=0;const d=el('button',{type:'button',onclick:()=>{if(Date.now()-sur>4000){sur=Date.now();d.textContent='Confirmer ?';setTimeout(()=>d.textContent='Supprimer',4000);return}if(poser(p.id,logOf(trajet(p.id)).filter(x=>x.id!==e.id)))journal(p.id)}},'Supprimer');s.append(el('div',{className:'row'},el('button',{type:'button',onclick:()=>noter(p.id,e.id)},e.e?'Modifier':'Compléter'),d))}
+ return s};
+const journal=id=>{const p=trajet(id);if(!p)return close();page('journal '+id,()=>journal(id));const L=logOf(p);
+ vue('Journal de bord',el('section',{},el('h2',{},p.name),el('p',{className:'so'},`${p.act==='piste'||ACTS[p.act]?nomAct(p.act):'Itinéraire'}, ${nk.format(p.km||0)} km. ${L.length?L.length+(L.length>1?' sorties notées.':' sortie notée.'):'Aucune sortie notée. Au retour, note l’état du terrain : tu le retrouveras ici avant d’y retourner.'}`)),
+  el('button',{type:'button',className:'bt',onclick:()=>noter(id)},'Noter une sortie'),...L.map(e=>sortie(p,e)))};
+// Toutes les sorties, tous itinéraires confondus
+const carnet=()=>{page('carnet',()=>carnet());const L=routes.flatMap(p=>logOf(p).map(e=>[p,e])).sort((a,b)=>b[1].d.localeCompare(a[1].d));
+ vue('Mes sorties',...(routes.some(gpsDe)?[el('button',{type:'button',className:'bt',onclick:()=>ENR.records()},'Mes records')]:[]),...(L.length?L.map(([p,e])=>sortie(p,e,true)):[el('section',{},el('h2',{},'Aucune sortie'),el('p',{},'Enregistre une trace avec le bouton + de la carte, ou ouvre un itinéraire enregistré puis « Noter une sortie » : date, état général et conditions du terrain, en quelques touches.'))]))};
+const noter=(id,eid)=>{const p=trajet(id);if(!p)return close();const old=logOf(p).find(e=>e.id===eid),k=solDe(p),S=new Set(old?.t||[]);let etat=old?.e||0,res=old?.r||0;page('noter '+id+(eid||''),()=>noter(id,eid));
+ const auj=new Date().toLocaleDateString('sv'),d=el('input',{type:'date',max:auj,value:old?.d||auj,id:'jd'}),z=el('input',{type:'number',inputMode:'numeric',min:0,max:4810,step:10,value:old?.z||'',id:'jz',placeholder:'altitude'}),n=el('textarea',{rows:3,maxLength:280,value:old?.n||'',id:'jw',placeholder:k==='ski'?'Ex. : couloir de sortie gelé jusqu’à 11 h':k==='route'||k==='vtt'?'Ex. : piste coupée après le col, passer par la droite':'Ex. : passerelle emportée, traverser 100 m plus haut'});
+ const ok=el('button',{type:'button',className:'bt',disabled:!etat,onclick:()=>{const v=Math.round(+z.value),e={id:old?.id||uid(),d:/^\d{4}-\d\d-\d\d$/.test(d.value)&&d.value<=auj?d.value:auj,e:etat,...(old?.g?{g:1}:{}),...(res?{r:res}:{}),t:[...S],...(v>0&&v<4811&&LIMITE[k]?{z:v}:{}),...(n.value.trim()?{n:n.value.trim()}:{})};if(poser(id,[e,...logOf(trajet(id)).filter(x=>x.id!==e.id)])){reculer();if($('gd').hidden)say('Sortie notée dans le journal.',3000)}}},etat?'Enregistrer':'Choisis les conditions');
+ const E=Object.entries(ETAT).map(([v,[t,c]])=>{const b=el('button',{type:'button','aria-pressed':String(+v===etat),onclick:()=>{etat=+v;E.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));ok.disabled=false;ok.textContent='Enregistrer'}},t);b.style.setProperty('--c',c);return b});
+ const F=Object.entries(RESSENTI).map(([v,t])=>{const b=el('button',{type:'button','aria-pressed':String(+v===res),onclick:()=>{res=res===+v?0:+v;F.forEach((x,i)=>x.setAttribute('aria-pressed',String(i+1===res)))}},t);return b});
+ vue(old?old.e?'Modifier la sortie':'Compléter la sortie':'Noter une sortie',el('section',{className:'fo'},el('h2',{},p.name),el('label',{},'Date',d),el('h3',{},'Conditions'),el('div',{className:'et',role:'group','aria-label':'Conditions'},...E),el('h3',{},'Ton ressenti (facultatif)'),el('div',{className:'tg',role:'group','aria-label':'Ton ressenti'},...F)),
+  el('section',{className:'fo'},el('h2',{},'Sur le terrain'),el('div',{className:'tg',role:'group','aria-label':'Conditions du terrain'},...Object.entries(TERRAIN[k]).map(([v,t])=>{const b=el('button',{type:'button','aria-pressed':String(S.has(v)),onclick:()=>{S.has(v)?S.delete(v):S.add(v);b.setAttribute('aria-pressed',String(S.has(v)))}},t);return b})),
+   ...(LIMITE[k]?[el('label',{className:'li'},LIMITE[k],z,'m')]:[]),el('label',{},'À savoir (facultatif)',n)),ok)};

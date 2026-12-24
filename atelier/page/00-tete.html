@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GROSSECARTE</title>
+<script>
+// Jour ou nuit. En automatique : le soleil au centre de la carte, avec une marge d'une dizaine de minutes après son coucher
+window.Theme=(()=>{const lu=k=>{try{return localStorage.getItem('alpes.'+k)}catch{return null}},R=Math.PI/180,choix=()=>/^(jour|nuit)$/.test(lu('theme')||'')?lu('theme'):'auto';
+ const sombre=(t=Date.now())=>{let v=[45.9,6.9];try{const q=JSON.parse(lu('view'));if(q?.length>1)v=q}catch{}const n=t/864e5-10957.5,g=(357.529+.98560028*n)*R,l=(280.459+.98564736*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,d=Math.asin(Math.sin(e)*Math.sin(l)),a=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)),h=(18.697374558+24.06570982441908*n)*15*R+v[1]*R-a;return Math.asin(Math.sin(v[0]*R)*Math.sin(d)+Math.cos(v[0]*R)*Math.cos(d)*Math.cos(h))<-2.5*R};
+ const ton=()=>/^[abc]$/.test(lu('ton')||'')?lu('ton'):'b';let nuit=null;const maj=()=>{const c=choix(),n=c==='nuit'||c==='auto'&&sombre();if(n===nuit)return;nuit=n;document.documentElement.dataset.ton=ton();try{localStorage.setItem('alpes.nuit',n?'1':'')}catch{}document.documentElement.classList.toggle('nuit',n);document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--fond').trim()||(n?'#0c1a28':'#ffffff'));dispatchEvent(new Event('theme'))};
+ maj();setInterval(maj,3e5);document.addEventListener('visibilitychange',()=>document.hidden||maj());addEventListener('DOMContentLoaded',()=>{nuit=null;maj()});
+ return{get choix(){return choix()},get nuit(){return nuit},sombre,get ton(){return ton()},get trait(){return lu('trait')==='1'},poser(c,k='theme'){try{localStorage.setItem('alpes.'+k,c)}catch{}if(k!=='theme')nuit=null;maj()}}})();
+</script>
+<style>/*LEAFLET_CSS*/</style>

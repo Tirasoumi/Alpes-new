@@ -1,0 +1,53 @@
+// ---------- Mes itinéraires ----------
+const r6=v=>Math.round(v*1e6)/1e6;
+// Fiche d'itinéraire. p : itinéraire enregistré ; sheet(null) : celui en cours de création ; close : ferme la fiche
+const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){spotAt(null);PR=null;if(was)trails();return}
+ if(p){panel('');if(cur)card(null);document.body.classList.add('pin')}
+ const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
+ fiche(p);
+ carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
+ $('si').textContent=e?`${nk.format(p.km||0)} km · ≈ ${clock(e.h)}`:`${nk.format(p.km||0)} km`;$('sj').textContent=(e?`D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m · `:'')+ACTS[k].name;
+ $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`:'Altitudes absentes : ni profil ni temps estimé. ';
+ if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
+ const G=gpsDe(p);if(G){$('si').textContent=`${nk.format(G.d/1000)} km · ${ENR.duree(G.dur)}`;$('sj').textContent=`D+ ${nf.format(G.u)} m · D− ${nf.format(G.n)} m · ${nomAct(p.act)}`;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
+ trails();profile(p);$('sv').scrollTop=0;if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
+$('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
+// Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte
+let PR=null,mark=null;
+const spotAt=q=>{mark?.remove();mark=null;if(!q)return;const e=el('div',{className:'cu'});mark=three?new maplibregl.Marker({element:e}).setLngLat([q[1],q[0]]).addTo(gl):L.marker([q[0],q[1]],{interactive:false,keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'cu',iconSize:[18,18]})}).addTo(map)};
+const profile=p=>{spotAt(null);PR=null;const t=lineOf(p),box=$('pr'),ok=t.length>1&&t.every(q=>q[2]!=null);box.hidden=$('pl').hidden=!ok;if(!ok)return;
+ const D=[0],U=[0];let ref=t[0][2],up=0;for(let i=1;i<t.length;i++){D.push(D[i-1]+dist(t[i-1],t[i]));const z=t[i][2]-ref;if(z>=8){up+=z;ref=t[i][2]}else if(z<=-8)ref=t[i][2];U.push(up)}
+ const W=Math.max(200,box.clientWidth),H=118,x0=44,x1=W-8,y0=10,y1=H-20,T=D[D.length-1]||1;let lo=Infinity,hi=-Infinity;for(const q of t){lo=Math.min(lo,q[2]);hi=Math.max(hi,q[2])}
+ // Au moins 100 m d'amplitude, pour ne pas dramatiser un tracé plat ; graduations rondes
+ const mid=(lo+hi)/2,a=Math.min(lo,mid-50),b=Math.max(hi,mid+50),st=[20,50,100,200,500,1000,2000].find(v=>(b-a)/v<=3.5)||5000,X=d=>x0+(x1-x0)*d/T,Y=z=>y1-(y1-y0)*(z-a)/(b-a);
+ const bins=new Map();t.forEach((q,i)=>{const k=Math.round(X(D[i])),o=bins.get(k);if(!o)bins.set(k,[i,i,i]);else{if(q[2]<t[o[0]][2])o[0]=i;if(q[2]>t[o[1]][2])o[1]=i;o[2]=i}});
+ const pts=[...bins.values()].flatMap(o=>[...new Set(o)].sort((x,y)=>x-y)).map(i=>X(D[i]).toFixed(1)+' '+Y(t[i][2]).toFixed(1)).join('L');
+ let g='';for(let z=Math.ceil(a/st)*st;z<=b;z+=st)g+=`<path d="M${x0} ${Y(z).toFixed(1)}H${x1}" stroke="var(--line)"/><text x="${x0-5}" y="${(Y(z)+4).toFixed(1)}" text-anchor="end">${nf.format(z)}</text>`;
+ const kst=[.5,1,2,5,10,20,50,100,200,500].find(v=>T/1000/v<=5)||1000;for(let k=0;k<=T/1000;k+=kst){const x=X(k*1000);if(k===0||x<x1-30)g+=`<text x="${x.toFixed(1)}" y="${H-5}" text-anchor="${k?'middle':'start'}">${String(k).replace('.',',')}</text>`}
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}<text x="${x1}" y="${H-5}" text-anchor="end">km</text><path d="M${x0} ${y1}L${pts}L${x1} ${y1}Z" fill="var(--trace)" opacity=".16"/><path d="M${pts}" fill="none" stroke="var(--trace)" stroke-width="2" stroke-linejoin="round"/><g id="pc1" visibility="hidden"><path d="M0 ${y0-4}V${y1}" stroke="var(--ink)"/><circle r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/></g></svg>`;
+ PR={t,D,U,X,Y,x0,x1,T,W,i:-1};box.setAttribute('aria-valuemax',t.length-1);box.setAttribute('aria-valuenow',0);box.setAttribute('aria-valuetext','Départ');
+ $('pl').textContent=`Glisse le doigt sur le profil pour le parcourir.`};
+const scrub=i=>{const P=PR;if(!P)return;const{t,D,U}=P;i=Math.max(0,Math.min(t.length-1,i));P.i=i;let a=i,b=i;while(a>0&&D[i]-D[a]<75)a--;while(b<t.length-1&&D[b]-D[i]<75)b++;const s=D[b]>D[a]?Math.round((t[b][2]-t[a][2])/(D[b]-D[a])*100):0;
+ const g=$('pc1');g.setAttribute('visibility','visible');g.setAttribute('transform',`translate(${P.X(D[i])} 0)`);g.lastChild.setAttribute('cy',P.Y(t[i][2]));
+ const v=`km ${nk.format(D[i]/1000)} · ${nf.format(t[i][2])} m · D+ ${nf.format(U[i])} m · pente ${s>0?'+':s<0?'−':''}${Math.abs(s)} %`;$('pl').textContent=v;$('pr').setAttribute('aria-valuenow',i);$('pr').setAttribute('aria-valuetext',v);spotAt(t[i])};
+const near=e=>{const P=PR;if(!P)return;const b=$('pr').getBoundingClientRect(),d=((e.clientX-b.left)*P.W/b.width-P.x0)/(P.x1-P.x0)*P.T;let a=0,z=P.D.length-1;while(z-a>1){const m=(a+z)>>1;P.D[m]<d?a=m:z=m}scrub(Math.abs(P.D[a]-d)<Math.abs(P.D[z]-d)?a:z)};
+$('pr').addEventListener('pointerdown',e=>{try{$('pr').setPointerCapture(e.pointerId)}catch{}near(e)});$('pr').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')near(e)});
+$('pr').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!k||!PR)return;e.preventDefault();scrub((PR.i<0?0:PR.i)+k*Math.max(1,Math.round(PR.t.length/60)))});
+$('sc').onclick=()=>sheet(null,true);
+$('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false})}:{})}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim()||p.name,dossier:d,maj:Date.now()}))return;
+ if(masked.has(d))mask(d,false);document.activeElement?.blur();sheet(null,true);lists();say(w?'Ajouté à tes itinéraires.':'Itinéraire enregistré.',3000)};
+// Enregistre le tracé avec le nom et le dossier choisis au départ, puis quitte l'édition
+$('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('routes')&&!local.routes.some(x=>x.id===rid))return gate('routes',$('rs').onclick);const t=track(),[up,dn]=t.every(v=>v[2]!=null)?climb(t):[null,null],d=folders.some(f=>f.id===dos)?dos:'',name=$('gn').value.trim()||`${ACTS[act].name} du ${new Date().toLocaleDateString('fr-FR')}`;
+ // En texte : la base n'accepte pas les listes de listes
+ const data=JSON.stringify({wps:wps.map(v=>v.map(r6)),segs:segs.map(v=>({snap:v.snap,...(v.wild?{wild:true}:{}),...(v.off?{off:true}:{}),...(v.walk?{walk:true}:{}),pts:v.pts.map(w=>w[2]==null?[r6(w[0]),r6(w[1])]:[r6(w[0]),r6(w[1]),w[2]])}))});
+ if(!saveItem('routes',{id:rid||uid(),name,dossier:d,act,but:goal,km:Math.round(long(t)/10)/100,up:up&&Math.round(up),dn:dn&&Math.round(dn),maj:Date.now(),data,...(trajet(rid)?.log?{log:trajet(rid).log}:{})}))return;
+ navigator.storage?.persist?.().catch(()=>{});if(masked.has(d))mask(d,false);blank();trace(false);lists();const f=folders.find(x=>x.id===d);say(`« ${name} » enregistré ${f?`dans « ${f.name} »`:where()}.`,4000)};
+const load=p=>{if(three)view3D(false);try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;blank();wps=o.wps;segs=o.segs;rid=p.id;dos=keyOf(p);act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';chg=false;$('gn').value=p.name;step=0;if(!tracing)trace(true);setMode('snap');lists();kind();draw();run();say('Maintiens un point pour le déplacer, plus longtemps sans bouger pour le supprimer. Touche le tracé pour ajouter une étape.',7000);
+  map.fitBounds(L.latLngBounds(track().map(q=>[q[0],q[1]])),{paddingTopLeft:[30,Math.min(150,map.getSize().y*.2)],paddingBottomRight:[70,320],maxZoom:16})}catch{say('Cet itinéraire est illisible.',5000)}};
+$('se').onclick=()=>{const p=look;sheet(null,true);load(p)};
+$('sg').onclick=()=>gpx(look.name,[],[tk(look)]);
+let sureS=0;$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
+ sureS=0;const id=look.id;sheet(null,true);if(dropItem('routes',id)){draw();say('Itinéraire supprimé.',3000)}};
+map.on('zoomend',()=>document.body.classList.toggle('far2',map.getZoom()<11));document.body.classList.toggle('far2',map.getZoom()<11);
+
+

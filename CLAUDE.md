@@ -1,0 +1,61 @@
+# GROSSECARTE : à lire avant de travailler
+
+Appli de carte des Alpes (France, Suisse, Italie) pour Thibault et quelques amis, dans l'esprit de Fatmap. Une page web unique, installable, et la même page dans une appli Android.
+Thibault n'est pas développeur : lui répondre en français, en le tutoyant, court, le résultat d'abord, sans jargon.
+
+## Ses règles
+
+1. **La webapp d'abord.** Tout se valide sur https://tirasoumi.github.io/Alpes-new/. Ne jamais fabriquer, signer ou envoyer un APK sans son accord explicite. Le lien public des amis (branche `apk`) ne change qu'avec son accord.
+2. **Le robot des données suit.** À chaque nouveauté, se demander si le robot est concerné, l'adapter, puis mettre à jour `robot/CONNAISSANCES.md`.
+3. **La charte est contrôlée.** Lire `CHARTE.md` avant tout changement visible, et faire relire par l'agent `charte`.
+4. **Il choisit.** Pour un changement de goût (couleurs, icônes, formes), proposer deux ou trois versions qu'il peut essayer dans l'appli.
+
+## Où est quoi
+
+| Dossier | Contenu |
+| --- | --- |
+| `atelier/page/` | **la source de la page**, découpée par sujet. C'est ici qu'on travaille |
+| `atelier/icones/` | dessins des icônes : pleines (`dessins.py`) et au trait (`trait.json`) |
+| `atelier/tests/` | tests dans un vrai navigateur, serveurs factices |
+| `src/calc.js` | calculs partagés, y compris en arrière-plan |
+| `src/partage.js` | code commun à l'appli et au robot |
+| `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
+| `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
+| `app/` | enveloppe Android (Capacitor) |
+| `index.html`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
+
+Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms : un seul script, tout est partagé entre eux. Un nom déclaré deux fois casse la page.
+
+| Fichiers | Sujet |
+| --- | --- |
+| `00`, `01-style.css`, `02-corps.html` | thème jour et nuit, styles, structure de la page |
+| `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
+| `20`, `21` | tracer un itinéraire ; itinéraires connus |
+| `30`, `31` | copie du robot ; ski, pistes, remontées |
+| `32` | refuges |
+| `33` | calques et activités |
+| `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
+| `50`, `51` | guides Camptocamp, avalanche |
+| `60`, `61` | import GPX, compte |
+
+## Fabriquer, tester, publier
+
+- `atelier/fabriquer.sh` fabrique `index.html` et contrôle la syntaxe, la charte et le robot. Il refuse en cas d'écart : corriger la cause, jamais le contrôle.
+- `atelier/tests/lancer.sh` lance tout (15 min) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
+- `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
+- À chaque publication : augmenter la version dans `sw.js`, la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
+
+## Travailler à plusieurs fils
+
+- Un fil = un sujet = une branche partie de `main`, par exemple `ski/legende` ou `refuges/avis`. Rester dans les fichiers de son sujet. Pour les styles, regrouper ses règles à la fin de `01-style.css` sous un titre à son nom.
+- Ne pas envoyer `index.html` ni changer `sw.js` depuis une branche : c'est ce qui crée des conflits.
+- **Un seul fil publie**, « Publication » : il réunit les branches dans `main`, fabrique, lance tous les tests, augmente la version et vérifie la page en ligne. Publier sur `main`, c'est mettre en ligne aussitôt.
+- Finir un fil par trois lignes : ce qui a changé, ce qui a été testé, ce qui reste.
+
+## Limites à respecter
+
+- Ne jamais écrire dans ce dépôt public une clé, un mot de passe ou une donnée d'utilisateur. La clé qui signe l'APK (`alpes.p12`) est gardée par Thibault, hors de GitHub.
+- La connexion Google et les mots de passe sont toujours tapés par lui.
+- Les règles de la base Firestore ne changent qu'avec son accord.
+- Sources gratuites et partagées : une demande à la fois, garder les réponses sur l'appareil, citer les licences.
+- Montagne et sécurité : ne jamais inventer une donnée (pente, passage, équipement, risque d'avalanche). Dire ce qu'on ne sait pas.
