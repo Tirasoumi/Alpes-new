@@ -109,7 +109,7 @@ const nappe=async(get,zt,c,N,m)=>{const k=256*2**(zt-c.z),W=N+2*m,at=(o,i)=>(o+(
 const HAUT=new Map(),PIX=new Map(),MANT=new Map();
 const haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,x,y}))};
 // Clarté (0 à 1) d'une tuile de photo aérienne ; -1 hors de France et de Suisse
-const clair=(z,x,y)=>{garde(PIX,40);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(PHOTO,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
+const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(PHOTO,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
  const Y=new Float32Array(65536);for(let k=0;k<65536;k++)Y[k]=D[k*4+3]<255?-1:(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;return Y})};
 // Manteau neigeux d'une tuile (zoom 14 au plus) : part enneigée et lumière. Bandes verte et infrarouge moyen : la neige brille dans l'une et pas dans l'autre.
 const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
@@ -130,30 +130,32 @@ const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32
  const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).catch(()=>null),E=(el||42)*Math.PI/180,A=(az||158)*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),B=new Float32Array(N).fill(1);
  if(H){const h=flou(flou(H,S,Math.max(1,Math.round(7/res))),S,Math.max(1,Math.round(7/res))),w=1/(2*res);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,p=(h[x<S-1?k+1:k]-h[x?k-1:k])*w,q=(h[y<S-1?k+S:k]-h[y?k-S:k])*w,v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);B[k]=Math.min(1.25,(Math.max(0,v)+PH.k)/(sz+PH.k))}}
  const L=new Float32Array(N);for(let k=0;k<N;k++)L[k]=film(V[k]*B[k])/255;
- const ref=flou(maxi(L,S,Math.max(1,Math.round(35/res))),S,Math.max(1,Math.round(30/res))),moy=flou(L,S,Math.round(8/res)),part=new Float32Array(N),lum=new Float32Array(N);
- for(let k=0;k<N;k++){const r=Math.max(.12,ref[k]);part[k]=F[k]*doux(.28,.8,moy[k]/r);lum[k]=Math.min(1,.7*r**.75+.3*Math.min(1.1,B[k]))}
+ // Part enneigée : pixel satellite comparé à la neige la plus claire des environs. Lumière : celle de la neige seule, ombres portées comprises.
+ const r1=Math.max(1,Math.round(35/res)),r2=Math.max(1,Math.round(30/res)),ref=flou(maxi(L,S,r1),S,r2),moy=flou(L,S,Math.round(8/res)),J=new Float32Array(N),part=new Float32Array(N),lum=new Float32Array(N);
+ for(let k=0;k<N;k++)J[k]=V[k]*B[k];const Jm=flou(J,S,Math.round(6/res)),Jr=flou(maxi(J,S,r1),S,r2);
+ for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);part[k]=F[k]*doux(.28,.8,q);const t=doux(.8,.95,q),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam)}
  return{part,lum,S,m,day,miss}};
-const RAMPE=[[104,128,166],[150,172,203],[206,217,232],[240,243,247],[253,253,252]];
+const RAMPE=[[34,46,66],[84,104,134],[140,160,186],[206,215,226],[253,253,251]];
 const TEINTE=Uint8Array.from({length:768},(_,i)=>{const v=(i/3|0)/255*4,a=Math.min(3,v|0),t=v-a;return Math.round(RAMPE[a][i%3]*(1-t)+RAMPE[a+1][i%3]*t)});
-const NT={mic:.4,rk:.8,sat:.72,bord:.35};
+const NT={mic:.6,rk:.74,sat:.75,bord:.35,exp:1.12,gam:.72,con:1.15};
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
  const n=o.n,Z=256*n,seul=c.z<13||cover(SHAPES.fr,c)==='none'&&cover(SHAPES.ch,c)==='none';
  const sat=()=>{garde(SNW,12);return once(SNW,[!!o.fresh,!!o.d3,c.z,c.x,c.y].join('/'),()=>satNeige(c,o))};
  if(seul){let s;try{s=await sat()}catch{return old()}const[t,g]=sheet256(Z);g.drawImage(s,0,0,Z,Z);t.day=s.day;t.miss=!!s.miss;return t}
  const[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
  const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(PHOTO,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
- const res=wide(c.z,c.y)/n,zm=c.z-1,Rm=Math.max(1,Math.round(22/(res*2*n))),mm=4*Rm+2;
- const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh)),photo(),nappe(clair,zm,c,128,mm)]);
+ const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,Rm=Math.max(1,Math.round(22*Nm/(res*Z))),mm=4*Rm+2;
+ const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh)),photo(),nappe(clair,zm,c,Nm,mm)]);
  if(signal?.aborted)throw new Error('annulé');if(a.status==='rejected'||b.status==='rejected')return old();
  const M=a.value,t=b.value,g=t.getContext('2d'),I=g.getImageData(0,0,Z,Z),D=I.data,A=new Float32Array(Z*Z);t.day=M.day;t.miss=!!t.miss||M.miss||e.status==='rejected';let vide=false;
  for(let k=0;k<Z*Z;k++)A[k]=(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;const Y=flou(A,Z,Math.round(.8/res));
  // Clarté moyenne et contraste autour de chaque point, calculés sur une photo réduite qui déborde de la tuile : pas de raccord visible
- const W=128+2*mm,C=e.status==='fulfilled'?e.value:flou(new Float32Array(W*W).fill(.45),W,1),m1=flou(flou(C,W,Rm),W,Rm),v0=new Float32Array(W*W);for(let k=0;k<W*W;k++)v0[k]=(C[k]-m1[k])**2;const v1=flou(flou(v0,W,Rm),W,Rm);
- const bl=(G,w,X,V)=>{const a=X|0,b=V|0,p=X-a,r=V-b,k=b*w+a;return(G[k]*(1-p)+G[k+1]*p)*(1-r)+(G[k+w]*(1-p)+G[k+w+1]*p)*r},fs=f/Z,fm=128/Z;
+ const W=Nm+2*mm,C=e.status==='fulfilled'?e.value:flou(new Float32Array(W*W).fill(.45),W,1),m1=flou(flou(C,W,Rm),W,Rm),v0=new Float32Array(W*W);for(let k=0;k<W*W;k++)v0[k]=(C[k]-m1[k])**2;const v1=flou(flou(v0,W,Rm),W,Rm);
+ const bl=(G,w,X,V)=>{const a=X|0,b=V|0,p=X-a,r=V-b,k=b*w+a;return(G[k]*(1-p)+G[k+1]*p)*(1-r)+(G[k+w]*(1-p)+G[k+w+1]*p)*r},fs=f/Z,fm=Nm/Z;
  for(let y=0;y<Z;y++){const Vs=M.m+j0*f+(y+.5)*fs-.5,Vm=mm+(y+.5)*fm-.5;for(let x=0;x<Z;x++){const k=y*Z+x,i=k*4;if(D[i+3]<255){vide=true;continue}
   const Xs=M.m+i0*f+(x+.5)*fs-.5,Xm=mm+(x+.5)*fm-.5,p=bl(M.part,M.S,Xs,Vs),l=bl(M.lum,M.S,Xs,Vs),h=Y[k]-bl(m1,W,Xm,Vm),mo=Y[k]-h;
   let al=p<.012?0:p>.985?1:1/(1+Math.exp(-(h/Math.sqrt(bl(v1,W,Xm,Vm)*1.5+7e-4)+.59*Math.log(p/(1-p)))/NT.bord));
-  const r=h/(mo+.12),mic=1+NT.mic*(r<-.4?-.4:r>.2?.2:r),T=(Math.max(0,Math.min(1,l*mic))*255|0)*3,s=(.42+.62*l)*NT.rk,w=A[k]*255*(1-NT.sat);
+  const r=h/(mo+.12),mic=1+NT.mic*(r<-.5?-.5:r>.25?.25:r),T=(Math.max(0,Math.min(1,l*mic))*255|0)*3,s=(.4+.65*l)*NT.rk*(.35+A[k])**(NT.con-1)*1.05,w=A[k]*255*(1-NT.sat);
   for(let z=0;z<3;z++)D[i+z]=al*TEINTE[T+z]+(1-al)*(D[i+z]*NT.sat+w)*s}}
  g.putImageData(I,0,0);
  if(vide)try{const s=await sat();g.globalCompositeOperation='destination-over';g.drawImage(s,0,0,Z,Z);g.globalCompositeOperation='source-over'}catch{t.miss=true}
