@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contrôle automatique de la charte graphique de GrosseCarte.
+"""Contrôle automatique de la charte graphique de GROSSECARTE.
 
   python3 outils/charte.py                 contrôle index.html
   python3 outils/charte.py chemin.html     contrôle une autre page

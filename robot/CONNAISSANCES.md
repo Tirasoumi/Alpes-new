@@ -1,8 +1,8 @@
-# Le robot des données de GrosseCarte
+# Le robot des données de GROSSECARTE
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v64
+- Vérifié pour la version : v65
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `03dfeb7074dc`
 
@@ -70,5 +70,6 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Journal
 
+- v65 : nom GROSSECARTE, trois jeux de couleurs et icônes au trait à l'essai, profil refait : pas concerné. Premier passage complet du robot réussi (666 carreaux de pistes, 2 052 refuges, 11 060 courses).
 - v64 : les pistes viennent de l'extrait « Alpes » de Geofabrik et non plus du serveur Overpass, trop chargé pour tout lire d'un coup. Même rangement, même format. `src/partage.js` contient les filtres communs.
 - v63 : création du robot. Charte Adret et choix jour ou nuit : pas concerné.

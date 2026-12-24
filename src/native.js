@@ -19,7 +19,7 @@ window.Native = {
   // Suivi GPS par un service au premier plan : il continue écran éteint. Rend la fonction d'arrêt.
   async suivre(suite, echec) {
     const id = await Suivi.addWatcher(
-      { backgroundTitle: 'Sortie en cours d’enregistrement', backgroundMessage: 'Touche pour revenir à GrosseCarte.', requestPermissions: true, stale: false, distanceFilter: 0 },
+      { backgroundTitle: 'Sortie en cours d’enregistrement', backgroundMessage: 'Touche pour revenir à GROSSECARTE.', requestPermissions: true, stale: false, distanceFilter: 0 },
       (l, e) => { if (e) echec(e.code); else if (l) suite({ la: l.latitude, lo: l.longitude, acc: l.accuracy ?? 99, z: l.altitude, v: l.speed, t: l.time }); }
     );
     return () => Suivi.removeWatcher({ id }).catch(() => {});

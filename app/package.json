@@ -2,7 +2,7 @@
   "name": "alpes-topo",
   "private": true,
   "version": "1.0.0",
-  "description": "Enveloppe native (Capacitor) de l'appli GrosseCarte",
+  "description": "Enveloppe native (Capacitor) de l'appli GROSSECARTE",
   "dependencies": {
     "@capacitor-community/background-geolocation": "^2.0.1",
     "@capacitor-firebase/authentication": "^9.0.0",

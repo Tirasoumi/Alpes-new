@@ -1,7 +1,11 @@
-# Charte graphique de GrosseCarte
+# Charte graphique de GROSSECARTE
 
-Charte adoptée : **Adret** (`charte/adret.json`), une évolution de Glacier : des surfaces bleu glacier, des icônes en deux tons taillées comme un relief éclairé d'un côté, et l'orange réservé à ce qui compte.
-Elle existe en version jour et en version nuit. `charte/active.json` dit laquelle fait foi. `topo`, `balise` et `glacier` sont les propositions non retenues, gardées pour mémoire.
+**Charte en cours de choix** (`charte/essai.json`). Adret a été essayée puis jugée trop terne. On garde ses icônes en deux tons, et on revient à une base blanche avec le rouge d'origine et la forme des menus d'avant.
+
+Trois jeux de couleurs sont à l'essai dans Profil, Réglages : Glacier (blanc, bleu nuit, rouge d'origine), D'origine (blanc, sapin, rouge d'origine), Rouge vif (blanc, ardoise, rouge suisse). Deux familles d'icônes aussi : pleines (`i-…`) et au trait (`t-…`), dans la même planche.
+Une fois le choix fait : garder un seul jeu, retirer les réglages d'essai, figer la charte.
+
+Demandes de Thibault à respecter : le gros du thème est blanc ; bouton « + » rouge, pas orange ; étoile et roue des réglages d'un seul ton, bien centrées ; « Comprendre les cotations » garde son point d'interrogation ; le profil doit être vivant (bandeau, chiffres, groupes de couleur).
 
 ## Jour et nuit
 
