@@ -918,14 +918,17 @@ const sunlit=async c=>{const[q,f,i,j]=up(c,14),H=await terra(q),w=wide(q.z,q.y),
  for(let y=0;y<256;y++){const e=Math.max(0,y-R),d=Math.min(255,y+R),ky=1/((d-e)*w);for(let x=0;x<256;x++){const a=Math.max(0,x-R),b=Math.min(255,x+R),o=y*256+x;gx[o]=(H[y*256+b]-H[y*256+a])/((b-a)*w);gy[o]=(H[d*256+x]-H[e*256+x])*ky}}
  return(az,el)=>{const A=az*Math.PI/180,E=el*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),F=new Float32Array(65536);for(let o=0;o<65536;o++){const p=gx[o],q=gy[o],v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);F[o]=Math.max(PH.lo,Math.min(PH.hi,(Math.max(0,v)+PH.k)/(sz+PH.k)))}return zoomed(F,f,i,j)}};
 // Finesse de l'image lue : là où la photo aérienne apporte les détails, une réduction suffit et pèse quatre fois moins
-const level=(c,o)=>Math.max(o.d3?1:0,Math.min(4,(cover(SHAPES.it,c)==='full'?14:15)-c.z));
+const level=(c,o)=>Math.max(o.d3?1:0,Math.min(4,(cover(SHAPES.it,c)==='full'||o.d3&&c.z===13?14:15)-c.z));
 const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImageData(S,S),D=I.data;
  const at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],light=sunlit(c).catch(()=>null),all=new Map();
- for(const l of await Promise.all([[.5,.5],[0,0],[1,0],[0,1],[1,1]].map(q=>scenes(...at(...q),o.fresh))))for(const s of l)all.set(s.id,s);
+ for(const l of await Promise.all((c.z>10?[[.5,.5],[0,0],[1,0],[0,1],[1,1]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),o.fresh))))for(const s of l)all.set(s.id,s);
  const lv=level(c,o),G=8,st=S/G;let hole=S*S,tries=0;
- for(const s of[...all.values()].sort((a,b)=>rank(a,o.fresh)-rank(b,o.fresh))){if(!hole||tries>5)break;
+ for(const s of[...all.values()].sort((a,b)=>rank(a,o.fresh)-rank(b,o.fresh))){if(hole<(tries?40:1)||tries>9)break;
   const P=[];let hit=false;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at(i/G,j/G)),a=(x-s.x)/10,b=(s.y-y)/10;P.push(a,b);if(a>=0&&b>=0&&a<10980&&b<10980)hit=true}
-  if(!hit)continue;tries++;let H,K;try{[H,K]=await Promise.all([tif(s.rgb),tif(s.g)])}catch{t.miss=true;continue}
+  if(!hit)continue;
+  // Cette image recouvre-t-elle un endroit encore vide ? Sinon, inutile de la charger
+  if(tries){let use=false;for(let j=0;j<S&&!use;j+=8)for(let i=0;i<S;i+=8){if(D[(j*S+i)*4+3])continue;const q=((j/st|0)*(G+1)+(i/st|0))*2,a=P[q]+(P[q+2]-P[q])*(i%st)/st,b=P[q+1]+(P[q+(G+1)*2+1]-P[q+1])*(j%st)/st;if(a>=0&&b>=0&&a<10980&&b<10980){use=true;break}}if(!use)continue}
+  tries++;let H,K;try{[H,K]=await Promise.all([tif(s.rgb),tif(s.g)])}catch{t.miss=true;continue}
   const h=H[lv],k=K[lv],fx=h.w/10980,X=new Float32Array(S*S).fill(-1),Y=new Float32Array(S*S),ch=Math.ceil(h.w/h.t),ck=Math.ceil(k.w/k.t),W=h.w-1,need=new Set(),nk=new Set();let lx=1e9,ly=1e9,hx=-1,hy=-1;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const o=y*S+x;if(D[o*4+3])continue;const i=x/st|0,j=y/st|0,u=x/st-i+.5/st,v=y/st-j+.5/st,q=(j*(G+1)+i)*2,w=q+(G+1)*2,m=(1-u)*(1-v),m1=u*(1-v),m2=(1-u)*v,m3=u*v;
    const a=(P[q]*m+P[q+2]*m1+P[w]*m2+P[w+2]*m3)*fx-.5,b=(P[q+1]*m+P[q+3]*m1+P[w+1]*m2+P[w+3]*m3)*fx-.5;if(a<-.5||b<-.5||a>W+.5||b>W+.5)continue;const A=a<0?0:a>W?W:a,B=b<0?0:b>W?W:b;X[o]=A;Y[o]=B;if(A<lx)lx=A;if(A>hx)hx=A;if(B<ly)ly=B;if(B>hy)hy=B}
@@ -956,7 +959,7 @@ const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),H=zoomed(await terra(q,s
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768,e=Math.floor(v);D[k*4]=e>>8;D[k*4+1]=e&255;D[k*4+2]=(v-e)*256;D[k*4+3]=255}g.putImageData(I,0,0);t.miss=miss;return t};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-1',MAXT=2200;
+const TUILES='grossecarte-tuiles-2',MAXT=2200;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
