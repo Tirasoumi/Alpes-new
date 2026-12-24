@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Essai satellite hiver</title>
-<meta name="claude:search" content="Comparateur de trois traitements d'une image satellite d'hiver du massif du Mont-Blanc. On déplace et on zoome les trois vues ensemble, ou on en affiche une seule en plein écran. Page d'essai cartographique, façon avant/après.">
+<meta name="claude:search" content="Comparateur de deux versions d'une image satellite d'hiver du massif du Mont-Blanc, avec et sans photo aérienne de près. On déplace et on zoome les deux vues ensemble, ou on en affiche une seule en plein écran. Page d'essai cartographique, façon avant/après.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="leaflet.css">
 <style>
@@ -37,46 +37,51 @@ details p{margin:0 0 8px}
 @media(orientation:portrait){main{flex-direction:column}}
 @media(max-width:600px){h1{width:100%;font-size:19px}header{gap:6px;padding:8px 12px}button{padding:0 12px;font-size:14px}footer{padding:4px 12px 6px}}
 </style></head><body>
-<header><h1>Satellite hiver, trois traitements</h1>
+<header><h1>Satellite hiver, net de près</h1>
 <div class="choix" id="vues" role="group" aria-label="Vues affichées"></div>
 <div class="choix" id="lieux" role="group" aria-label="Aller à un endroit"></div></header>
 <main></main>
 <footer><p id="dit"></p>
 <details><summary>D'où viennent les images</summary><div>
-<p>Les trois vues partent de la même image du satellite Sentinel-2, prise le 19 mars 2026 vers 11 h 40, presque sans nuage. Un pixel fait 10 m : une cabane ou une trace de ski ne se voit pas, et zoomer n'ajoute rien.</p>
-<p>Aucun détail n'est créé. Les couleurs et la lumière sont recalculées avec les mesures du satellite et les altitudes du terrain. Dans les versants à l'ombre, le satellite mesure très peu de lumière : ce qu'on y lit est moins sûr.</p>
+<p>L'enneigement et la lumière viennent du satellite Sentinel-2, le 19 mars 2026 vers 11 h 40, presque sans nuage. Un pixel fait 10 m.</p>
+<p>De près, dans les carrés en pointillé, les rochers, les arbres et les toits viennent des photos aériennes de l'IGN, prises en été. La limite entre neige et rocher est calculée : elle suit la part de neige vue par le satellite, mais n'est pas exacte au mètre près.</p>
+<p>Aucun détail n'est créé par IA. Là où la neige est continue, la photo d'été n'est pas utilisée : les crevasses n'y apparaissent pas, même s'il y en a. Dans les versants à l'ombre, la mesure du satellite est moins sûre.</p>
 <p>L'enneigement est celui de ce jour-là. Cette image ne dit rien du risque d'avalanche ni de l'état des glaciers aujourd'hui.</p>
-<p>Contient des données Copernicus Sentinel modifiées (2026). Altitudes : Terrain Tiles (Mapzen, archive publique AWS). Affichage : Leaflet.</p>
+<p>Contient des données Copernicus Sentinel modifiées (2026). Altitudes : Terrain Tiles (Mapzen, archive publique AWS). Photos aériennes : © IGN. Affichage : Leaflet.</p>
 </div></details></footer>
 <script src="leaflet.js"></script>
 <script>{
-const V=[['naturel','Naturel','La lumière du soleil de ce matin-là, rétablie sur chaque pente. Le plus proche de ce qu’on verrait d’avion.'],
- ['ombres','Ombres éclaircies','La même lumière, mais les versants nord et les forêts sont éclaircis pour y lire la neige et les rochers.'],
- ['relief','Relief marqué','Couleurs adoucies, avec un ombrage de carte calculé sur les altitudes. Ces ombres bleutées viennent du nord-ouest : ce ne sont pas celles du jour.']];
+const V=[['net','Net de près','De loin, l’image satellite aux ombres éclaircies. De près, dans les carrés en pointillé, les photos aériennes de l’IGN, enneigées d’après le satellite.'],
+ ['ombres','Satellite seul','L’image satellite aux ombres éclaircies, sans photo aérienne : floue de près, car un pixel fait 10 m.']];
 // Positions en pixels de l'image, 10 m par pixel
 const P=[['Mont Blanc',1614,2133],['Aiguille du Midi',1799,1629],['Aiguille Verte',2457,1018],['Grandes Jorasses',2580,1763],['Le Brévent',1431,1003],['Chamonix',1679,1122],['Argentière',2139,468],['Courmayeur',2416,2553]];
-const LIEUX=[['Vue large'],['Mont Blanc',1614,2100,-.3],['Chamonix',1679,1122,0],['Vallée Blanche',2050,1720,-.3],['Argentière',2350,700,-.3],['Courmayeur',2350,2500,-.3]];
+const LIEUX=[['Vue large'],['Aiguille du Midi',1799,1650,1.6],['Vallée Blanche',1900,1800,.6],['Chamonix',1690,1130,1.6],['Aiguille Verte',2400,930,.6]];
+// Secteurs nets : coin nord-ouest en pixels, 512 de côté
+const Q=[[1536,1536],[1536,1024],[2048,512]];
 const $=i=>document.getElementById(i),W=3400,H=3300,ll=(x,y)=>L.latLng(-y,x),cadre=L.latLngBounds(ll(0,H),ll(W,0)),fin=devicePixelRatio>1.4?1:0;
-let vue=3,suit=false;
+let vue=2,suit=false;
 document.querySelector('main').innerHTML=V.map(([k,n])=>`<section><div class="vue" id="${k}" role="region" aria-label="Carte, ${n.toLowerCase()}"></div><h2><span>${n}</span></h2></section>`).join('');
 const S=[...document.querySelectorAll('section')];
-const M=V.map(([k])=>{const m=L.map(k,{crs:L.CRS.Simple,zoomControl:false,attributionControl:false,zoomSnap:0,zoomAnimation:false,fadeAnimation:false,inertia:false,minZoom:-5,maxZoom:2,maxBounds:cadre,maxBoundsViscosity:1});
- const T=L.TileLayer.extend({getTileUrl:c=>`img/${k}-${-(c.z+fin)}-${c.x}-${c.y}.jpg`});
- new T('',{tileSize:1024>>fin,minZoom:-5,maxZoom:2,minNativeZoom:-2-fin,maxNativeZoom:-fin,bounds:cadre,keepBuffer:1}).addTo(m);
+const M=V.map(([k])=>{const m=L.map(k,{crs:L.CRS.Simple,zoomControl:false,attributionControl:false,zoomSnap:0,zoomAnimation:false,fadeAnimation:false,inertia:false,minZoom:-5,maxZoom:3,maxBounds:cadre,maxBoundsViscosity:1});
+ const T=L.TileLayer.extend({getTileUrl:c=>`img/ombres-${-(c.z+fin)}-${c.x}-${c.y}.jpg`});
+ new T('',{tileSize:1024>>fin,minZoom:-5,maxZoom:3,minNativeZoom:-2-fin,maxNativeZoom:-fin,bounds:cadre,keepBuffer:1}).addTo(m);
+ if(k==='net'){const N=L.TileLayer.extend({getTileUrl:c=>`img/net-${c.z+fin}-${c.x}-${c.y}.jpg`});
+  for(const[x,y]of Q){const b=L.latLngBounds(ll(x+.01,y+511.99),ll(x+511.99,y+.01));new N('',{tileSize:1024>>fin,minZoom:1-fin,maxZoom:3,minNativeZoom:1-fin,maxNativeZoom:3-fin,bounds:b,zIndex:2,keepBuffer:1}).addTo(m);
+   L.rectangle(L.latLngBounds(ll(x,y+512),ll(x+512,y)),{interactive:false,fill:false,color:'#fff',weight:2,dashArray:'6 6'}).addTo(m)}}
  for(const[n,x,y]of P)L.marker(ll(x,y),{interactive:false,keyboard:false,icon:L.divIcon({className:'nom',iconSize:[0,0],html:`<b>${n}</b>`})}).addTo(m);
  return m});
 const ech=document.createElement('div');ech.id='ech';
-const echelle=()=>{const m=M[vue===3?0:vue],r=10/2**m.getZoom(),d=[100,200,500,1000,2000,5000,1e4].findLast(v=>v/r<=90)||100;ech.innerHTML=`${d<1000?d+' m':d/1000+' km'}<i style="width:${d/r}px"></i>`};
+const echelle=()=>{const m=M[vue===2?0:vue],r=10/2**m.getZoom(),d=[100,200,500,1000,2000,5000,1e4].findLast(v=>v/r<=90)||100;ech.innerHTML=`${d<1000?d+' m':d/1000+' km'}<i style="width:${d/r}px"></i>`};
 const suivre=m=>{if(suit)return;suit=true;for(const o of M)if(o!==m&&!o.getContainer().parentNode.hidden)o.setView(m.getCenter(),m.getZoom(),{animate:false});suit=false;echelle()};
 M.forEach(m=>m.on('move zoom moveend',()=>suivre(m)));
 const mini=()=>{suit=true;for(const m of M)if(m.getSize().x)m.setMinZoom(Math.min(1,m.getBoundsZoom(cadre,true)));suit=false};
-const aller=([,x,y,z])=>{const m=M[vue===3?0:vue];x?m.setView(ll(x,y),Math.max(z-(innerWidth<700?.6:0),m.getMinZoom()),{animate:false}):m.setView(cadre.getCenter(),m.getMinZoom(),{animate:false});suivre(m)};
-const montrer=v=>{const a=M[vue===3?0:vue],c=a._loaded&&a.getCenter(),z=c&&a.getZoom();vue=v;S.forEach((s,i)=>s.hidden=v!==3&&v!==i);S[v===3?0:v].append(ech);
- suit=true;M.forEach(m=>m.invalidateSize({animate:false}));suit=false;mini();if(c){const m=M[v===3?0:v];m.setView(c,Math.max(z,m.getMinZoom()),{animate:false});suivre(m)}
- $('dit').textContent=v===3?'Déplace ou zoome une vue : les autres suivent.':V[v][2];[...$('vues').children].forEach((b,i)=>b.setAttribute('aria-pressed',(i?i-1:3)===v))};
+const aller=([,x,y,z])=>{const m=M[vue===2?0:vue];x?m.setView(ll(x,y),Math.max(z-(innerWidth<700?.6:0),m.getMinZoom()),{animate:false}):m.setView(cadre.getCenter(),m.getMinZoom(),{animate:false});suivre(m)};
+const montrer=v=>{const a=M[vue===2?0:vue],c=a._loaded&&a.getCenter(),z=c&&a.getZoom();vue=v;S.forEach((s,i)=>s.hidden=v!==2&&v!==i);S[v===2?0:v].append(ech);
+ suit=true;M.forEach(m=>m.invalidateSize({animate:false}));suit=false;mini();if(c){const m=M[v===2?0:v];m.setView(c,Math.max(z,m.getMinZoom()),{animate:false});suivre(m)}
+ $('dit').textContent=v===2?'Déplace ou zoome une vue : l’autre suit.':V[v][2];[...$('vues').children].forEach((b,i)=>b.setAttribute('aria-pressed',(i?i-1:2)===v))};
 const boutons=(id,l,f)=>l.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>f(i);$(id).append(b)});
-boutons('vues',['Les trois',...V.map(v=>v[1])],i=>montrer(i?i-1:3));
+boutons('vues',['Les deux',...V.map(v=>v[1])],i=>montrer(i?i-1:2));
 boutons('lieux',LIEUX.map(l=>l[0]),i=>aller(LIEUX[i]));
-montrer(3);aller(LIEUX[1]);
+montrer(2);aller(LIEUX[1]);
 let t;new ResizeObserver(()=>{clearTimeout(t);t=setTimeout(()=>montrer(vue),80)}).observe(document.querySelector('main'));
 }</script></body></html>

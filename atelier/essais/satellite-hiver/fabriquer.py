@@ -16,7 +16,7 @@ from rasterio.enums import Resampling
 from rasterio.transform import from_bounds as grille, from_origin
 from rasterio.warp import reproject, transform_bounds
 from rasterio.windows import from_bounds as fenetre
-from scipy.ndimage import gaussian_filter as flou, uniform_filter as moyenne
+from scipy.ndimage import gaussian_filter as flou, maximum_filter as maxi, uniform_filter as moyenne
 
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parents[2]
@@ -26,6 +26,9 @@ AZIMUT, HAUTEUR = 159.276, 42.065  # soleil au passage, lu dans la fiche de l'im
 CADRE = (318000, 5066000, 352000, 5099000)  # UTM 32 nord, en mètres
 L, H = 3400, 3300  # 10 m par pixel, la finesse d'origine
 TUILE = 1024
+# Secteurs nets de près : carrés de 5,12 km, comptés depuis le coin nord-ouest du cadre, côté France
+SECTEURS = {"midi": (3, 3), "chamonix": (3, 2), "montets": (4, 1)}
+COTE, FIN = 512, 8  # côté en pixels satellite ; 8 fois plus fin, soit 1,25 m
 
 os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
 os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "3")
@@ -35,7 +38,7 @@ if os.environ.get("SSL_CERT_FILE"):
 
 def bande(nom):
     with rasterio.open(f"/vsicurl/{ARCHIVE}{IMAGE}/{nom}.tif") as d:
-        return d.read(1, window=fenetre(*CADRE, d.transform)).astype("f4") * 1e-4
+        return d.read(1, window=fenetre(*CADRE, d.transform), out_shape=(H, L), resampling=Resampling.cubic).astype("f4") * 1e-4
 
 
 def altitudes(z=13):
@@ -120,12 +123,89 @@ def tuiles(a, nom, sortie):
                 t.save(sortie / "img" / f"{nom}-{z}-{x // TUILE}-{y // TUILE}.jpg", quality=86)
 
 
+def photo(i, j):
+    """Photo aérienne de l'IGN (été), en quatre morceaux demandés l'un après l'autre."""
+    n = COTE * FIN // 2
+    P = np.zeros((2 * n, 2 * n, 3), "u1")
+    for a in (0, 1):
+        for b in (0, 1):
+            x, y, m = CADRE[0] + (i * 2 + a) * 2560, CADRE[3] - (j * 2 + b) * 2560, 2560
+            u = ("https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS"
+                 f"&STYLES=&FORMAT=image/jpeg&CRS=EPSG:32632&BBOX={x},{y - m},{x + m},{y}&WIDTH={n}&HEIGHT={n}")
+            P[b * n:(b + 1) * n, a * n:(a + 1) * n] = np.asarray(Image.open(io.BytesIO(urllib.request.urlopen(u, timeout=60).read())).convert("RGB"))
+    return P
+
+
+def pente(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def enneigement(rgb, b11, O):
+    """Part du sol sous la neige dans chaque pixel satellite, de 0 à 1."""
+    d = (rgb[..., 1] - b11) / (rgb[..., 1] + b11 + 1e-4)
+    f = np.clip((d - .05) / .42, 0, 1) * np.clip((rgb[..., 1] - .015) / .05, 0, 1)
+    l = clarte(O)
+    q = l / flou(maxi(l, 7), 3)  # comparé à la neige la plus claire des environs
+    k = pente(.72, .9, d) * pente(.2, .6, q)  # la neige à l'ombre reste de la neige
+    return f * (k + (1 - k) * pente(.35, .92, q))
+
+
+def agrandir(a, x, y, m=4):
+    c = a[y - m:y + COTE + m, x - m:x + COTE + m].reshape(COTE + 2 * m, COTE + 2 * m, -1)
+    t, k = (COTE + 2 * m) * FIN, m * FIN
+    return np.squeeze(np.stack([np.asarray(Image.fromarray(c[..., v]).resize((t, t), Image.BICUBIC))[k:-k, k:-k] for v in range(c.shape[-1])], -1))
+
+
+def large(a, r):
+    """Flou large, calculé au quart de la taille."""
+    n = a.shape[0]
+    p = np.asarray(Image.fromarray(a).resize((n // 4, n // 4), Image.BOX))
+    return np.asarray(Image.fromarray(flou(p, r / 4)).resize((n, n), Image.BILINEAR))
+
+
+def net(O, part, P, i, j):
+    """La photo aérienne dit où sont rochers, arbres et toits ; le satellite, où est la neige et dans quelle lumière.
+    Moyenné sur 10 m, le résultat redonne l'image satellite."""
+    P = P.astype("f4") / 255
+    Y = clarte(P)
+    m = large(Y, 22)
+    h = Y - m
+    e = np.sqrt(large(h * h, 28) + 6e-4)
+    p = np.clip(agrandir(part, i * COTE, j * COTE), .003, .997)
+    al = 1 / (1 + np.exp(-(h / e + .59 * np.log(p / (1 - p))) / .6))
+    al = al * pente(.02, .08, p)
+    plein = pente(.78, .97, p)  # neige continue : rien de la photo d'été (crevasses, ombres) ne doit y passer
+    al = flou(al + (1 - al) * plein, .7)
+    grain = 1 + .35 * np.clip(h / (m + .12), -.4, .25) * (1 - plein)
+    c = al * .93 * grain + (1 - al) * (.04 + .62 * Y)
+    bas = np.asarray(Image.fromarray(c.astype("f4")).resize((COTE, COTE), Image.BOX))
+    k = np.clip(c / np.maximum(agrandir(np.pad(bas, 4, "edge"), 4, 4), .03), .25, 1.9)[..., None]
+    # La couleur vient du satellite ; celle de la photo ne teinte qu'un peu ce qui n'est pas enneigé
+    teinte = 1 + (np.clip(P / np.maximum(Y, .05)[..., None], .7, 1.4) - 1) * (.35 * (1 - al))[..., None]
+    # Couleur du satellite un peu adoucie : les bandes ne se superposent pas parfaitement, d'où des points colorés
+    lO = np.maximum(clarte(O), .02)
+    coul = np.stack([flou(O[..., v] / lO, 1.2) for v in range(3)], -1)
+    return agrandir(lO, i * COTE, j * COTE)[..., None] * agrandir(coul, i * COTE, j * COTE) * k * teinte
+
+
+def secteur(O, part, i, j, sortie):
+    im = Image.fromarray((np.clip(net(O, part, photo(i, j), i, j), 0, 1) * 255 + .5).astype("u1"))
+    for z in (1, 2, 3):  # 5 m, 2,5 m, 1,25 m
+        n = 2 ** (z - 1)
+        r = im.resize((n * TUILE, n * TUILE), Image.LANCZOS) if z < 3 else im
+        for y in range(n):
+            for x in range(n):
+                r.crop((x * TUILE, y * TUILE, (x + 1) * TUILE, (y + 1) * TUILE)).save(sortie / "img" / f"net-{z}-{i * n + x}-{j * n + y}.jpg", quality=84)
+
+
 def main(sortie):
     (sortie / "img").mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as f:
-        J = [f.submit(bande, b) for b in ("B04", "B03", "B02")]
+        J = [f.submit(bande, b) for b in ("B04", "B03", "B02", "B11")]
         A = f.submit(altitudes)
-        rgb, A = np.stack([j.result() for j in J], -1), A.result()
+        *J, b11 = [j.result() for j in J]
+        rgb, A = np.stack(J, -1), A.result()
     # Les images publiées sont « corrigées du relief » : on rétablit la lumière reçue par chaque pente
     s = math.sin(math.radians(HAUTEUR))
     k = np.clip((np.maximum(eclairement(AZIMUT, HAUTEUR, flou(A, 3)), 0) + .3) / (s + .3), .36, 1.25)[..., None]
@@ -133,6 +213,10 @@ def main(sortie):
     faits = (("naturel", lambda: naturel(R)), ("ombres", lambda: ombres(R)), ("relief", lambda: relief(rgb, A)))
     with ThreadPoolExecutor(3) as f:
         list(f.map(lambda t: tuiles(t[1](), t[0], sortie), faits))
+    O = np.clip(ombres(R), 0, 1).astype("f4")
+    part = enneigement(rgb, b11, O).astype("f4")
+    for i, j in SECTEURS.values():
+        secteur(O, part, i, j, sortie)
     shutil.copy(ICI / "page.html", sortie / "index.html")
     for p in ("atelier/lib/leaflet.js", "atelier/lib/leaflet.css", "red-hat-display.woff2", "red-hat-text.woff2"):
         shutil.copy(RACINE / p, sortie)
