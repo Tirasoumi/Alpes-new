@@ -22,6 +22,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
 | `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs` et `groupes.mjs` |
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
+| `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `app/` | enveloppe Android (Capacitor) |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
@@ -40,6 +41,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
+| `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |

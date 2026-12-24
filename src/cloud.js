@@ -1,15 +1,16 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs'];
-let auth, db;
+let auth, db, appli;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
 const forget = async () => { await window.Native?.signOut().catch(() => {}); await terminate(db); await clearIndexedDbPersistence(db).catch(() => {}); };
 export const init = (config, onUser) => {
-  const app = initializeApp(config);
+  const app = appli = initializeApp(config);
   auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
   auth.languageCode = 'fr';
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
@@ -23,9 +24,11 @@ export const watch = (kind, next, fail) => onSnapshot(col(kind), { includeMetada
 export const put = (kind, { id, ...data }) => setDoc(doc(col(kind), id), data);
 export const del = (kind, id) => deleteDoc(doc(col(kind), id));
 // Refuse de se déconnecter tant que des changements ne sont pas arrivés sur le serveur
-export const logout = async () => {
+// appareil : l'adresse de cet appareil pour les notifications, à oublier en partant
+export const logout = async appareil => {
   const sent = await Promise.race([waitForPendingWrites(db).then(() => true), new Promise(r => setTimeout(r, 6000, false))]);
   if (!sent) return false;
+  if (appareil) await Promise.race([oublierAppareil(appareil), new Promise(r => setTimeout(r, 6000))]);
   await signOut(auth); await forget(); return true;
 };
 export const remove = async () => {
@@ -222,6 +225,17 @@ export const suivreAnnonces = next => {
   mesGroupes().then(L => { if (!fini) for (const x of L) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
   return () => { fini = true; S.forEach(f => f()); };
 };
+// ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
+const notif = () => doc(col('moi'), 'notif'), adresse = async () => getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
+export const mesAlertes = async () => { const d = await getDoc(notif()); return d.exists() ? { g: d.data().g || [], j: Object.keys(d.data().j || {}) } : { g: [], j: [] }; };
+// L'adresse peut changer : avant, celle d'hier, est alors remplacée
+export const inscrireAppareil = async avant => {
+  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
+};
+export const alerter = (g, oui) => setDoc(notif(), { g: oui ? arrayUnion(g) : arrayRemove(g) }, { merge: true });
+export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await deleteToken(getMessaging(appli)).catch(() => {}); };
+// Demande au script de prévenir le groupe. Envoyé en texte simple : ce serveur ne répond pas aux demandes préalables des navigateurs
+export const envoyerAlerte = async (url, g, s) => (await fetch(url, { method: 'POST', body: JSON.stringify({ jeton: await auth.currentUser.getIdToken(), g, s }), signal: AbortSignal.timeout(30000) })).json();
 // Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
 export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases

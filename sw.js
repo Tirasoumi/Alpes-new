@@ -10,3 +10,16 @@ self.addEventListener('fetch', e => {
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
 });
+// Une sortie proposée ou annulée dans un groupe, page fermée comprise (notifications/Code.js)
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json().data || {}; } catch { /* message illisible : on prévient quand même */ }
+  e.waitUntil(self.registration.showNotification(d.t || 'GROSSECARTE', { body: d.c || 'Du nouveau dans un de tes groupes.', icon: 'icon-192.png', lang: 'fr', tag: d.s || 'groupe', renotify: true, data: { g: d.g, s: d.s } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close(); const { g, s } = e.notification.data || {}, ou = /^\w+$/.test(g) && /^\w+$/.test(s) ? `#sortie=${g}/${s}` : '';
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async L => {
+    const c = L.find(x => x.visibilityState === 'visible') || L[0];
+    if (!c) return self.clients.openWindow('./' + ou);
+    if (ou) c.postMessage({ aller: ou }); return c.focus();
+  }));
+});
