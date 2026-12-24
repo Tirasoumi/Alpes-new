@@ -904,9 +904,9 @@ const utm=(zone,lo,la)=>{const r=Math.PI/180,f=la*r,l=(lo-(zone*6-183))*r,e=.006
 const STAC='https://earth-search.aws.element84.com/v1/search';
 const spans=fresh=>{const n=new Date(),i=d=>d.toISOString().slice(0,19)+'Z',Y=n.getFullYear()-(n.getMonth()<3?1:0);return fresh?[[i(new Date(n-45*864e5)),i(n),75]]:[0,1,2].map(k=>[`${Y-k}-02-12T00:00:00Z`,`${Y-k}-04-08T00:00:00Z`,12])};
 const scenes=(lo,la,fresh)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return once(SCN,[fresh,a,b].join('/'),async()=>{
- const F=await Promise.all(spans(fresh).map(async([d,e,cloud])=>{const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:d+'/'+e,query:{'eo:cloud_cover':{lt:cloud}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','properties.view:sun_azimuth','properties.view:sun_elevation','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});if(!r.ok)throw new Error(r.status);return(await r.json()).features}));
- const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href,az:p['view:sun_azimuth'],el:p['view:sun_elevation']}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
-const rank=(s,fresh)=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08};
+ const F=await Promise.all(spans(fresh).map(async([d,e,cloud])=>{const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:d+'/'+e,query:{'eo:cloud_cover':{lt:cloud}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','properties.s2:nodata_pixel_percentage','properties.view:sun_azimuth','properties.view:sun_elevation','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});if(!r.ok)throw new Error(r.status);return(await r.json()).features}));
+ const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],vide:p['s2:nodata_pixel_percentage']||0,zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href,az:p['view:sun_azimuth'],el:p['view:sun_elevation']}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
+const rank=(s,fresh)=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return s.vide*.08+(fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08)};
 // Rendu : exposition, saturation, teinte des ombres, force des détails
 const PH={k:.3,lo:.36,hi:1.2,sat:.9,exp:2.05,pow:.7,det:.8,dets:.38,blue:.44};
 const FILM=Uint8Array.from({length:4096},(_,i)=>Math.round(255*(1-Math.exp(-PH.exp*(i/1600)**PH.pow)))),film=v=>FILM[v<=0?0:v>=2.55?4095:v*1600|0];
@@ -923,7 +923,7 @@ const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImag
  const at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],light=sunlit(c).catch(()=>null),all=new Map();
  for(const l of await Promise.all((c.z>10?[[.5,.5],[0,0],[1,0],[0,1],[1,1]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),o.fresh))))for(const s of l)all.set(s.id,s);
  const lv=level(c,o),G=8,st=S/G;let hole=S*S,tries=0;
- for(const s of[...all.values()].sort((a,b)=>rank(a,o.fresh)-rank(b,o.fresh))){if(hole<(tries?40:1)||tries>9)break;
+ for(const s of[...all.values()].sort((a,b)=>rank(a,o.fresh)-rank(b,o.fresh))){if(hole<(tries?40:1)||tries>15)break;
   const P=[];let hit=false;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at(i/G,j/G)),a=(x-s.x)/10,b=(s.y-y)/10;P.push(a,b);if(a>=0&&b>=0&&a<10980&&b<10980)hit=true}
   if(!hit)continue;
   // Cette image recouvre-t-elle un endroit encore vide ? Sinon, inutile de la charger
@@ -940,7 +940,10 @@ const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImag
    R0+=e*(1-w+w*(m>2?2:m));G0+=e;L0+=e*(1-w+w*(p>1.8?1.8:p));Q+=f};
   for(let o=0;o<S*S;o++){const x=X[o];if(x<0)continue;const y=Y[o],a=x|0,b=y|0,u=x-a,v=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b;R0=G0=L0=Q=0;const p=(1-u)*(1-v),q=u*(1-v),r=(1-u)*v,z=u*v;if(p>0)add(a,b,p);if(q>0)add(a1,b,q);if(r>0)add(a,b1,r);if(z>0)add(a1,b1,z);if(Q<.01)continue;
    const i=o*4,l=F?F[o]:1,e=l/Q,d=l<1?(1-l)*PH.blue:0;D[i]=film(R0*e*(1-d));D[i+1]=film(G0*e);D[i+2]=film(L0*e*(1+d));D[i+3]=255;hole--;if(o===32896)t.day=s.day}}
- if(hole===S*S)throw new Error('image');g.putImageData(I,0,0);return t};
+ if(hole===S*S)throw new Error('image');
+ // Derniers vides : mosaïque Sentinel-2 sans nuages
+ if(hole>40)try{const[q,f,i,j]=up(c,14),[,b]=sheet256();b.drawImage(await fetchTile(EOX[1](q)),i*f,j*f,f,f,0,0,S,S);const E=b.getImageData(0,0,S,S).data;for(let o=0;o<D.length;o+=4)if(!D[o+3]){D[o]=E[o];D[o+1]=E[o+1];D[o+2]=E[o+2];D[o+3]=255}}catch{t.miss=true}
+ g.putImageData(I,0,0);return t};
 // Image satellite d'hiver. Les détails fins (rochers, arbres, bâtiments) viennent des photos aériennes nationales, sans toucher aux couleurs
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
  const n=o.n,Z=256*n,res=wide(c.z,c.y)/n,grain=12*2**level(c,o),fine=res<grain*.7;
@@ -959,7 +962,7 @@ const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),H=zoomed(await terra(q,s
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768,e=Math.floor(v);D[k*4]=e>>8;D[k*4+1]=e&255;D[k*4+2]=(v-e)*256;D[k*4+3]=255}g.putImageData(I,0,0);t.miss=miss;return t};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-2',MAXT=2200;
+const TUILES='grossecarte-tuiles-3',MAXT=2200;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
