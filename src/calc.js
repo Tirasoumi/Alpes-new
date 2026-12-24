@@ -4,7 +4,10 @@ const EN_FOND=typeof document==='undefined';
 const cvs=(w,h=w)=>{let t;if(EN_FOND)t=new OffscreenCanvas(w,h);else{t=document.createElement('canvas');t.width=w;t.height=h}return t};
 const ctx=t=>{const g=t.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';return g};
 const sheet256=(n=256)=>{const t=cvs(n);return[t,ctx(t)]};
-const fetchTile=(url,signal,o)=>fetch(url,{signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>createImageBitmap(b,o||{}));
+// Le serveur de l'IGN laisse parfois traîner une tuile plusieurs secondes : au bout d'une seconde et demie, on la redemande et on garde la première arrivée
+const aller=(url,signal)=>fetch(url,{signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()});
+const presse=(url,signal)=>new Promise((ok,ko)=>{let n=1,t=setTimeout(()=>{n++;aller(url+'&essai=2',signal).then(ok,rate)},1500);const rate=e=>{if(!--n){clearTimeout(t);ko(e)}};aller(url,signal).then(b=>{clearTimeout(t);ok(b)},rate)});
+const fetchTile=(url,signal,o)=>(url.startsWith('https://data.geopf.fr/')?presse:aller)(url,signal).then(b=>createImageBitmap(b,o||{}));
 // ---------- Découpe de chaque carte nationale à sa frontière ----------
 const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
 const SHAPES=Object.fromEntries(Object.entries(BORDERS).map(([n,rs])=>[n,rs.map(r=>r.map(norm))]));
@@ -131,15 +134,15 @@ const manteau=async(c,fresh)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32
  if(H){const h=flou(flou(H,S,Math.max(1,Math.round(7/res))),S,Math.max(1,Math.round(7/res))),w=1/(2*res);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,p=(h[x<S-1?k+1:k]-h[x?k-1:k])*w,q=(h[y<S-1?k+S:k]-h[y?k-S:k])*w,v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);B[k]=Math.min(1.25,(Math.max(0,v)+PH.k)/(sz+PH.k))}}
  const L=new Float32Array(N);for(let k=0;k<N;k++)L[k]=film(V[k]*B[k])/255;
  // Part enneigée : pixel satellite comparé à la neige la plus claire des environs. Lumière : celle de la neige seule, ombres portées comprises.
- const r1=Math.max(1,Math.round(35/res)),r2=Math.max(1,Math.round(30/res)),ref=flou(maxi(L,S,r1),S,r2),moy=flou(L,S,Math.round(8/res)),J=new Float32Array(N),part=new Float32Array(N),lum=new Float32Array(N);
+ const r1=Math.max(1,Math.round(35/res)),r2=Math.max(1,Math.round(30/res)),ref=flou(maxi(L,S,r1),S,r2),moy=flou(L,S,Math.round(8/res)),J=new Float32Array(N),part=new Float32Array(N),lum=new Float32Array(N),sol=new Float32Array(N);
  for(let k=0;k<N;k++)J[k]=V[k]*B[k];const Jm=flou(J,S,Math.round(6/res)),Jr=flou(maxi(J,S,r1),S,r2);
- for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);const s=K[k];part[k]=F[k]*(s+(1-s)*doux(.28,.8,q));const t=Math.max(s,doux(.8,.95,q)),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam)}
- return{part,lum,S,m,day,miss}};
+ for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);const s=K[k];part[k]=F[k]*(s+(1-s)*doux(.28,.8,q));const t=Math.max(s,doux(.8,.95,q)),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam);sol[k]=Math.max(lum[k]*.9,.3+.55*Math.min(1.1,B[k])*(1-.5*F[k]))}
+ return{part,lum,sol,S,m,day,miss}};
 const RAMPE=[[48,57,74],[98,115,140],[152,167,188],[211,217,226],[254,253,250]];
 const TEINTE=Uint8Array.from({length:768},(_,i)=>{const v=(i/3|0)/255*4,a=Math.min(3,v|0),t=v-a;return Math.round(RAMPE[a][i%3]*(1-t)+RAMPE[a+1][i%3]*t)});
 const NT={mic:.6,rk:.9,sat:.78,bord:.35,exp:1.28,gam:.74,con:1.12};
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
- const n=o.n,Z=256*n,seul=c.z<13||cover(SHAPES.fr,c)==='none'&&cover(SHAPES.ch,c)==='none';
+ const n=o.n,Z=256*n,seul=c.z<11||cover(SHAPES.fr,c)==='none'&&cover(SHAPES.ch,c)==='none';
  const sat=()=>{garde(SNW,12);return once(SNW,[!!o.fresh,!!o.d3,c.z,c.x,c.y].join('/'),()=>satNeige(c,o))};
  if(seul){let s;try{s=await sat()}catch{return old()}const[t,g]=sheet256(Z);g.drawImage(s,0,0,Z,Z);t.day=s.day;t.miss=!!s.miss;return t}
  const[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
@@ -155,7 +158,7 @@ const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).
  for(let y=0;y<Z;y++){const Vs=M.m+j0*f+(y+.5)*fs-.5,Vm=mm+(y+.5)*fm-.5;for(let x=0;x<Z;x++){const k=y*Z+x,i=k*4;if(D[i+3]<255){vide=true;continue}
   const Xs=M.m+i0*f+(x+.5)*fs-.5,Xm=mm+(x+.5)*fm-.5,p=bl(M.part,M.S,Xs,Vs),l=bl(M.lum,M.S,Xs,Vs),h=Y[k]-bl(m1,W,Xm,Vm),mo=Y[k]-h;
   let al=p<.012?0:p>.985?1:1/(1+Math.exp(-(h/Math.sqrt(bl(v1,W,Xm,Vm)*1.5+7e-4)+.59*Math.log(p/(1-p)))/NT.bord));
-  const r=h/(mo+.12),mic=1+NT.mic*(r<-.5?-.5:r>.25?.25:r),T=(Math.max(0,Math.min(1,l*mic))*255|0)*3,s=(.4+.65*l)*NT.rk*(.35+A[k])**(NT.con-1)*1.05,w=A[k]*255*(1-NT.sat);
+  const r=h/(mo+.12),mic=1+NT.mic*(r<-.5?-.5:r>.25?.25:r),T=(Math.max(0,Math.min(1,l*mic))*255|0)*3,s=(.36+.74*bl(M.sol,M.S,Xs,Vs))*NT.rk*(.35+A[k])**(NT.con-1)*1.05,w=A[k]*255*(1-NT.sat);
   for(let z=0;z<3;z++)D[i+z]=al*TEINTE[T+z]+(1-al)*(D[i+z]*NT.sat+w)*s}}
  g.putImageData(I,0,0);
  if(vide)try{const s=await sat();g.globalCompositeOperation='destination-over';g.drawImage(s,0,0,Z,Z);g.globalCompositeOperation='source-over'}catch{t.miss=true}
@@ -187,7 +190,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-5',MAXT=1500;
+const TUILES='grossecarte-tuiles-6',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
