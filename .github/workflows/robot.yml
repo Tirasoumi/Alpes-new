@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/partage.js', 'robot/collecte.mjs', '.github/workflows/robot.yml']
+    paths: ['src/partage.js', 'robot/collecte.mjs']
 permissions:
   contents: write
 concurrency:
@@ -32,7 +32,7 @@ jobs:
           publier() {
             # Une seule version sur la branche « donnees » : l'historique du dépôt ne grossit pas
             rm -rf "$RUNNER_TEMP/p" && cp -r "$RUNNER_TEMP/d" "$RUNNER_TEMP/p" && rm -rf "$RUNNER_TEMP/p/.git" && cd "$RUNNER_TEMP/p"
-            git init -q -b donnees && git add . && git -c user.name=robot -c user.email=robot@users.noreply.github.com commit -qm "Données du $(date -u +%F)"
+            git init -q -b donnees && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
             git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
             cd "$GITHUB_WORKSPACE"
           }
