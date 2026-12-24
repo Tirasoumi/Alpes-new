@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ph('reglement');AU="(()=>{const r=document.querySelector('#msg').getBoundingClientRect();return !!document.elementFromPoint(r.x+20,r.y+10)?.closest('#msg')})()"
     pg.fill('#ap','Putain_74');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');dit('pseudo refusé',gd(),'Ce pseudo n’est pas permis');ph('pseudo');pg.fill('#ap','Thib');pg.click('#gdb .bt');pg.wait_for_timeout(300)
     dit('formulaire',gd(),'Refuge des Cosmiques','Équipement','Ajoute au moins une info');ph('formulaire')
-    B=pg.locator('#gdb .ch button');B.nth(0).click();B.nth(5).click();B.nth(5).click();ph('cases');egal('cases',[B.nth(i).get_attribute('aria-label') for i in (0,1,5)],['Couvertures : oui','Matelas : pas vérifié','Gaz : non'])
+    B=pg.locator('#gdb .ch button');B.nth(0).click();B.nth(5).click();B.nth(6).click();ph('gaz');B.nth(6).click();B.nth(6).click();B.nth(5).click();ph('cases');egal('cases',[B.nth(i).get_attribute('aria-label') for i in (0,1,5)],['Couvertures : oui','Matelas : pas vérifié','Gaz : non'])
     for t,g in (('Quelle M3RDE ce poêle','merde'),('p.u.t.a.i.n','putain'),('Connaaaard !','connard')):
       pg.fill('#aw',t);pg.click('#gdb .bt');dit('mot refusé : '+t,gd(),f'« {g} »')
     ph('refus-mot');pg.fill('#aw','voir https://pub.fr');pg.click('#gdb .bt');dit('lien refusé',gd(),'pas de lien ni d’adresse mail')

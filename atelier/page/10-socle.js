@@ -1,9 +1,8 @@
 <script>{
 const $=i=>document.getElementById(i);
 const store={get(k){try{return localStorage.getItem('alpes.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('alpes.'+k,v)}catch{}}};
-const AD=(k,p=Theme.trait?'t':'i')=>`<svg class="ad" viewBox="0 0 48 48" aria-hidden="true"><use href="#${p}-${k}"/></svg>`; // une icône de la charte, pleine ou au trait
+const AD=(k,p='i')=>`<svg class="ad" viewBox="0 0 48 48" aria-hidden="true"><use href="#${p}-${k}"/></svg>`; // une icône de la charte : pleine (i) pour la montagne, au trait (t) pour les menus
 const teint=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const dessins=()=>document.querySelectorAll('svg.ad:not(.fixe) use').forEach(u=>u.setAttribute('href','#'+(Theme.trait?'t':'i')+u.getAttribute('href').slice(2)));dessins();addEventListener('theme',dessins);
 const SHARED='ign_scan_ws';let key=store.get('key')||SHARED; // la page et les calculs partagent les découpes et l'assemblage : voir le bloc « calc »
 
 // ---------- Sources de tuiles ----------

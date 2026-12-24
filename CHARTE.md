@@ -1,11 +1,21 @@
 # Charte graphique de GROSSECARTE
 
-**Charte en cours de choix** (`charte/essai.json`). Adret a été essayée puis jugée trop terne. On garde ses icônes en deux tons, et on revient à une base blanche avec le rouge d'origine et la forme des menus d'avant.
+Charte adoptée : **GROSSECARTE** (`charte/grossecarte.json`), choisie par Thibault le 24 décembre 2026 après l'essai d'Adret puis de trois jeux de couleurs.
 
-Trois jeux de couleurs sont à l'essai dans Profil, Réglages : Glacier (blanc, bleu nuit, rouge d'origine), D'origine (blanc, sapin, rouge d'origine), Rouge vif (blanc, ardoise, rouge suisse). Deux familles d'icônes aussi : pleines (`i-…`) et au trait (`t-…`), dans la même planche.
-Une fois le choix fait : garder un seul jeu, retirer les réglages d'essai, figer la charte.
+## Couleurs
 
-Demandes de Thibault à respecter : le gros du thème est blanc ; bouton « + » rouge, pas orange ; étoile et roue des réglages d'un seul ton, bien centrées ; « Comprendre les cotations » garde son point d'interrogation ; le profil doit être vivant (bandeau, chiffres, groupes de couleur).
+- **Le gros du thème est blanc.** Textes et icônes en bleu nuit, fonds secondaires en gris bleuté très pâle.
+- **Une seule couleur vive : le rouge d'origine** (`#b3124f`, `--act`). Il sert à l'action principale, à ce qui est actif, aux liens, au tracé, au bandeau et aux tuiles du profil. Deux couleurs vives, « c'est trop » : pas de deuxième accent, ni bleu, ni vert, ni orange.
+- **Choisi n'est pas action.** Dans un panneau, ce qui est choisi (onglet, activité, réglage) est rose, avec texte et filet rouges. Le rouge plein est gardé pour l'action principale et pour ce qui est allumé sur la carte.
+- Deux exceptions, jamais décoratives : le jaune pâle des messages passagers, et le rouge brique de ce qui supprime (`--danger`).
+- Le bouton « + » est toujours rouge plein ; il ne compte pas dans « un seul grand bouton par écran ».
+- Le tracé est le même jour et nuit.
+- Les couleurs imposées par la carte (pistes, pentes, avalanche, itinéraires connus) restent les leurs et ne servent qu'à ça.
+
+## Formes et écrans
+
+- Arrondis d'avant : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
+- Le profil est vivant : bandeau de montagnes, chiffres du compte, menus groupés avec une tuile rose par ligne. Une page grise ou plate a déjà été refusée (« trop fade »).
 
 ## Jour et nuit
 
@@ -14,19 +24,20 @@ Demandes de Thibault à respecter : le gros du thème est blanc ; bouton « + »
 - L'utilisateur choisit dans Profil, Réglages : Automatique (selon le soleil au centre de la carte), Jour ou Nuit.
 - Tout changement visible se vérifie dans les deux versions.
 
-## Icônes
+## Icônes : deux familles, chacune à sa place
 
-- Dessinées sur une grille de 48, entre 4 et 44 : **rien ne dépasse**, rien ne touche rien par accident.
-- Formes pleines, deux tons (encre et ciel). **L'orange n'est pas obligatoire** : il porte toujours un sens (tracé, position, feu, refuge gardé), jamais une décoration.
-- Un objet réel est dessiné d'après un objet réel (piolet, skis, chaussure).
-- Une seule source, `charte/icones.svg`, appelée par `AD('nom')` dans la page et reprise par la 3D.
+- **Pleines** (`AD('nom')`, `i-…`) pour la montagne : activités, sommets, refuges, remontées, équipements, et les boutons posés sur la carte. Deux tons de bleu nuit, dessinées entre 4 et 44 sur une grille de 48 : rien ne dépasse.
+- **Au trait** (`AD('nom','t')`, `t-…`) pour les menus : profil, réglages, barre du bas, bouton « + », recherche. Trait de 2 sur une grille de 24, d'une seule couleur.
+- Le rouge dans une icône pleine porte un sens (tracé, position, feu, fenêtre d'un refuge gardé), jamais une décoration.
+- Un symbole simple (étoile, roue) est d'un seul ton et bien centré. Un objet réel est dessiné d'après un objet réel (piolet, skis, chaussure).
+- Sources : `atelier/icones/dessins.py` (pleines) et `trait.json` (au trait). La planche `charte/icones.svg` est fabriquée.
 - Les signes d'interface (fermer, retour, valider, corriger, annuler) restent au trait de 2, à la couleur du texte.
 
 ## Règles communes
 
 1. **La carte d'abord.** L'interface ne reprend jamais une couleur qui veut dire quelque chose sur la carte. Les couleurs de `charte/imposees.json` (pistes, danger d'avalanche, itinéraires, relief) ne servent qu'à leur usage.
-2. **Un seul accent par écran**, sur l'action principale. Le reste est en encre sur panneau.
-3. **Icônes** : une seule famille, celle décrite plus haut. Une icône seule a toujours un nom (`aria-label`). Pas d'émoji, pas d'icône d'une autre famille.
+2. **Un seul accent**, le rouge. Un seul grand bouton rouge plein par écran, celui de l'action principale.
+3. **Icônes** : deux familles, chacune à sa place, décrites plus haut. Une icône seule a toujours un nom (`aria-label`). Pas d'émoji, pas d'icône d'une autre famille.
 4. **Au doigt, avec des gants** : 44 px au moins pour tout ce qui se touche, 48 px et plus pour les actions principales.
 5. **Lisible en plein soleil** : contraste de 4,5 au moins pour le texte, 3 à partir de 24 px. Jamais de texte sous 12 px, sauf les mentions légales de la carte et l'échelle.
 6. **Textes** : français, tutoiement, une majuscule seulement en début de phrase, verbe précis sur les boutons (« Enregistrer », pas « OK »).

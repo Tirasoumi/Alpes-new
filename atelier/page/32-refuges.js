@@ -1,6 +1,6 @@
 // ---------- Refuges.info : refuges, cabanes et gîtes décrits par les contributeurs du site (licence CC BY-SA) ----------
 // Lus par carreaux d'un demi-degré, seulement quand le calque est allumé, et gardés sept jours
-const ABRI={10:['Refuge gardé','#ff7a45','refuge'],7:['Cabane non gardée','#17364f','cabane'],9:['Gîte d’étape','#1f6b99','gite']};
+const ABRI={10:['Refuge gardé','#b3124f','refuge'],7:['Cabane non gardée','#17364f','cabane'],9:['Gîte d’étape','#6b8296','gite']};
 // Équipements : nom, dessin, mots qui les trahissent dans une fiche
 const MATOS={
  couv:['Couvertures','couv',/couvertures?\b|couettes?\b/gi],
@@ -54,7 +54,7 @@ const REF=(()=>{
  const maj=()=>{if(!on)return;dessiner();clearTimeout(att);att=setTimeout(async()=>{const id=++me;if(map.getZoom()<9){if($('msg').hidden||/^Maison :/.test($('msg').textContent))say('Zoome sur un massif pour voir ses refuges.',4000);return}
   const N=cles();if(enCours||N.every(q=>C.has(q.join('/'))))return;enCours=true;const w=setTimeout(()=>{if(on&&$('msg').hidden)say(ATT)},700);
   try{await charger(N);if($('msg').textContent===ATT)say('')}catch{if(on)say(navigator.onLine===false?'Pas de réseau : les refuges de cette zone ne sont pas encore enregistrés.':'Refuges.info ne répond pas. Déplace un peu la carte pour réessayer.',5000)}finally{clearTimeout(w);enCours=false;if(id!==me)maj()}},300)},ATT='Chargement des refuges…';
- const montrer=x=>{on=x;$('ri').setAttribute('aria-pressed',on);if(on){COPIE.sommaire();gP.addTo(map);gI.addTo(map);map.attributionControl.addAttribution(CREDIT);if(map.getZoom()>=9)say(three||map.getZoom()>=11?'Maison : refuge gardé. Triangle : cabane sans gardien. Lit : gîte. Pâle : fermé ou détruit. Touche une icône pour sa fiche.':'Maison : refuge gardé. Ronds : foncé pour une cabane sans gardien, bleu pour un gîte, pâle si c’est fermé ou détruit. Zoome pour voir les icônes.',7000);ranger();maj()}else{map.attributionControl.removeAttribution(CREDIT);gP.remove();gI.remove();vues.forEach(m=>m.remove());vues.clear();gP.clearLayers();if(ouvert&&!$('kl').hidden){panel('');document.body.classList.remove('pin')}v++;mirror()}};
+ const montrer=x=>{on=x;$('ri').setAttribute('aria-pressed',on);if(on){COPIE.sommaire();gP.addTo(map);gI.addTo(map);map.attributionControl.addAttribution(CREDIT);if(map.getZoom()>=9)say(three||map.getZoom()>=11?'Maison : refuge gardé. Triangle : cabane sans gardien. Lit : gîte. Pâle : fermé ou détruit. Touche une icône pour sa fiche.':'Maison : refuge gardé. Ronds : foncé pour une cabane sans gardien, gris pour un gîte, pâle si c’est fermé ou détruit. Zoome pour voir les icônes.',7000);ranger();maj()}else{map.attributionControl.removeAttribution(CREDIT);gP.remove();gI.remove();vues.forEach(m=>m.remove());vues.clear();gP.clearLayers();if(ouvert&&!$('kl').hidden){panel('');document.body.classList.remove('pin')}v++;mirror()}};
  // ----- Fiche -----
  const net=t=>String(t??'').replace(/\r\n?/g,'\n').replace(/\[url=([^\]]+)\]([^[]*)\[\/url\]/gi,(m,u,x)=>x.trim()&&x.trim()!==u?`${x} (${u})`:u).replace(/\[\/?[a-z*]+(=[^\]]*)?\]/gi,'').replace(/(\*{1,3}|_{2,3})(?=\S)([^\n]*?\S)\1/g,'$2').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  const RX=/(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])|((?<![\d.+])(?:\+\d{2}[\s.]?(?:\(0\))?[\s.]?\d(?:[\s.-]?\d){7,10}|0[1-9]([\s.-]?)\d{2}(?:\3\d{2}){3})(?!\d))/g;

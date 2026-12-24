@@ -56,7 +56,7 @@ Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub com
 
 ## Charte graphique
 
-Charte « Adret », en jour et en nuit (Profil, Réglages : Automatique selon le soleil, Jour ou Nuit). Icônes dans `charte/icones.svg`. Polices Red Hat Text et Red Hat Display, licence SIL OFL 1.1, © Red Hat, Inc.
+Charte « GROSSECARTE » (blanc, bleu nuit, un seul rouge), en jour et en nuit (Profil, Réglages : Automatique selon le soleil, Jour ou Nuit). Icônes dans `charte/icones.svg`. Polices Red Hat Text et Red Hat Display, licence SIL OFL 1.1, © Red Hat, Inc.
 
 Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/charte.py` contrôle la page : il tourne avant chaque fabrication de l'appli et l'arrête en cas d'écart. L'agent `.claude/agents/charte.md` relit le reste (icônes, contraste, zones à toucher, textes).
 
