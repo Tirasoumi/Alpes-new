@@ -11,7 +11,7 @@ const MOI=(()=>{
  const compte=()=>{photo=undefined;B=ensuite=apres=null;demande=false;tete();const u=user;if(!u||!cloud?.profil)return;
   AVIS.lire().then(async m=>{if(user!==u)return;tete();if(!m||!cloud.maPhoto)return;const p=await cloud.maPhoto();if(user!==u||photo!==undefined)return;photo=p;tete()}).catch(()=>{})};
  // ----- Au premier passage, ou à l'ouverture tant qu'il n'y a pas de pseudo. suite : le choix des activités d'un nouveau compte -----
- const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp'].every(i=>$(i).hidden)&&!GR.invite&&!tracing&&!cur&&!document.hidden;
+ const calme=()=>['enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis'].every(i=>$(i).hidden)&&!GR.invite&&!SOR.invite&&!tracing&&!cur&&!document.hidden;
  const debut=async suite=>{const u=user;if(demande||!cloud?.changerFiche||navigator.onLine===false){if(ouverte())apres=suite;else suite?.();return}
   let m;try{m=await AVIS.lire()}catch{if(user===u)suite?.();return}if(user!==u)return;if(ouverte()){apres=suite;return}if(demande||m||!suite&&!calme())return suite?.();apres=suite;creer()};
  const quitte=()=>{ensuite=B=null;const f=apres;apres=null;if(f&&user)setTimeout(f)};

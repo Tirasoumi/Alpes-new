@@ -100,7 +100,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
  ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
  ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)),()=>carnet(),'sorties'],
- ['Mes groupes',POS.dit()||'Skier entre amis : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
+ ['Mes groupes',SOR.dit()||POS.dit()||'Sorties, classement : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
  ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
  ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
  ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],
@@ -117,7 +117,7 @@ const card=p=>{cur=p;if(p){panel('');sheet(null,true)}$('pin').hidden=!p;documen
  $('pn').value=p.name;$('pt').value=p.note;pickF(p.dossier||'');$('pd').hidden=!pts.some(x=>x.id===p.id);
  const info=()=>{if(cur===p)$('pi').textContent=(p.alt!=null?nf.format(p.alt)+' m · ':'')+p.lat.toFixed(5)+', '+p.lon.toFixed(5)};info();
  if(p.alt==null)alt([p.lat,p.lon]).then(h=>{p.alt=Math.round(h);info()}).catch(()=>{})};
-const newPin=q=>{held=Date.now();down=fingers.size>0;if(cur&&($('pn').value||$('pt').value))return; // ne perd pas une saisie en cours
+const newPin=q=>{if(SOR.vise)return;held=Date.now();down=fingers.size>0;if(cur&&($('pn').value||$('pt').value))return; // ne perd pas une saisie en cours
  if(full('points')){down=false;return gate('points',()=>newPin(q))}
  navigator.vibrate?.(15);card({id:uid(),name:'',note:'',lat:q.lat,lon:q.lng,alt:null,dossier:folders.some(f=>f.id===store.get('dossier'))?store.get('dossier'):'',maj:0})};
 $('pin').onsubmit=e=>{e.preventDefault();const d=picked('pf','nf');if(d===null)return;
