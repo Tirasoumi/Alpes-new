@@ -45,7 +45,6 @@ export const remove = async () => {
 const passages = r => collection(db, 'refuges', String(r), 'passages'), passage = (r, p) => doc(passages(r), p), monProfil = () => doc(db, 'profils', auth.currentUser.uid);
 const lirePassage = r => d => { const { v, ...x } = d.data({ serverTimestamps: 'estimate' }); return { ...x, id: d.id, r: String(r), v: (v || []).map(b => b.toUint8Array()), attente: d.metadata.hasPendingWrites }; };
 export const profil = async () => { const d = await getDoc(monProfil()); return d.exists() ? d.data() : null; };
-export const accepter = async (pseudo, regl) => { const d = await getDoc(monProfil()); await setDoc(monProfil(), { pseudo, regl, le: serverTimestamp(), n: d.exists() ? d.data().n : 0 }); };
 export const moderateur = async () => (await getDoc(doc(db, 'moderateurs', auth.currentUser.uid))).exists();
 export const compter = async r => (await getCountFromServer(query(passages(r), where('masque', '==', false)))).data().count;
 // Les passages visibles de tous, plus les siens même masqués. L'identifiant commence par la date à l'envers : les plus récents arrivent d'abord
@@ -142,10 +141,11 @@ export const quitter = async g => {
   }
   b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(position(g, u)); b.delete(resultat(g, u)); b.delete(monGroupe(g)); await b.commit();
 };
-// Pseudo et photo, changés d'un coup partout. photo : null pour l'enlever
+// Pseudo, règlement accepté et photo, changés d'un coup partout : groupes et passages déjà publiés. photo : null pour l'enlever
 export const changerFiche = async (pseudo, regl, photo) => {
-  const G = await mesGroupes(), p = await getDoc(monProfil()), b = writeBatch(db);
-  if (p.data()?.pseudo !== pseudo) b.set(monProfil(), { pseudo, regl, le: serverTimestamp(), n: p.data()?.n || 0 });
+  const G = await mesGroupes(), p = await getDoc(monProfil()), b = writeBatch(db), avant = p.data();
+  if (avant?.pseudo !== pseudo || avant.regl !== regl) b.set(monProfil(), { pseudo, regl, le: serverTimestamp(), n: avant?.n || 0 });
+  if (avant && avant.pseudo !== pseudo) for (const d of (await getDocs(col('passages'))).docs) b.update(passage(d.data().r, d.id), { a: pseudo });
   if (photo) b.set(doc(col('moi'), 'photo'), { b: Bytes.fromUint8Array(photo) }); else b.delete(doc(col('moi'), 'photo'));
   for (const g of G) if (await getDoc(membre(g.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) b.update(membre(g.id, auth.currentUser.uid), { a: pseudo, p: photo ? Bytes.fromUint8Array(photo) : deleteField() });
   await b.commit();

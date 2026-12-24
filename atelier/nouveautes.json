@@ -1,6 +1,10 @@
 {
- "72": [
+ "73": [
   ["Les nouveautés expliquées après chaque mise à jour", "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."]
+ ],
+ "72": [
+  ["Un seul pseudo, le même dans tes groupes et sur les refuges", "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés."],
+  ["Une photo de profil, vue seulement par les membres de tes groupes", "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."]
  ],
  "71": [
   ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Seules les sorties de ski enregistrées au GPS comptent, et seulement si tu acceptes. Le groupe voit tes chiffres, jamais tes tracés."],
