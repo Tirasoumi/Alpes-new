@@ -11,7 +11,7 @@ const P = createRequire(import.meta.url)('../src/partage.js');
 
 const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4] : '';
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
-const EXTRAITS = ['alps', 'france'].map(n => `https://download.geofabrik.de/europe/${n}-latest.osm.pbf`);
+const EXTRAITS = ['alps', 'france'].map(n => ['', n + '/'].map(d => `https://download.geofabrik.de/europe/${d}${n}-latest.osm.pbf`)); // deux adresses possibles : Geofabrik range peu à peu chaque pays dans son dossier
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
 const attendre = ms => new Promise(r => setTimeout(r, ms)), jour = new Date().toISOString().slice(0, 10), journal = [];
 const dire = t => { const l = `${new Date().toISOString().slice(11, 19)} ${t}`; journal.push(l); console.log(l) };
@@ -32,7 +32,7 @@ async function osm(pbf) {
   try {
     const F = [];
     for (const [i, u] of (pbf ? pbf.split(',') : EXTRAITS).entries()) {
-      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); run('curl', ['-fsSL', '--retry', '5', '--retry-delay', '60', '--retry-all-errors', '-A', AGENT, '-o', f, u]); dire(`  extrait reçu : ${Math.round(statSync(f).size / 1e6)} Mo`) }
+      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); let e; for (let t = 0; t < 6; t++) { if (t && t % 2 === 0) await attendre(6e4); try { run('curl', ['-fsSL', '--connect-timeout', '30', '-A', AGENT, '-o', f, u[t % 2]]); e = null; break } catch (x) { e = x; dire(`  ${u[t % 2]} : curl ${x.status}`) } } if (e) throw new Error('extrait introuvable ou serveur injoignable'); dire(`  extrait reçu : ${Math.round(statSync(f).size / 1e6)} Mo`) }
       F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F[i]]); if (!pbf) rmSync(f) // la place manque pour garder les deux
     }
     run('osmium', ['merge', ...F, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);

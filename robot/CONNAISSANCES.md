@@ -69,6 +69,10 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tirasoumi.github.io` | la page elle-même : l’appli Android y prend ses mises à jour | direct, seulement quand on touche le bouton |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 
+## Relancer une seule partie
+
+Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pistes, 10 min) ou `c2c` (refuges et courses, une heure ou plus). Geofabrik refuse parfois les machines de GitHub : le robot essaie deux adresses, trois fois, et garde la copie précédente s'il échoue. Il suffit alors de relancer `ski`.
+
 ## Zone couverte
 
 Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la France entière avec la Corse, les Alpes suisses et italiennes. Côté espagnol et en Andorre, la carte s'affiche mais les pistes ne sont pas copiées : les extraits lus s'arrêtent à la France et aux Alpes.
