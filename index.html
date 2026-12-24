@@ -769,7 +769,7 @@ body.trace :is(#nav,#rt,#chips),body.pin :is(#nav,#rt,#side,#bar),body.save :is(
 #av1{position:absolute;z-index:999;left:12px;bottom:calc(122px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));display:flex;align-items:center;gap:8px;height:36px;max-width:calc(100vw - 92px);border:0;border-radius:18px;background:#fffffff0;box-shadow:0 2px 8px #0003;padding:0 13px 0 5px;font-size:13px;font-weight:600}#av1[hidden],body:is(.trace,.pin,.save,.menu) #av1{display:none}#av1 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nv{display:inline-grid;place-items:center;flex:none;width:27px;height:27px;border-radius:14px;font-weight:700;font-size:15px;border:1px solid #14211d66;color:#14211d}body.risk #cc{bottom:calc(166px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
 #gdb .big{display:flex;align-items:center;gap:14px;margin:4px 0 12px}#gdb .big .nv{width:58px;height:58px;border-radius:12px;font-size:30px}#gdb .big b{display:block;font-size:20px;line-height:1.2}#gdb .tx{white-space:pre-line}
-#nd{position:absolute;z-index:999;left:50%;transform:translateX(-50%);top:calc(118px + var(--safe-area-inset-top,env(safe-area-inset-top)));display:flex;height:40px;border-radius:20px;background:#fffffff0;box-shadow:0 2px 8px #0003;overflow:hidden}#nd button{border:0;background:none;min-width:44px;padding:0 4px;font-size:13px;font-weight:600;white-space:nowrap}#n1,#n2{font-size:22px!important;line-height:1}#nd button:disabled{opacity:.3}#nd[hidden],body:is(.trace,.pin,.save,.menu) #nd{display:none}
+#nd{position:absolute;z-index:999;left:50%;transform:translateX(-50%);top:calc(118px + var(--safe-area-inset-top,env(safe-area-inset-top)));display:flex;height:40px;border-radius:20px;background:#fffffff0;box-shadow:0 2px 8px #0003;overflow:hidden}#nd button{border:0;background:none;min-width:44px;padding:0 16px;font-size:13px;font-weight:600;white-space:nowrap}#nd [aria-pressed=true]{background:var(--ink);color:#fff}#nd[hidden],body:is(.trace,.pin,.save,.menu) #nd{display:none}
 #kl{display:grid;gap:6px;max-height:46vh;overflow:auto}#kl[hidden]{display:none!important}#kl h2{margin:2px 4px;font-size:16px}#kl .kb{display:flex;align-items:center;gap:10px;text-align:left;min-height:46px;border:0;border-radius:10px;padding:6px 12px;background:#f1f5f2;font-weight:600}#kl i{flex:none;width:18px;height:5px;border-radius:3px}#kl small{display:block;font-weight:400}
 #cc>div{display:flex;gap:6px}#cc .q{width:40px;padding:0;justify-content:center;font-size:17px}
 #gd[hidden]{display:none}#gd{position:absolute;inset:0;z-index:1008;background:#eef2ef;overflow-y:auto;overscroll-behavior:contain;line-height:1.45}#gd header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;background:#eef2ef;padding:calc(8px + var(--safe-area-inset-top,env(safe-area-inset-top))) 8px 6px}#gd header button{width:48px;height:48px;border:0;background:none;padding:0}#gd header svg{width:26px;height:26px;vertical-align:middle}#gd h1{font-size:21px;margin:0}
@@ -786,7 +786,7 @@ body.trace :is(#nav,#rt,#chips),body.pin :is(#nav,#rt,#side,#bar),body.save :is(
 <div id="top" class="card"><form id="f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Sommet, refuge, village…" aria-label="Rechercher un lieu" autocomplete="off"><button>OK</button><button type="button" class="xx" id="qx" aria-label="Fermer la recherche">✕</button></form><div id="res" aria-live="polite"></div></div>
 <div id="msg" class="card" role="status" hidden></div>
 <div id="chips"><button id="op" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg>Fond de carte</button><button id="sl" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 14 4l8 16zM7 20c0-3-1-5-2-6"/></svg>Pentes 30°</button><button id="mb" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 19 7-12 4 6.500L15 10l7 9z"/></svg>Massifs</button></div>
-<div id="nd" role="group" aria-label="Date de l’image satellite" hidden><button id="n1" type="button" aria-label="Image précédente">‹</button><button id="n0" type="button"></button><button id="n2" type="button" aria-label="Image suivante">›</button></div>
+<div id="nd" role="group" aria-label="Image satellite" hidden><button id="n1" type="button">Plein hiver</button><button id="n2" type="button">Récente</button></div>
 <button id="av1" type="button" hidden></button>
 <div id="cc"></div>
 <div id="side"><button id="cp" aria-label="Remettre le nord en haut" hidden><svg viewBox="0 0 24 24"><path d="M12 2l4 10H8z" fill="#d6336c"/><path d="M12 22l4-10H8z" fill="#14211d"/></svg></button>
@@ -873,10 +873,9 @@ const OTM={max:16,credit:MAPS.it.credit,url:c=>topo(c)};
 const FONDS={topo:['Carte topo','IGN 1/25 000 et swisstopo',MAPS],
  hiver:['Carte claire, hiver','Plan IGN, swisstopo hiver',{it:OTM,fr:{max:18,credit:'© IGN',url:wmts(G+'PLANIGNV2','png',0)},ch:{max:16,credit:'© swisstopo',url:swiss('ch.swisstopo.pixelkarte-farbe-winter')}}],
  sat:['Satellite','Photos aériennes, Sentinel-2 en Italie',SAT],
- relief:['Relief LiDAR','Sol nu au mètre près ; Italie moins précise',{it:{max:14,credit:'Relief : Terrain Tiles',url:()=>'',paint:(c,g)=>ombre(c,g)},fr:{max:18,credit:'© IGN LiDAR HD',url:wmts('IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW','png',0)},ch:{max:17,credit:'© swisstopo',url:c=>swiss('ch.swisstopo.swissalti3d-reliefschattierung')(c).replace('.jpeg','.png')}}],
- neige:['Neige récente','Satellite du mois et relief LiDAR',{'':{max:17,credit:'Copernicus Sentinel-2, IGN LiDAR HD, swisstopo',url:()=>'',paint:(c,g)=>neige(c,g)}}],
+ neige:['Satellite hiver','Sentinel-2, plein hiver ou récente',{'':{max:17,credit:'Copernicus Sentinel-2, IGN, swisstopo',url:()=>'',paint:(c,g)=>neige(c,g)}}],
  otm:['OpenTopoMap','Le même style dans toutes les Alpes',{it:OTM,fr:OTM,ch:OTM}]};
-// ---------- Neige récente : images Sentinel-2 lues directement dans l'archive publique ----------
+// ---------- Satellite hiver : images Sentinel-2 lues directement dans l'archive publique ----------
 const TIF=new Map(),BLK=new Map(),SCN=new Map();let blkSize=0;
 const part=async(u,a,b)=>{const r=await fetch(u,{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206)throw new Error(r.status);return r.arrayBuffer()};
 const once=(m,k,f)=>{if(!m.has(k)){const p=f();m.set(k,p);p.catch(()=>m.delete(k))}return m.get(k)};
@@ -897,14 +896,13 @@ const utm=(zone,lo,la)=>{const r=Math.PI/180,f=la*r,l=(lo-(zone*6-183))*r,e=.006
  const M=6378137*((1-e/4-3*e*e/64-5*e**3/256)*f-(3*e/8+3*e*e/32+45*e**3/1024)*Math.sin(2*f)+(15*e*e/256+45*e**3/1024)*Math.sin(4*f)-35*e**3/3072*Math.sin(6*f));
  return[5e5+.9996*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*p)*A**5/120),.9996*(M+N*s/c*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*p)*A**6/720))]};
 const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
-// Images des 45 derniers jours, par carreau de 0,5° ; les plus nuageuses sont écartées
-const STAC='https://earth-search.aws.element84.com/v1/search';
-const scenes=(lo,la)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return once(SCN,a+'/'+b,async()=>{const now=new Date(),old=new Date(now-45*864e5);
- const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:old.toISOString().slice(0,19)+'Z/'+now.toISOString().slice(0,19)+'Z',query:{'eo:cloud_cover':{lt:75}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','properties.s2:nodata_pixel_percentage','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});
- if(!r.ok)throw new Error(r.status);const seen=new Set();
- return(await r.json()).features.map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
-let sday=null; // date choisie, sinon la plus récente assez dégagée
-const rank=s=>{const age=(Date.now()-Date.parse(s.day))/864e5;return sday?Math.abs(Date.parse(s.day)-Date.parse(sday))/864e5+s.cloud/1e3:s.cloud+age*1.5};
+// Deux séries par carreau de 0,5° : le plein hiver (mi-février à début avril des trois dernières années, soleil haut et neige basse) ou les 45 derniers jours
+const STAC='https://earth-search.aws.element84.com/v1/search';let fresh=store.get('neige')==='recente';
+const spans=()=>{const n=new Date(),i=d=>d.toISOString().slice(0,19)+'Z',Y=n.getFullYear()-(n.getMonth()<3?1:0);return fresh?[[i(new Date(n-45*864e5)),i(n),75]]:[0,1,2].map(k=>[`${Y-k}-02-12T00:00:00Z`,`${Y-k}-04-08T00:00:00Z`,12])};
+const scenes=(lo,la)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;return once(SCN,[fresh,a,b].join('/'),async()=>{
+ const F=await Promise.all(spans().map(async([d,e,cloud])=>{const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:d+'/'+e,query:{'eo:cloud_cover':{lt:cloud}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});if(!r.ok)throw new Error(r.status);return(await r.json()).features}));
+ const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
+const rank=s=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08};
 const TONE=Uint8Array.from({length:4096},(_,i)=>Math.round(30+225*(1-Math.exp(-1.9*(i*5/1e4)**.8)))); // la neige au soleil garde ses nuances
 const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas');t.width=t.height=S;const g=t.getContext('2d'),I=g.createImageData(S,S),D=I.data;
  const lo=lngOf((c.x+.5)/n),la=latOf((c.y+.5)/n),corners=[[lo,la],...[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)])];
@@ -913,32 +911,32 @@ const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas')
  for(const s of[...all.values()].sort((a,b)=>rank(a)-rank(b))){if(!hole||tries>5)break;
   const P=[];let hit=false;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,lngOf((c.x+i/G)/n),latOf((c.y+j/G)/n)),a=(x-s.x)/10,b=(s.y-y)/10;P.push(a,b);if(a>=0&&b>=0&&a<10980&&b<10980)hit=true}
   if(!hit)continue;tries++;let H,K;try{[H,K]=await Promise.all([tif(s.rgb),tif(s.g)])}catch{continue}
-  const h=H[lv],k=K[lv],fx=h.w/10980,X=new Int32Array(S*S).fill(-1),Y=new Int32Array(S*S),need=new Set(),nk=new Set(),ch=Math.ceil(h.w/h.t),ck=Math.ceil(k.w/k.t);
+  const h=H[lv],k=K[lv],fx=h.w/10980,X=new Float32Array(S*S).fill(-1),Y=new Float32Array(S*S),need=new Set(),nk=new Set(),ch=Math.ceil(h.w/h.t),ck=Math.ceil(k.w/k.t),W=h.w-1;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const o=y*S+x;if(D[o*4+3])continue;const i=x/st|0,j=y/st|0,u=x/st-i+.5/st,v=y/st-j+.5/st,q=(j*(G+1)+i)*2,w=q+(G+1)*2,m=(1-u)*(1-v),m1=u*(1-v),m2=(1-u)*v,m3=u*v;
-   const a=(P[q]*m+P[q+2]*m1+P[w]*m2+P[w+2]*m3)*fx|0,b=(P[q+1]*m+P[q+3]*m1+P[w+1]*m2+P[w+3]*m3)*fx|0;if(a<0||b<0||a>=h.w||b>=h.h)continue;X[o]=a;Y[o]=b;need.add((b/h.t|0)*ch+(a/h.t|0));nk.add((b/k.t|0)*ck+(a/k.t|0))}
+   const a=(P[q]*m+P[q+2]*m1+P[w]*m2+P[w+2]*m3)*fx-.5,b=(P[q+1]*m+P[q+3]*m1+P[w+1]*m2+P[w+3]*m3)*fx-.5;if(a<-.5||b<-.5||a>W+.5||b>W+.5)continue;X[o]=Math.max(0,Math.min(W,a));Y[o]=Math.max(0,Math.min(W,b));
+   const A0=X[o]|0,B0=Y[o]|0,A1=Math.min(W,A0+1),B1=Math.min(W,B0+1);need.add((B0/h.t|0)*ch+(A0/h.t|0)).add((B1/h.t|0)*ch+(A1/h.t|0)).add((B0/h.t|0)*ch+(A1/h.t|0)).add((B1/h.t|0)*ch+(A0/h.t|0));nk.add((B0/k.t|0)*ck+(A0/k.t|0)).add((B1/k.t|0)*ck+(A1/k.t|0)).add((B0/k.t|0)*ck+(A1/k.t|0)).add((B1/k.t|0)*ck+(A0/k.t|0))}
   if(!need.size)continue;const A={},B={};try{await Promise.all([...[...need].map(async i=>{A[i]=await block(s.rgb,lv,i)}),...[...nk].map(async i=>{B[i]=await block(s.g,lv,i)})])}catch{continue}
-  for(let o=0;o<S*S;o++){if(X[o]<0)continue;const a=X[o],b=Y[o],q=((b%h.t)*h.t+a%h.t)*3,T=A[(b/h.t|0)*ch+(a/h.t|0)],e=B[(b/k.t|0)*ck+(a/k.t|0)][(b%k.t)*k.t+a%k.t];
-   const r=T[q],v=T[q+1],l=T[q+2];if(!r&&!v&&!l)continue;const L=TONE[Math.min(4095,e/5|0)],w=v>248||!v?0:1,i=o*4; // teinte de l'image couleur, luminosité de la bande verte : la neige n'est plus brûlée
-   D[i]=w?Math.min(255,L*(.35+.65*(r+12)/(v+12))):L;D[i+1]=L;D[i+2]=w?Math.min(255,L*(.35+.65*Math.min(1.5,(l+12)/(v+12)))):L;D[i+3]=255;hole--;if(o===32896)t.img=s}}
+  // Teinte de l'image couleur, luminosité de la bande verte : la neige n'est pas brûlée. Interpolé entre les quatre pixels voisins.
+  let R0=0,G0=0,L0=0,Q=0;const add=(a,b,f)=>{if(f<=0)return;const q=((b%h.t)*h.t+a%h.t)*3,T=A[(b/h.t|0)*ch+(a/h.t|0)],r=T[q],v=T[q+1],l=T[q+2];if(!r&&!v&&!l)return;const e=B[(b/k.t|0)*ck+(a/k.t|0)][(b%k.t)*k.t+a%k.t],L=TONE[Math.min(4095,e/5|0)],w=v>248?0:1;
+   R0+=f*(w?L*(.35+.65*(r+12)/(v+12)):L);G0+=f*L;L0+=f*(w?L*(.35+.65*Math.min(1.5,(l+12)/(v+12))):L*1.02);Q+=f};
+  for(let o=0;o<S*S;o++){if(X[o]<0)continue;const x=X[o],y=Y[o],a=x|0,b=y|0,u=x-a,v=y-b,a1=Math.min(W,a+1),b1=Math.min(W,b+1);R0=G0=L0=Q=0;add(a,b,(1-u)*(1-v));add(a1,b,u*(1-v));add(a,b1,(1-u)*v);add(a1,b1,u*v);if(Q<.01)continue;const i=o*4;
+   D[i]=Math.min(255,R0/Q);D[i+1]=Math.min(255,G0/Q);D[i+2]=Math.min(255,L0/Q);D[i+3]=255;hole--;if(o===32896)t.img=s}}
  if(hole===S*S)throw new Error('image');g.putImageData(I,0,0);return t};
-// Tuiles déjà calculées : au-delà du zoom 14, on agrandit celle du dessus
-const SNW=new Map();const snow=c=>{const k=[sday,three,c.z,c.x,c.y].join('/');if(SNW.size>60)SNW.delete(SNW.keys().next().value);return once(SNW,k,()=>satNeige(c))};
+// Tuiles déjà calculées
+const SNW=new Map();const snow=c=>{const k=[fresh,three,c.z,c.x,c.y].join('/');if(SNW.size>60)SNW.delete(SNW.keys().next().value);return once(SNW,k,()=>satNeige(c))};
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const sheet256=()=>{const t=document.createElement('canvas');t.width=t.height=256;return[t,t.getContext('2d')]};
-// Image satellite la plus récente, modelée par le relief LiDAR
-const neige=async(c,signal)=>{const[t,g]=sheet256(),[q,f,i,j]=up(c,14);
- const[a,b]=await Promise.allSettled([c.z<9?fetchTile(SAT.it.url(c),signal):snow(q),c.z<12?null:assemble(DRAPE.relief(),c,signal)]);if(a.status==='rejected'&&!b.value)throw a.reason;
- g.imageSmoothingQuality='high';if(a.value)g.drawImage(a.value,i*f,j*f,f,f,0,0,256,256);if(!b.value)return t;
- if(!a.value){g.drawImage(b.value,0,0);return t}
- g.globalCompositeOperation='multiply';g.globalAlpha=.36;g.drawImage(b.value,0,0);g.globalCompositeOperation='soft-light';g.globalAlpha=.8;g.drawImage(b.value,0,0);return t};
+// Image satellite d'hiver. De près, les détails fins (rochers, arbres, bâtiments) viennent des photos aériennes nationales
+const neige=async(c,signal)=>{if(c.z<9)return fetchTile(SAT.it.url(c),signal);
+ const[a,b]=await Promise.allSettled([snow(c),c.z<14?null:assemble(DRAPE.sat().filter(v=>v[0]!=='it'),c,signal)]);if(a.status==='rejected')return assemble(DRAPE.sat(),c,signal);
+ const[t,g]=sheet256();g.drawImage(a.value,0,0);if(!b.value)return t;
+ const m=Math.max(4,Math.round(256*wide(c.z,c.y)/12)),[u,h]=sheet256(),[w,k]=sheet256();h.imageSmoothingQuality=k.imageSmoothingQuality='high';h.drawImage(b.value,0,0,m,m);k.drawImage(u,0,0,m,m,0,0,256,256);
+ const px=q=>q.getImageData(0,0,256,256),A=px(b.value.getContext('2d')).data,B=px(k).data,I=px(g),D=I.data;
+ for(let i=0;i<D.length;i+=4){if(A[i+3]<255||B[i+3]<250)continue;const v=((A[i]-B[i])*.3+(A[i+1]-B[i+1])*.6+(A[i+2]-B[i+2])*.1)*.6;D[i]+=v;D[i+1]+=v;D[i+2]+=v}g.putImageData(I,0,0);return t};
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
-// Ombrage calculé là où aucun service LiDAR libre n'existe (Italie)
 const terra=async(c,signal)=>{const im=await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`,signal),[,g]=sheet256();g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H};
-const ombre=async(c,signal)=>{const H=await terra(c,signal),[t,g]=sheet256(),I=g.createImageData(256,256),w=wide(c.z,c.y);
- for(let y=0;y<256;y++)for(let x=0;x<256;x++){const a=Math.max(0,x-1),b=Math.min(255,x+1),e=Math.max(0,y-1),f=Math.min(255,y+1),p=(H[y*256+b]-H[y*256+a])/((b-a)*w),q=(H[f*256+x]-H[e*256+x])/((f-e)*w),v=Math.max(0,.7071*(1+.7071*p+.7071*q)/Math.sqrt(1+p*p+q*q))*255,i=(y*256+x)*4;I.data[i]=I.data[i+1]=I.data[i+2]=v;I.data[i+3]=255}
- g.putImageData(I,0,0);return t};
 
-let carte=FONDS[store.get('carte')]?store.get('carte'):'topo';
+if(store.get('carte')==='relief')store.set('carte','neige');let carte=FONDS[store.get('carte')]?store.get('carte'):'topo';
 if(store.get('fond')==='sat')carte='sat';store.set('fond',''); // ancien réglage
 const topo=c=>`https://${'abc'[(c.x+c.y)%3]}.tile.opentopomap.org/${c.z}/${c.x}/${c.y}.png`;
 
@@ -985,7 +983,7 @@ const what=()=>{const p=map.getCenter(),z=map.getZoom(),x=norm([p.lng,p.lat]);
  else s=c==='it'?'OpenTopoMap':'Hors zone';
  if(carte==='hiver')s=c==='fr'?'Plan IGN':c==='ch'?'swisstopo hiver':s;if(carte==='otm'&&c)s='OpenTopoMap';
  if(carte==='sat')s=c==='fr'?'Photo aérienne IGN':c==='ch'?'Photo aérienne swisstopo':c==='it'?'Satellite Sentinel-2':'Hors zone';
- if(carte==='relief')s=c==='fr'?'Relief LiDAR HD IGN':c==='ch'?'Relief swisstopo':c==='it'?'Relief calculé, 30 m environ':'Hors zone';if(carte==='neige')s='Satellite Sentinel-2';
+ if(carte==='neige')s='Satellite Sentinel-2';
  $('info').textContent=s;Promise.resolve().then(()=>dater())};
 // Coordonnées du point blanc au centre, et longueur que représente la petite barre (64 pixels au plus)
 const aim=()=>{const p=map.getCenter(),m=64*40075016.7*Math.cos(p.lat*Math.PI/180)/256/2**map.getZoom(),u=10**Math.floor(Math.log10(m)),d=[5,2,1].find(v=>v*u<=m)*u;$('gps').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);$('ed').textContent=d>=1000?d/1000+' km':d+' m';$('ec').style.width=64*d/m+'px'};map.on('move zoom',aim);aim();
@@ -997,7 +995,7 @@ $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);mirror();if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
 $('fc').append(...Object.entries(FONDS).map(([k,[n,d,m]])=>{const b=document.createElement('button'),i=new Image(),t=document.createElement('span'),q=document.createElement('small');b.type='button';b.dataset.f=k;i.loading='lazy';i.alt='';if(m.fr)i.src=m.fr.url({z:13,x:4252,y:2920});else new IntersectionObserver((e,o)=>{if(!e.some(v=>v.isIntersecting))return;o.disconnect();m[''].paint({z:12,x:2126,y:1460}).then(v=>i.src=v.toDataURL('image/jpeg',.8)).catch(()=>{})}).observe(b);t.textContent=n;q.textContent=d;t.append(q);b.append(i,t);b.onclick=()=>{carte=k;fond(true);panel('')};return b}));
-const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===carte));if(!on)return;store.set('carte',carte);sday=null;redo()};
+const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===carte));if(!on)return;store.set('carte',carte);redo()};
 const redo=()=>{layers();what();if(gl)gl.getSource('fond')?.setTiles([tile3(carte)])};fond();
 const panel=n=>{$('kl').hidden=true;$('set').hidden=n!=='set';$('mas').hidden=n!=='mas';$('mb').setAttribute('aria-expanded',n==='mas');$('op').setAttribute('aria-expanded',n==='set');$('prof').hidden=n!=='fo';$(n==='fo'?'fb':'cb').setAttribute('aria-current','page');$(n==='fo'?'cb':'fb').removeAttribute('aria-current');if(n)seek(false);document.body.classList.toggle('save',n==='fo')};
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
@@ -1011,7 +1009,7 @@ $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||
 const fetchTile=(url,signal)=>fetch(url,{signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.blob()}).then(b=>createImageBitmap(b));
 const DRAPE={...Object.fromEntries(Object.entries(FONDS).map(([k,f])=>[k,()=>Object.entries(f[2]).map(([n,m])=>[n,m.url,m.max,m.paint])])),
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
-const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='neige'?'?'+(sday||''):''}`;
+const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='neige'?'?'+(fresh?1:0):''}`;
 // Assemble une tuile à partir des cartes nationales, chacune découpée à sa frontière
 const assemble=async(list,c,signal)=>{const[t,g]=sheet256();
  await Promise.all(list.map(async([shape,url,max,paint])=>{const rs=SHAPES[shape],how=rs?cover(rs,c):'full';if(how==='none')return;const[q,,i,j]=up(c,max);let im;
@@ -1547,11 +1545,11 @@ const newFolder=name=>{name=name.trim().slice(0,40);if(!name)return null;const o
  const used=folders.map(f=>f.color),f={id:uid(),name,color:Object.keys(TINTS).slice(1).find(c=>!used.includes(c))||'bleu',maj:Date.now()};return saveItem('folders',f)?f:null};
 // Petit constructeur d'éléments : le texte n'est jamais interprété comme du HTML
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(o))k.startsWith('on')||k in e?e[k]=v:e.setAttribute(k,v);e.append(...c);return e};
-// Date de l'image satellite affichée au centre, et passage à une autre
-let shotDay='',dn=0;const dater=async()=>{const on=carte==='neige'&&map.getZoom()>=9;$('nd').hidden=!on;if(!on)return;const me=++dn,p=map.getCenter(),z=Math.min(14,map.getZoom()),[u,v]=norm([p.lng,p.lat]),lab=(d,o)=>new Date(d+'T12:00').toLocaleDateString('fr-FR',o);
- $('n0').textContent=shotDay?$('n0').textContent:'Recherche…';let t,D;try{[t,D]=await Promise.all([snow({z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)}),scenes(p.lng,p.lat)])}catch{if(me===dn){shotDay='';$('n0').textContent='Image indisponible, relief seul';$('n1').disabled=$('n2').disabled=true}return}
- if(me!==dn)return;const s=t.img;if(!s)return $('n0').textContent='Image en morceaux';shotDay=s.day;D=[...new Set(D.map(q=>q.day))].sort();$('n0').textContent=`${lab(s.day,{day:'numeric',month:'long'})} · ${Math.round(s.cloud)} % nuages`;$('n0').setAttribute('aria-label',`Image du ${lab(s.day,{day:'numeric',month:'long',year:'numeric'})}. Toucher pour revenir à la plus dégagée.`);
- const i=D.indexOf(sday||s.day),to=d=>()=>{sday=d;redo()};$('n1').disabled=i<1;$('n2').disabled=i<0||i>D.length-2;$('n1').onclick=to(D[i-1]);$('n2').onclick=to(D[i+1]);$('n0').onclick=()=>{if(sday){sday=null;redo();say('Image la plus dégagée des dernières semaines.',3000)}else say('Image Sentinel-2, 10 m par pixel. Les flèches changent de date.',5000)}};
+// Plein hiver ou image récente, et date de l'image affichée au centre
+let dn=0;const dater=async()=>{const on=carte==='neige',me=++dn;$('nd').hidden=!on;if(!on)return;$('n1').setAttribute('aria-pressed',!fresh);$('n2').setAttribute('aria-pressed',fresh);if(map.getZoom()<9)return;
+ const p=map.getCenter(),z=Math.min(17,map.getZoom()),[u,v]=norm([p.lng,p.lat]);let s,t='Sentinel-2';try{s=(await snow({z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)})).img;if(s)t='Image '+s.day.split('-').reverse().join('/')}catch{t='Image indisponible'}
+ if(me===dn)$('info').textContent=t};
+for(const[i,f]of[['n1',false],['n2',true]])$(i).onclick=()=>{if(fresh===f)return;fresh=f;store.set('neige',f?'recente':'');redo();say(f?'Image la plus dégagée des dernières semaines. En début d’hiver, les faces nord sont dans l’ombre.':'Image sans nuages de février à avril, quand le soleil est haut. Ce n’est pas l’enneigement du jour.',5000)};
 const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
 let tab='d',openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
 const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&act.type==='text')return; // ne coupe pas une saisie
