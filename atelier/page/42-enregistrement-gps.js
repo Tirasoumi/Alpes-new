@@ -97,7 +97,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
  ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],
  ...(AVIS.modo?[['Modération',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
- ['reg','Clé IGN, affichage, données personnelles',()=>rub('reg'),'reglages']];
+ ['reg','Affichage, mise à jour, données personnelles',()=>rub('reg'),'reglages']];
  const ligne=([k,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),el('small',{},t)));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b},G=[['Ma montagne',l=>/^(act|sav|Mes sorties|vit)$/.test(l[0])],['Préparer une course',l=>/^(Risque|Débuter|Comprendre)/.test(l[0])],['L’application',l=>/^(reg|Modération)$/.test(l[0])]];
  $('pm').replaceChildren(...G.flatMap(([t,f])=>[el('h2',{},t),el('div',{className:'grp'},...L.filter(f).map(ligne))]));
  const nbs=routes.reduce((t,p)=>t+logOf(p).length,0),haut=routes.reduce((t,p)=>t+logOf(p).length*(p.up||0),0);$('pst').replaceChildren(...[[nf.format(routes.length),routes.length>1?'itinéraires':'itinéraire'],[nf.format(nbs),nbs>1?'sorties':'sortie'],[haut<10000?nf.format(haut)+' m':nf.format(Math.round(haut/1000))+' km','de D+ en sortie']].map(([b,t])=>el('div',{},el('b',{},b),t)));$('rm').hidden=!user};
