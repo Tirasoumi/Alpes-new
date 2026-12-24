@@ -909,7 +909,7 @@ const TONE=Uint8Array.from({length:4096},(_,i)=>Math.round(30+225*(1-Math.exp(-1
 const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas');t.width=t.height=S;const g=t.getContext('2d'),I=g.createImageData(S,S),D=I.data;
  const lo=lngOf((c.x+.5)/n),la=latOf((c.y+.5)/n),corners=[[lo,la],...[[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)])];
  const all=new Map();for(const l of await Promise.all(corners.map(q=>scenes(...q))))for(const s of l)all.set(s.id,s);
- const lv=c.z>=14?0:c.z===13?1:c.z===12?2:c.z===11?3:4,G=8,st=S/G;let hole=S*S,tries=0;
+ const lv=Math.max(0,Math.min(4,14-c.z+(three?1:0))),G=8,st=S/G;let hole=S*S,tries=0;
  for(const s of[...all.values()].sort((a,b)=>rank(a)-rank(b))){if(!hole||tries>5)break;
   const P=[];let hit=false;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,lngOf((c.x+i/G)/n),latOf((c.y+j/G)/n)),a=(x-s.x)/10,b=(s.y-y)/10;P.push(a,b);if(a>=0&&b>=0&&a<10980&&b<10980)hit=true}
   if(!hit)continue;tries++;let H,K;try{[H,K]=await Promise.all([tif(s.rgb),tif(s.g)])}catch{continue}
@@ -922,7 +922,7 @@ const satNeige=async c=>{const n=2**c.z,S=256,t=document.createElement('canvas')
    D[i]=w?Math.min(255,L*(.35+.65*(r+12)/(v+12))):L;D[i+1]=L;D[i+2]=w?Math.min(255,L*(.35+.65*Math.min(1.5,(l+12)/(v+12)))):L;D[i+3]=255;hole--;if(o===32896)t.img=s}}
  if(hole===S*S)throw new Error('image');g.putImageData(I,0,0);return t};
 // Tuiles déjà calculées : au-delà du zoom 14, on agrandit celle du dessus
-const SNW=new Map();const snow=c=>{const k=[sday,c.z,c.x,c.y].join('/');if(SNW.size>60)SNW.delete(SNW.keys().next().value);return once(SNW,k,()=>satNeige(c))};
+const SNW=new Map();const snow=c=>{const k=[sday,three,c.z,c.x,c.y].join('/');if(SNW.size>60)SNW.delete(SNW.keys().next().value);return once(SNW,k,()=>satNeige(c))};
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const sheet256=()=>{const t=document.createElement('canvas');t.width=t.height=256;return[t,t.getContext('2d')]};
 // Image satellite la plus récente, modelée par le relief LiDAR
