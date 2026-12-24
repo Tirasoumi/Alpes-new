@@ -39,6 +39,6 @@ Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs Open
 
 ## Appli Android
 
-Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/alpes-topo.apk
+Téléchargement : https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.apk
 
 Le dossier `app/` contient le projet Capacitor. À chaque changement, GitHub compile un APK non signé (branche `a-signer`) ; la version signée est publiée dans la branche `apk`. Avec un secret `ANDROID_KEY`, la signature et la publication deviennent automatiques.
