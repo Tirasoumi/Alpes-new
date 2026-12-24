@@ -936,11 +936,12 @@ const SNW=new Map();const snow=c=>{const k=[fresh,three,c.z,c.x,c.y].join('/');i
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const sheet256=()=>{const t=document.createElement('canvas');t.width=t.height=256;return[t,t.getContext('2d')]};
 // Image satellite d'hiver. Les détails fins (rochers, arbres, bâtiments) viennent des photos aériennes nationales, sans toucher aux couleurs
-const neige=async(c,signal)=>{if(c.z<9)return fetchTile(SAT.it.url(c),signal);const res=wide(c.z,c.y),grain=12*2**level(c),fine=res<grain*.7;
- const[a,b]=await Promise.allSettled([snow(c),fine?assemble(DRAPE.sat().filter(v=>v[0]!=='it'),c,signal):null]);if(a.status==='rejected')return assemble(DRAPE.sat(),c,signal);
- const[t,g]=sheet256();g.drawImage(a.value,0,0);if(!b.value)return t;
- const m=Math.max(4,Math.round(256*res/grain)),[u,h]=sheet256(),[w,k]=sheet256();h.imageSmoothingQuality=k.imageSmoothingQuality='high';h.drawImage(b.value,0,0,m,m);k.drawImage(u,0,0,m,m,0,0,256,256);
- const px=q=>q.getImageData(0,0,256,256),A=px(b.value.getContext('2d')).data,B=px(k).data,I=px(g),D=I.data;
+const neige=async(c,signal)=>{if(c.z<9)return fetchTile(SAT.it.url(c),signal);const n=three||devicePixelRatio>1.4?2:1,Z=256*n,res=wide(c.z,c.y)/n,grain=12*2**level(c),fine=res<grain*.7; // tuile deux fois plus fine en 3D et sur les écrans de téléphone
+ const cv=()=>{const t=document.createElement('canvas');t.width=t.height=Z;const g=t.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';return[t,g]},photo=async()=>{const[t,g]=cv(),R=DRAPE.sat().filter(v=>v[0]!=='it'),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(R,{z:c.z+n-1,x:c.x*n+i,y:c.y*n+j},signal).then(p=>g.drawImage(p,i*256,j*256)));await Promise.all(O);return t};
+ const[a,b]=await Promise.allSettled([snow(c),fine?photo():null]);if(a.status==='rejected')return assemble(DRAPE.sat(),c,signal);
+ const[t,g]=cv();g.drawImage(a.value,0,0,Z,Z);if(!b.value)return t;
+ const m=Math.max(4,Math.round(Z*res/grain)),[u,h]=cv(),[,k]=cv();h.drawImage(b.value,0,0,m,m);k.drawImage(u,0,0,m,m,0,0,Z,Z);
+ const px=q=>q.getImageData(0,0,Z,Z),A=px(b.value.getContext('2d')).data,B=px(k).data,I=px(g),D=I.data;
  for(let i=0;i<D.length;i+=4){if(A[i+3]<255||B[i+3]<250)continue;const p=A[i]*.3+A[i+1]*.6+A[i+2]*.1+14,q=B[i]*.3+B[i+1]*.6+B[i+2]*.1+14,s=D[i+1]/255,v=Math.max(.45,Math.min(1.9,p/q))**(PH.det+(PH.dets-PH.det)*s);D[i]*=v;D[i+1]*=v;D[i+2]*=v}g.putImageData(I,0,0);return t};
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
 const terra=async(c,signal)=>{const im=await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`,signal),[,g]=sheet256();g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H};
@@ -962,7 +963,7 @@ const Clipped=L.GridLayer.extend({createTile(c,done){
  const t=document.createElement('canvas');t.width=t.height=256;
  const rs=SHAPES[this.options.shape],how=rs?cover(rs,c):'full';
  if(how==='none'){setTimeout(()=>done(null,t));return t}
- const paint=this.options.paint;if(paint){Promise.resolve().then(()=>paint(c)).then(im=>{const g=t.getContext('2d');if(how==='edge')clip(g,rs,c);g.drawImage(im,0,0,256,256);done(null,t)}).catch(()=>done(new Error('tuile'),t));return t}
+ const paint=this.options.paint;if(paint){Promise.resolve().then(()=>paint(c)).then(im=>{t.width=t.height=im.width||256;const g=t.getContext('2d');if(how==='edge'){g.scale(t.width/256,t.width/256);clip(g,rs,c);g.setTransform(1,0,0,1,0,0)}g.drawImage(im,0,0);done(null,t)}).catch(()=>done(new Error('tuile'),t));return t}
  const img=new Image();
  img.onload=()=>{const g=t.getContext('2d');if(how==='edge')clip(g,rs,c);
   g.drawImage(img,0,0,256,256);if(this.options.shape==='fr'&&!this.options.quiet&&!img.secours&&bad){bad=0;say('')}done(null,t)};
@@ -1020,7 +1021,7 @@ const DRAPE={...Object.fromEntries(Object.entries(FONDS).map(([k,f])=>[k,()=>Obj
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
 const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='neige'?'?'+(fresh?1:0):''}`;
 // Assemble une tuile à partir des cartes nationales, chacune découpée à sa frontière
-const assemble=async(list,c,signal)=>{const[t,g]=sheet256();
+const assemble=async(list,c,signal,Z=256)=>{const t=document.createElement('canvas');t.width=t.height=Z;const g=t.getContext('2d');g.scale(Z/256,Z/256);
  await Promise.all(list.map(async([shape,url,max,paint])=>{const rs=SHAPES[shape],how=rs?cover(rs,c):'full';if(how==='none')return;const[q,,i,j]=up(c,max);let im;
   try{im=paint?await paint(q,signal):await fetchTile(url(q),signal)}catch(e){if(signal?.aborted)throw e;return}
   g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore()}));
@@ -1032,7 +1033,7 @@ const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),B=await terra(q,signal);
  const how=c.z<14?'none':cover(SHAPES.fr,c);
  if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c,signal);let miss=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else miss++;if(miss<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e}
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768;D[k*4]=v>>8;D[k*4+1]=v&255;D[k*4+2]=(v-Math.floor(v))*256;D[k*4+3]=255}g.putImageData(I,0,0);return t};
-const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y};return{data:await createImageBitmap(await(k==='dem'?relief3(c,ctl.signal):assemble(DRAPE[k](),c,ctl.signal)))}};
+const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y};return{data:await createImageBitmap(await(k==='dem'?relief3(c,ctl.signal):assemble(DRAPE[k](),c,ctl.signal,k==='neige'?512:256)))}};
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame(()=>{due=0;if(!gl?.getSource('routes'))return;
