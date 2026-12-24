@@ -2,7 +2,7 @@
  "version": 71,
  "natif": 1,
  "fichiers": {
-  "index.html": "0f93f87cbd4e1c5c4094e51eb5e403b6aa5ba2ba86ea50dfdf4cd7b84967d4d2",
+  "index.html": "80ece1175da2cf5fba373009eaa93931af1e0356304f36500b6fb99f7bd382a9",
   "firebase.js": "bbe8f01faad917d17b8150f11536b59c9881c896b97dead9b7d0934af0a437f7",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -13,5 +13,33 @@
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
   "red-hat-text.woff2": "59826f39dcb265c6aa94d978cc0941a083df5acc7f447324ecf6f58ad19d6b7c",
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
- }
+ },
+ "nouveautes": [
+  {
+   "v": 71,
+   "t": [
+    "Le classement de ton groupe, avec les trophées du jour et tes séjours passés",
+    "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"
+   ]
+  },
+  {
+   "v": 70,
+   "t": [
+    "Des groupes d’amis : crée le tien et invite avec un lien ou un QR code",
+    "Partage ta position avec ton groupe, sur la carte"
+   ]
+  },
+  {
+   "v": 69,
+   "t": [
+    "Un bouton dans les réglages pour mettre à jour l’appli Android"
+   ]
+  },
+  {
+   "v": 68,
+   "t": [
+    "Refuges : lis et publie des passages, avec photos et équipements"
+   ]
+  }
+ ]
 }
