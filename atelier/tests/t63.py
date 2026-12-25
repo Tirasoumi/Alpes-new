@@ -7,6 +7,7 @@ SO=[CC['501']+[[45.899,6.879],[[11,'Refuge des Cosmiques','13/91','hut']]],[506,
 TX={506:{'v':'1.1.fr','l':'fr','d':'Du parking, monter.','ac':[['Le Tour',1453]]},501:{'v':'13.28.fr','l':'fr','s':'Course d’initiation.','d':'## Montée\nMonter la rive droite <b>x</b>.\n- Variante S\n\nL1 · 4c · Dalle','r':'Attention à la rimaye.','z':2702,'dd':100,'gl':'glacier_safety_gear','j':'1,2'},502:{'v':'1.1.en','l':'en','d':'Climb the couloir.','gl':'no'},504:{'v':'1.1.fr','l':'fr','g':'Friends.'}}
 def rt3(r):
   u=r.request.url
+  if 'hiking.waymarked' in u or 'waymarkedtrails.org/hiking' in u:C['rando']+=1
   if '/donnees/' in u:
     f=u.split('/donnees/')[1];C[f]+=1
     if M.get('copie')=='down':return r.abort()
@@ -36,6 +37,8 @@ with sync_playwright() as p:
     # Éteint : rien sur la carte. Allumé : les refuges et leur nombre de courses d'alpinisme, la rando n'en est pas
     egal('éteint',MK(),[]);pg.click('#chips [data-k=alpi]');pg.wait_for_timeout(900);egal('refuges',MK(),['Aiguille du Tour, 2 courses','Bivouac du Test, 1 course','Refuge des Cosmiques, 4 courses']);dit('source citée',pg.inner_text('.leaflet-control-attribution'),'Camptocamp');dit('bouton',pg.inner_text('#cc'),'Choisir une course');ph('carte')
     egal('cible du doigt',pg.evaluate("(()=>{const r=document.querySelector('.crs').getBoundingClientRect(),d=[[-20,0],[20,0],[0,-20],[0,20]];return d.every(([x,y])=>document.elementFromPoint(r.x+15+x,r.y+15+y)?.closest('.crs'))})()"),True)
+    # Aucun itinéraire de randonnée au long cours : ils viennent avec « À pied »
+    egal('pas de GR',C['rando'],0)
     # Avec le calque Refuges.info en plus : une seule icône au même endroit
     pg.click('#ri');pg.wait_for_timeout(1500);egal('icônes qui se chevauchent',pg.evaluate("(()=>{const A=[...document.querySelectorAll('.crs')].map(e=>e.getBoundingClientRect());return[...document.querySelectorAll('.rif:not(.crs)>i,.rif:not(.crs)>b')].map(e=>e.getBoundingClientRect()).filter(r=>A.some(a=>r.x<a.right+16&&r.right>a.x&&r.y<a.bottom&&r.bottom>a.y)).length})()"),0);ph('deux-calques');pg.click('#ri');pg.wait_for_timeout(300)
     # Choisir
