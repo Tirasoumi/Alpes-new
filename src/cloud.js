@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { initializeFirestore, collectionGroup, documentId, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
 import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
@@ -40,6 +40,7 @@ export const remove = async () => {
   for (const d of (await getDocs(col('passages'))).docs) await effacer(d.data().r, d.id);
   for (const g of await mesGroupes()) await quitter(g.id);
   for (const d of (await getDocs(col('moi'))).docs) await deleteDoc(d.ref);
+  for (const d of (await getDocs(mesAvisQ())).docs) await deleteDoc(d.ref);
   await deleteDoc(monProfil());
   await deleteUser(auth.currentUser); await forget();
 };
@@ -262,6 +263,43 @@ export const alerter = (g, oui) => setDoc(notif(), { g: oui ? arrayUnion(g) : ar
 export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await deleteToken(getMessaging(appli)).catch(() => {}); };
 // Demande au script de prévenir le groupe. Envoyé en texte simple : ce serveur ne répond pas aux demandes préalables des navigateurs
 export const envoyerAlerte = async (url, g, s) => (await fetch(url, { method: 'POST', body: JSON.stringify({ jeton: await auth.currentUser.getIdToken(), g, s }), signal: AbortSignal.timeout(30000) })).json();
+// ----- Suivi de l'utilisation. « mesures/<jour>/envois » : un message par appareil et par jour ; « mesures/<jour> » : le total du jour -----
+// Une transaction ne se met pas en attente sans réseau : rien ne part plus tard, et rien ne bloque la déconnexion
+export const poserMesure = (jour, m) => runTransaction(db, async t => { t.set(doc(collection(db, 'mesures', jour, 'envois')), m); });
+// Ajoute un message à un total. Rangé par nombre de jours depuis la visite d'avant (g), pour compter des appareils différents sans jamais les reconnaître
+export const ajouter = (T, m) => {
+  const plus = (k, x, n = 1) => { (T[k] ||= {})[x] = (T[k][x] || 0) + n; };
+  plus('g', m.p + m.e); plus('v', m.p + m.v); m.f.forEach(x => plus('f', x)); m.a.forEach(x => plus('a', x)); Object.entries(m.c).forEach(([k, n]) => plus('c', k, n)); return T;
+};
+// Pour l'administrateur : les totaux depuis un jour. Au passage, les messages des jours finis (avant « clos ») deviennent des totaux et sont effacés, comme les totaux d'avant « vieux »
+export const lireMesures = async (depuis, clos, vieux) => {
+  const E = new Map(); let plein = false;
+  for (let tour = 0; tour < 5; tour++) {
+    const S = (await getDocs(query(collectionGroup(db, 'envois'), limit(2000)))).docs, V = new Map(); E.clear(); plein = S.length === 2000;
+    for (const d of S) { const j = d.ref.parent.parent.id, M = j < clos ? V : E; if (!M.has(j)) M.set(j, []); M.get(j).push(d); }
+    for (const [j, L] of V) for (let i = 0; i < L.length; i += 400) {
+      const b = writeBatch(db), T = L.slice(i, i + 400).reduce((T, d) => { b.delete(d.ref); return ajouter(T, d.data()); }, {});
+      b.set(doc(db, 'mesures', j), Object.fromEntries(Object.entries(T).map(([k, o]) => [k, Object.fromEntries(Object.entries(o).map(([x, n]) => [x, increment(n)]))])), { merge: true }); await b.commit();
+    }
+    if (!plein || !V.size) break;
+  }
+  const R = {}, M = collection(db, 'mesures');
+  for (const d of (await getDocs(query(M, where(documentId(), '>=', depuis)))).docs) R[d.id] = d.data();
+  for (const [j, L] of E) R[j] = L.reduce((T, d) => ajouter(T, d.data()), R[j] || {});
+  for (const d of (await getDocs(query(M, where(documentId(), '<', vieux), limit(200)))).docs) await deleteDoc(d.ref);
+  return { J: R, plein };
+};
+// ----- Avis des utilisateurs. Vingt au plus par compte : le numéro fait partie du nom -----
+const avis = () => collection(db, 'avis'), mesAvisQ = () => query(avis(), where('u', '==', auth.currentUser.uid)), lireAvis = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0 }; };
+export const mesAvis = async () => (await getDocs(mesAvisQ())).docs.map(lireAvis).sort((a, b) => b.le - a.le);
+export const donnerAvis = async (a, { ty, t, v, p }) => {
+  const u = auth.currentUser.uid, pris = new Set((await getDocs(mesAvisQ())).docs.map(d => d.id)), n = Array.from({ length: 20 }, (_, i) => `${u}_${i}`).find(i => !pris.has(i));
+  if (!n) throw { code: 'plein' }; await setDoc(doc(avis(), n), { u, a, ty, t, v, p, le: serverTimestamp(), et: 'lire', r: '' });
+};
+export const oterAvis = i => deleteDoc(doc(avis(), i));
+export const avisRecus = async () => (await getDocs(query(avis(), orderBy('le', 'desc'), limit(200)))).docs.map(lireAvis);
+export const avisALire = async () => (await getCountFromServer(query(avis(), where('et', '==', 'lire')))).data().count;
+export const traiterAvis = (i, v) => updateDoc(doc(avis(), i), v);
 // Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
 export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases

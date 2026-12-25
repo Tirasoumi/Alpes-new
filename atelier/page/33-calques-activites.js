@@ -32,7 +32,7 @@ let lastF=null;const prefs=()=>{const F=favs(),k0=F.join();pullPace();speedBox()
   $('chips').append(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),nomAct(k));b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))say(MODE[k]||ABOUT[NET[k][0]],5000)};return b}));
   $('pg').replaceChildren(...Object.keys(NET).map(k=>{const b=document.createElement('button');b.type='button';b.dataset.p=k;b.setAttribute('aria-pressed',F.includes(k));b.append(ICO(k),nomAct(k));b.onclick=()=>{const f=favs();setFavs(f.includes(k)?f.filter(x=>x!==k):[...f,k])};return b}));
   for(const k of[...F.filter(k=>ACTS[k]),...Object.keys(ACTS).filter(k=>!F.includes(k))])$('rg').append(document.querySelector(`[data-a=${k}]`))}
- document.querySelectorAll('#chips [data-k]').forEach(b=>b.setAttribute('aria-pressed',known3.has(b.dataset.k)));
+ document.querySelectorAll('#chips [data-k]').forEach(b=>b.setAttribute('aria-pressed',known3.has(b.dataset.k)));MESURE.actives(F.filter(k=>known3.has(k)));
  $('cc').replaceChildren(...F.filter(k=>C2C[k]&&known3.has(k)).map(k=>{const b=document.createElement('button'),q=document.createElement('button'),d=document.createElement('div');b.dataset.c=k;b.append(ICO(k),CHOISIR[k]?.[0]||'Camptocamp ↗');if(!CHOISIR[k])b.setAttribute('aria-label',`Courses de ${C2C[k][0]} de cette zone sur Camptocamp`);b.onclick=()=>{if(CHOISIR[k])return CHOISIR[k][1]();if(store.get('tutoc2c'))return c2c(k);guide('c2c',k)};q.className='q';q.textContent='?';q.setAttribute('aria-label',`Comprendre les cotations : ${C2C[k][0]}`);q.onclick=()=>guide(k==='escalade'?'grimpe':k);d.append(b,q);return d}));nets();STA.maj();CO.maj();GLA.maj();ESC.maj();mirror()};
 // Première connexion : le compte n'a pas encore d'activités, on les demande
 const welcome=()=>{if(!$('wel').hidden)return;let f=[];$('wo').disabled=true;const end=()=>{$('wel').hidden=true;setFavs(f);if($('kl').hidden)panel('')};
@@ -62,7 +62,7 @@ new ResizeObserver(()=>document.body.style.setProperty('--rh',$('route').offsetH
 const trace=on=>{if(on){card(null);sheet(null,true)}tracing=on;if(!on)step=0;kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();CO.maj();GLA.maj();ESC.maj();draw()};
 // Tout oublier : rien ne reste d'un tracé abandonné ou enregistré
 const blank=()=>{wps=[];segs=[];past=[];rid=null;act=null;dos='';$('gn').value='';mode='snap'};
-const create=()=>{if(full('routes'))return gate('routes',create);blank();setMode('snap');pick={act:ACTS[store.get('activite')]?store.get('activite'):null,goal};step=1;trace(true);lists()};
+const create=()=>{if(full('routes'))return gate('routes',create);MESURE.vu('tra');blank();setMode('snap');pick={act:ACTS[store.get('activite')]?store.get('activite'):null,goal};step=1;trace(true);lists()};
 $('rq').onclick=()=>{if(step===3){$('gn').value=pick.name;step=0;return kind()}blank();trace(false);lists()};
 $('rx').onclick=()=>{const old=[wps,segs,rid,$('gn').value,act,goal,chg,dos],lost=rid?chg:wps.length>1;say('');blank();trace(false);lists();
  if(lost)say(old[2]?'Modifications abandonnées.':'Tracé abandonné.',7000,['Annuler l’abandon',()=>{if(tracing)return;restore(old);trace(true);lists();run()}])};
