@@ -46,4 +46,4 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
  if(N)Promise.all([pret,N.verdict]).then(([,v])=>{if(!ici)return;if(v?.echec)store.set('maj.passe',String(v.echec));
   const lu=+store.get('maj.lu');if(lu?ici.version>lu:v?.ok)apres=lu||ici.version-1;else store.set('maj.lu',String(ici.version));
   setTimeout(suite,apres?600:2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)suite()})});
- return{chercher}})();
+ return{chercher,empreinte,empreinteDe:async n=>{await pret;return ici?.fichiers[n]}}})();
