@@ -1,13 +1,13 @@
 {
- "version": 75,
+ "version": 78,
  "natif": 1,
  "fichiers": {
-  "index.html": "1745ea892d568a9c27cc20ecf33f426f31f07217a7422c4c50994a08d4036b45",
-  "firebase.js": "1905f2838f5cfe73cf2f2e145d5d29dadd4861737cacab1c192072076ee5c22c",
+  "index.html": "ddb25212b151230e7a10bb3041d85c129d83c13defe38906c0bc4b5566b79208",
+  "firebase.js": "1c38f7d85655742ae8c71e0b125dece2efb6f2e4bdc296c2052c358931abdae3",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "94e63b8aa3929a33e11be1a1bbab433fa6af0efe5e4dcb9966aeaab8deaecf4d",
+  "confidentialite.html": "cbfa9e0ef399853f36a47efb63d54b2c5cb04a8e59852e55c7aa77f97becf154",
   "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
   "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -15,6 +15,43 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 78,
+   "t": [
+    "Personnalise ton groupe",
+    "Groupe temporaire ou permanent",
+    "Tes groupes archivés"
+   ],
+   "d": [
+    "Ajoute une photo, une description et vos activités. Le créateur et les administrateurs les changent depuis la page du groupe.",
+    "Un groupe temporaire passe dans les archives une semaine après son dernier jour. Un groupe permanent reste ouvert.",
+    "Range un groupe terminé et retrouve-le dans « Groupes archivés », avec ses sorties et son classement."
+   ]
+  },
+  {
+   "v": 77,
+   "t": [
+    "Aller à ski : « C’est parti » te guide étape par étape",
+    "À La Plagne, les ouvertures de pistes sont relues plus souvent"
+   ],
+   "d": [
+    "Avec le GPS, écran allumé. L’appli cherche un nouveau trajet si tu t’écartes, ou si la station ferme une étape à venir.",
+    "Toutes les 10 minutes environ en journée. Avant l’ouverture, l’appli ne dit plus à tort que tout est fermé. Vérifie toujours sur place."
+   ]
+  },
+  {
+   "v": 76,
+   "t": [
+    "Alpinisme : choisis ta course",
+    "La description dans l’appli",
+    "Publie ta sortie"
+   ],
+   "d": [
+    "Par cotation, dénivelé et orientation. La carte montre les refuges et les sommets, avec leur nombre de courses.",
+    "Itinéraire, matériel et accès de chaque course, d’après Camptocamp. Tu peux aussi y noter ton horaire.",
+    "Sur la fiche d’une course : sommet ou demi-tour, conditions, récit et photos."
+   ]
+  },
   {
    "v": 75,
    "t": [
@@ -99,24 +136,15 @@
    "d": [
     "Il est dans Profil, puis Réglages. Si une nouvelle version ne démarre pas, celle d’avant revient."
    ]
-  },
-  {
-   "v": 68,
-   "t": [
-    "Refuges : lis et publie des passages, avec photos et équipements"
-   ],
-   "d": [
-    "Touche un refuge sur la carte, puis l’onglet Communauté. Tu y vois ce que les autres ont trouvé sur place."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "0ce3f39355e85ae29faa017c6cf8f1abfa8f1eba",
-  "firebase.js": "478794fcd3ab990bad84289e6caff91fd8caa015",
+  "index.html": "44b33ded48c452917b33b630bb46d6bfec175289",
+  "firebase.js": "91df5de42ec7e4371e783b10f272a18071dcd292",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "20a5b5d864bdd889fab9336a29f56df059ce9952",
+  "confidentialite.html": "3f1550509ff8024824ea078be69a8ac58a4b49e4",
   "icon-192.png": "a8a9912f55802eed5f61867fd3a23eeb7baac34c",
   "icon-512.png": "cb699704f0818aa48c0ec9da804567a60979eabf",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",

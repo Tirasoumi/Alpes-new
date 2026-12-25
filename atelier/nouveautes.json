@@ -1,4 +1,18 @@
 {
+ "78": [
+  ["Personnalise ton groupe", "Ajoute une photo, une description et vos activités. Le créateur et les administrateurs les changent depuis la page du groupe."],
+  ["Groupe temporaire ou permanent", "Un groupe temporaire passe dans les archives une semaine après son dernier jour. Un groupe permanent reste ouvert."],
+  ["Tes groupes archivés", "Range un groupe terminé et retrouve-le dans « Groupes archivés », avec ses sorties et son classement."]
+ ],
+ "77": [
+  ["Aller à ski : « C’est parti » te guide étape par étape", "Avec le GPS, écran allumé. L’appli cherche un nouveau trajet si tu t’écartes, ou si la station ferme une étape à venir."],
+  ["À La Plagne, les ouvertures de pistes sont relues plus souvent", "Toutes les 10 minutes environ en journée. Avant l’ouverture, l’appli ne dit plus à tort que tout est fermé. Vérifie toujours sur place."]
+ ],
+  "76": [
+    ["Alpinisme : choisis ta course", "Par cotation, dénivelé et orientation. La carte montre les refuges et les sommets, avec leur nombre de courses."],
+    ["La description dans l’appli", "Itinéraire, matériel et accès de chaque course, d’après Camptocamp. Tu peux aussi y noter ton horaire."],
+    ["Publie ta sortie", "Sur la fiche d’une course : sommet ou demi-tour, conditions, récit et photos."]
+  ],
  "75": [
   ["Les mises à jour restent en place quand tu fermes l’appli", "Jusqu’ici, l’appli Android revenait à son ancienne version après une fermeture. La photo de profil et celles des refuges passent mieux aussi."],
   ["Sois prévenu des sorties de ton groupe, même page fermée", "Profil, Mes groupes, puis ton groupe. Ça marche dans le navigateur, pas encore dans l’appli Android ; sur iPhone, ajoute d’abord la page à l’écran d’accueil."],

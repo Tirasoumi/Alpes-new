@@ -1,9 +1,9 @@
 // ---------- Mes points ----------
 let pts=[],folders=[],cur=null,held=0,down=false;
 // Sans compte : gardé dans ce navigateur (local). Avec un compte : dans Firebase (remote), et le local y est versé.
-const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string',folders:p=>p&&p.id&&typeof p.name==='string',prefs:p=>p&&p.id&&Array.isArray(p.acts)};
+const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string',folders:p=>p&&p.id&&typeof p.name==='string',prefs:p=>p&&p.id&&Array.isArray(p.acts),seances:p=>p&&p.id&&typeof p.d==='string'&&Array.isArray(p.v)};
 const read=k=>{try{const o=JSON.parse(store.get(k));return Array.isArray(o)?o.filter(okItem[k]):[]}catch{return[]}};
-const local={points:read('points'),routes:read('routes'),folders:read('folders'),prefs:[]},remote={points:[],routes:[],folders:[],prefs:[]};let user=null,cloud=null;
+const local={points:read('points'),routes:read('routes'),folders:read('folders'),prefs:[],seances:read('seances')},remote={points:[],routes:[],folders:[],prefs:[],seances:[]};let user=null,cloud=null;
 const writeLocal=(k,v)=>{try{localStorage.setItem('alpes.'+k,JSON.stringify(v));local[k]=v;return true}catch{say('Impossible d’enregistrer : le stockage de ce navigateur est bloqué ou plein.',7000);return false}};
 const merged=k=>{const m=new Map(remote[k].map(p=>[p.id,p]));for(const p of local[k]){const q=m.get(p.id);if(!q||(p.maj||0)>(q.maj||0))m.set(p.id,p)}return[...m.values()]};
 const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes').map(p=>p.act==='pied'?{...p,act:'rando'}:p);folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));prefs();pins();shelf();rows();$('aq').hidden=!!user||OFFLINE;$('aq').textContent=`Sans compte : ${local.routes.length} itinéraire${local.routes.length>1?'s':''} sur ${FREE.routes} et ${local.points.length} point${local.points.length>1?'s':''} sur ${FREE.points}, gardés sur cet appareil.`;if(tracing)kind()};
@@ -24,13 +24,15 @@ const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toStr
 const where=()=>user?'dans ton compte':'sur cet appareil';
 const gPins=L.layerGroup().addTo(map);
 // Dossiers de points. Le choix de ce qui est affiché reste propre à l'appareil.
-const TINTS={noir:'#0c1a28',rouge:'#c81e37',bleu:'#0a56c4',vert:'#17803a',orange:'#b35900',violet:'#7b2cbf'};
+// Couleurs claires bordées de sombre : ce qui est à l'utilisateur ne se confond jamais avec une piste (foncée, bordée de blanc).
+// Les clés sont celles des dossiers déjà enregistrés, elles ne changent pas
+const TINTS={noir:'#00b5ea',rouge:'#ff7db8',bleu:'#93a8ff',vert:'#4fe0b0',orange:'#ffc233',violet:'#dc9dff'},TINOM={noir:'Cyan',rouge:'Rose',bleu:'Lavande',vert:'Menthe',orange:'Jaune',violet:'Lilas'};
 let masked=new Set();try{const o=JSON.parse(store.get('masques'));if(Array.isArray(o))masked=new Set(o)}catch{}
 const mask=(id,off)=>{off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
 const folderOf=p=>folders.find(f=>f.id===p.dossier);
 const keyOf=p=>folderOf(p)?.id||'';
 const tint=f=>TINTS[f?.color]||TINTS.noir;
-const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#fff"/></svg>`;
+const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="${c}" stroke="var(--bord)" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="var(--bord)"/></svg>`;
 // Itinéraires enregistrés : tous ceux des dossiers cochés, à la couleur du dossier
 const gSaved=L.layerGroup().addTo(map),lines=new Map();
 const lineOf=p=>{const k=p.id+'|'+p.maj;if(!lines.has(k)){let o=[];try{for(const v of JSON.parse(p.data).segs)for(const q of v.pts){const l=o[o.length-1];if(!l||l[0]!==q[0]||l[1]!==q[1])o.push(q)}}catch{o=[]}lines.set(k,o)}return lines.get(k)};
@@ -39,7 +41,7 @@ let look=null; // itinéraire dont la fiche est ouverte
 // L'itinéraire ouvert passe au-dessus des autres : ses couleurs restent visibles sur un tronçon commun
 const dessus=l=>[...l].sort((a,b)=>(a.id===look?.id)-(b.id===look?.id));
 const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of dessus(look?.known?[...routes,look]:routes)){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
-  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:'#fff',weight:w+3,opacity:.85}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);if(p.id===look?.id)PENTE.morceaux(lineOf(p))?.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
+  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,K=p.id===look?.id&&PENTE.morceaux(lineOf(p)),o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+3,opacity:.9}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
   const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;
   L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
   L.marker(l[l.length>>1],{interactive:false,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
@@ -52,10 +54,13 @@ const newFolder=name=>{name=name.trim().slice(0,40);if(!name)return null;const o
 // Petit constructeur d'éléments : le texte n'est jamais interprété comme du HTML
 const el=(t,o={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(o))k.startsWith('on')||k in e?e[k]=v:e.setAttribute(k,v);e.append(...c);return e};
 // Plein hiver ou image récente, et date de l'image affichée au centre
-let dn=0;const dater=async()=>{const ici=paysDe(),on=(ici?hiverDe(ici):unis())&&neigeIci(),me=++dn,fresh=on&&fondDe(ici||'fr').fresh;$('nd').hidden=!on;if(!on)return;$('n1').setAttribute('aria-pressed',!fresh);$('n2').setAttribute('aria-pressed',fresh);if(map.getZoom()<9)return;
+let dn=0;const dater=async()=>{const ici=paysDe(),on=(ici?hiverDe(ici):unis())&&neigeIci(),me=++dn,fresh=on&&fondDe(ici||'fr').fresh;$('nd').hidden=!on;if(!on)return;$('n1').setAttribute('aria-pressed',!fresh);$('n2').setAttribute('aria-pressed',fresh&&!EST);$('n3').setAttribute('aria-pressed',fresh&&EST);if(map.getZoom()<9)return;
  const p=map.getCenter(),z=Math.min(17,Math.round(map.getZoom())),[u,v]=norm([p.lng,p.lat]);const c={z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)},k=dayKey(c,fresh);let t='Sentinel-2',d=DAYS.get(k);if(d===undefined)$('info').textContent='Chargement de la neige…';if(d===undefined)try{for(let i=0;i<12&&DAYS.get(k)===undefined&&!three;i++){await new Promise(r=>setTimeout(r,250));if(me!==dn)return}if(DAYS.get(k)===undefined)(await neigeT(c,undefined,fresh)).close?.();d=DAYS.get(k)}catch{}t=d?'Image '+d.split('-').reverse().join('/'):d===''?'Image d’hiver indisponible':t;
+ if(fresh&&EST){await limites();const l=limiteEn(p),b=l&&dateCourte(l.jour);if(l&&!(d&&d>=l.jour))t='Neige estimée '+b;else if(!l)t='Pas d’estimation ici'}
  if(me===dn)$('info').textContent=t};
-for(const[i,f]of[['n1',false],['n2',true]])$(i).onclick=()=>{const k=f?'recente':'neige';if(!Object.keys(PAYS).some(c=>hiverDe(c)&&choix[c]!==k))return;for(const c in PAYS)if(hiverDe(c))choix[c]=k;fond('date');say(f?'Enneigement vu par satellite ces dernières semaines, posé sur les photos aériennes d’été.':'Enneigement vu par satellite entre février et avril, posé sur les photos aériennes d’été. Ce n’est pas l’enneigement du jour.',5000)};
+for(const[i,f,e]of[['n1',false,false],['n2',true,false],['n3',true,true]])$(i).onclick=async()=>{const k=f?'recente':'neige';if(EST===e&&!Object.keys(PAYS).some(c=>hiverDe(c)&&choix[c]!==k))return;for(const c in PAYS)if(hiverDe(c))choix[c]=k;EST=e;store.set('neigeest',e?'1':'0');fond('date');
+ if(e){const L=await limites();if(EST)say(L.length?'Estimation, pas une photo : neige ajoutée d’après le bulletin de Météo-France, Alpes françaises seulement. Elle ne dit rien des plaques ni de l’état d’un couloir.':'Les bulletins de neige ne répondent pas ou ne donnent pas de limite. Tu vois l’image satellite récente, sans estimation.',9000)}
+ else say(f?'Enneigement vu par satellite ces dernières semaines, posé sur les photos aériennes d’été.':'Enneigement vu par satellite entre février et avril, posé sur les photos aériennes d’été. Ce n’est pas l’enneigement du jour.',5000)};
 const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
 let tab='d',openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
 const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&act.type==='text')return; // ne coupe pas une saisie
@@ -81,7 +86,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
   const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
     if(folders.some(x=>x.id!==f.id&&flat(x.name)===flat(v))){inp.value=f.name;say('Un autre dossier porte déjà ce nom.',4000);return}setTimeout(()=>edit({name:v}))}});
   B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name)),
-   ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':k,'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
+   ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':TINOM[k],'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
    el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
    some?el('ul',{},...ways.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);sheet(p,false,true)}},p.name,el('small',{},stats(p))))),...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Dossier vide. Choisis-le en enregistrant un itinéraire ou un point.'),
