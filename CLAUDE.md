@@ -56,6 +56,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp, avalanche |
+| `52` | tirer vers le bas pour relire une page qui lit des données en ligne : sa clé va dans `OUI` |
 | `60`, `61` | import GPX, compte |
 
 ## Fabriquer, tester, publier

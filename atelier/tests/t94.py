@@ -33,6 +33,11 @@ def gestes(pg):
   B=pg.locator('#gdb .fig').bounding_box();x,y=B['x']+B['width']/2,B['y']+B['height']/2;h=haut();doigt(x,y,x+25,y-150);egal('défiler sur le graphique',(haut()>h+60,st().startswith('Le plus fort')),(True,True));pg.evaluate('h=>gd.scrollTop=h',h);pg.wait_for_timeout(200)
   B=pg.locator('#gdb .fig').bounding_box();y=B['y']+B['height']/2;doigt(x,y,x+90,y+4);a=st();egal('glisser de côté',('appareil' in a and not a.startswith('Le plus fort'),haut()),(True,h))
   pg.touchscreen.tap(x,y);pg.wait_for_timeout(100);t=st();egal('un appui choisit',t not in('',a) and not t.startswith('Le plus fort'),True);pg.touchscreen.tap(x,y);pg.wait_for_timeout(100);egal('un second appui enlève',st().startswith('Le plus fort'),True)
+  # Tirer vers le bas : les chiffres sont relus, la période reste choisie ; une panne garde les anciens
+  gb=lambda:pg.evaluate("+document.querySelector('#gdb .gb b').textContent");pg.evaluate("gd.scrollTop=0;localStorage.zJ0=localStorage.zJ;const J=JSON.parse(localStorage.zJ),k=Object.keys(J).sort().pop();J[k].g['w-1']=5;localStorage.zJ=JSON.stringify(J)");v=gb()
+  def relu():
+    for _ in range(12):pg.clock.run_for(200);pg.wait_for_timeout(20)
+  doigt(200,260,204,430);relu();egal('chiffres relus',(gb(),pg.is_visible('#raf')),(v+5,False));pg.evaluate("localStorage.zPanne='1'");doigt(200,260,204,430);relu();egal('panne : chiffres gardés',(gb(),'pas pu être relus' in pg.inner_text('#msg')),(v+5,True));pg.evaluate("localStorage.removeItem('zPanne');localStorage.zJ=localStorage.zJ0");doigt(200,260,204,430);relu();egal('chiffres d’avant',gb(),v)
   egal('sans choix, retour quitte la page',(retour(),pg.is_visible('#gd')),(True,False));pg.click('#fb') if not pg.is_visible('#pm') else 0;pg.locator('#pm button',has_text='Suivi de l’appli').click();pg.wait_for_timeout(250)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
