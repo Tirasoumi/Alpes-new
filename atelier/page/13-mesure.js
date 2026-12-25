@@ -20,7 +20,7 @@ const MESURE=(()=>{const vide=()=>({f:[],a:[],c:{}}),jour=()=>new Date().toLocal
   try{const c={};for(const k in S.p.c)c[k]=Math.min(200,S.p.c[k]);const m={p:window.Native?'a':'w',v:await MAJ.version(),e:Math.min(400,e),f:S.p.f,a:S.p.a,c};if(!ok())return;await cloud.poserMesure(j,m);if(ok()){S.d=j;S.p=vide();garder()}}catch(x){console.warn('mesure',x)}finally{envoi=false}};
  // L'annonce, une fois, quand rien d'autre n'est ouvert. Elle compte comme lue si elle est restée affichée
  const DIT='GROSSECARTE compte les fonctions utilisées, sans nom ni position, pour savoir quoi améliorer. Tu peux refuser.';
- const calme=()=>['msg','enr','gt','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis','kl','set','mas'].every(i=>$(i).hidden)&&!tracing&&!cur&&!three&&!document.hidden&&!document.body.classList.contains('seek');
+ const calme=()=>['msg','enr','gt','sec','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis','kl','set','mas'].every(i=>$(i).hidden)&&!tracing&&!cur&&!three&&!document.hidden&&!document.body.classList.contains('seek');
  const annoncer=()=>{if(ok()||refus()||!cloud?.poserMesure||!calme())return;say(DIT,20000,['Voir ou refuser',()=>SUI.reglage()]);setTimeout(()=>{if(!$('msg').hidden&&$('msg').textContent.startsWith(DIT)&&!refus())choisir(true)},4000)};
  const passer=()=>ok()?envoyer():annoncer();setTimeout(passer,9000);setInterval(passer,6e4);
  return{vu,actives,plus,page,choisir,get oui(){return!refus()}}})();

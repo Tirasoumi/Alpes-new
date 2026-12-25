@@ -77,10 +77,12 @@ export const effacer = (r, p) => {
   const b = writeBatch(db); for (let i = 0; i < 4; i++) b.delete(doc(passage(r, p), 'photos', String(i)));
   b.delete(passage(r, p)); b.delete(doc(db, 'users', auth.currentUser.uid, 'passages', p)); return b.commit();
 };
-export const signaler = (r, p, m) => runTransaction(db, async t => {
+export const signaler = async (r, p, m, nom) => { if (await compterSignal(r, p, m)) await setDoc(doc(db, 'alertes', p + '_' + auth.currentUser.uid), { r: String(r), p, nom: String(nom || 'Sans nom').slice(0, 120), m, le: serverTimestamp() }).catch(e => console.warn('alerte', e)); };
+// Vrai s'il faut prévenir le modérateur : nouveau signalement, fait par quelqu'un d'autre que lui
+const compterSignal = (r, p, m) => runTransaction(db, async t => {
   const ref = passage(r, p), s = doc(ref, 'signalements', auth.currentUser.uid), mod = await t.get(doc(db, 'moderateurs', auth.currentUser.uid)), d = await t.get(ref), deja = await t.get(s);
   if (!d.exists() || deja.exists()) return;
-  const n = d.data().n + 1; t.set(s, { m, le: serverTimestamp() }); t.update(ref, { n, raison: m, masque: n >= 3 || mod.exists() });
+  const n = d.data().n + 1; t.set(s, { m, le: serverTimestamp() }); t.update(ref, { n, raison: m, masque: n >= 3 || mod.exists() }); return !mod.exists();
 });
 export const contestee = async p => (await getDoc(doc(db, 'contestations', p))).exists();
 export const contester = (r, p, nom) => setDoc(doc(db, 'contestations', p), { r: String(r), nom: String(nom).slice(0, 120), u: auth.currentUser.uid, le: serverTimestamp() });
@@ -88,10 +90,18 @@ export const contester = (r, p, nom) => setDoc(doc(db, 'contestations', p), { r:
 export const contestations = async () => Promise.all((await getDocs(query(collection(db, 'contestations'), limit(30)))).docs.map(async c => {
   const d = await getDoc(passage(c.data().r, c.id)); return { id: c.id, ...c.data(), p: d.exists() ? lirePassage(c.data().r)(d) : null };
 }));
+// Signalements à relire, réunis par passage. Si l'auteur a tout effacé entre-temps, il n'y a plus rien à décider
+export const alertes = async () => {
+  const M = new Map(); for (const d of (await getDocs(query(collection(db, 'alertes'), limit(60)))).docs) { const a = d.data(), x = M.get(a.p) || { id: a.p, r: a.r, nom: a.nom, m: [], al: [] }; if (!x.m.includes(a.m)) x.m.push(a.m); x.al.push(d.id); M.set(a.p, x); }
+  const L = await Promise.all([...M.values()].map(async x => { const d = await getDoc(passage(x.r, x.id)); return { ...x, p: d.exists() && !d.data().retire ? lirePassage(x.r)(d) : null }; }));
+  for (const x of L) if (!x.p) for (const i of x.al) deleteDoc(doc(db, 'alertes', i)).catch(() => {});
+  return L.filter(x => x.p);
+};
 export const juger = (c, garder) => {
   const b = writeBatch(db), ref = passage(c.r, c.id);
   if (c.p && garder) b.update(ref, { masque: false, n: 0, raison: '' });
   else if (c.p) { b.update(ref, { masque: true, retire: true, t: '', e: {}, v: [] }); for (let i = 0; i < 4; i++) b.delete(doc(ref, 'photos', String(i))); }
+  for (const i of c.al || []) b.delete(doc(db, 'alertes', i));
   b.delete(doc(db, 'contestations', c.id)); return b.commit();
 };
 export const bloquer = u => setDoc(doc(db, 'bloques', u), { le: serverTimestamp() });
@@ -106,7 +116,7 @@ export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d
 // sejour : rien pour un groupe à l'année
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
-  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
+  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: false, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
   b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true, tout: true });
   await b.commit(); return g;
 };

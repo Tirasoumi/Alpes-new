@@ -2,12 +2,13 @@
  "version": 83,
  "natif": 1,
  "fichiers": {
-  "index.html": "3f906821b5a15a72d170333a10554620318910e3d8caa5c5e967c25248cc9caf",
-  "firebase.js": "4466736157c76a67d2a040cac76da4fc2e6ee4a79f87ca12df6dff025adfa945",
+  "index.html": "35a055a8e14f283d3de04d926dc100623e09b1903e929317233ec42649a909c2",
+  "firebase.js": "42c60947fbaa124e402e2c677abaaaad107efb4cb5d9e76ff77adc5f6d941d44",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "d760b697151bea79b95588e41a51e5b4bcda0ff83c8f7315d2014030d853e9af",
+  "confidentialite.html": "d4d2c6a8539ffb76accc118ea596fe6d5880b2009509b8d56c79638714c3fe5b",
+  "mentions.html": "97507c847e429af089628454ec12fb3753f4a19bbaaaf904e6288d5cde5ce5ae",
   "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
   "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -18,16 +19,16 @@
   {
    "v": 83,
    "t": [
-    "Tes activités depuis la carte",
-    "Un seul accès au profil",
+    "Un vrai satellite d’hiver",
     "Une carte 3D régulière",
-    "Un vrai satellite d’hiver"
+    "Activités et profil",
+    "Mentions légales et conditions"
    ],
    "d": [
-    "Ouvre le menu Activités, puis touche « Autre activité » pour en ajouter une.",
-    "Il s’ouvre en bas à droite, avec ta photo.",
+    "La vraie photo satellite, en plein hiver ou récente. De près, en France, le relief mesuré au laser précise arêtes et couloirs : il montre le sol, pas la neige.",
     "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon.",
-    "La vraie photo satellite, en plein hiver ou récente. De près, en France, le relief mesuré au laser précise arêtes et couloirs : il montre le sol, pas la neige."
+    "Touche « Autre activité » dans le menu Activités pour en ajouter une. Ton profil s’ouvre en bas à droite.",
+    "Les règles, les sources et tes droits, dans Réglages. Et tu peux signaler un passage même sans compte."
    ]
   },
   {
@@ -151,12 +152,13 @@
   }
  ],
  "blobs": {
-  "index.html": "aa68e8b46fe66723c728fe58b4cd791ff164805b",
-  "firebase.js": "b4321d692ee8c639f9c849a485303388328f3607",
+  "index.html": "553788b212b30353f4c76d54e77a31d1d96c9fbd",
+  "firebase.js": "78ad4b0a1b1193f590598c9ea97b72ebea8e29dd",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "b82e1a447cb31faf6f87c12ce12ba99554f44b76",
+  "confidentialite.html": "1a95deffe8c8ba151c3812f924fe7729626ae853",
+  "mentions.html": "665ca9b6c5a515c5a9acc633bd368f9268af0087",
   "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
   "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",

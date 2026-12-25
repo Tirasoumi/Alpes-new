@@ -16,7 +16,8 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | --- | --- |
 | `atelier/page/` | **la source de la page**, découpée par sujet. C'est ici qu'on travaille |
 | `atelier/icones/` | dessins des icônes : pleines (`dessins.py`) et au trait (`trait.json`) |
-| `atelier/tests/` | tests dans un vrai navigateur, serveurs factices |
+| `atelier/tests/` | tests dans un vrai navigateur, serveurs factices ; `commun/` accepte d’avance l’avertissement de départ (`AVERTI=0` pour le voir) |
+| `mentions.html`, `confidentialite.html` | mentions légales et conditions, données personnelles. À tenir à jour avec chaque source, hébergeur ou donnée nouvelle |
 | `src/calc.js` | calculs partagés, y compris en arrière-plan |
 | `src/partage.js` | code commun à l'appli et au robot |
 | `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
