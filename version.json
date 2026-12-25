@@ -1,60 +1,168 @@
 {
- "version": 73,
+ "version": 83,
  "natif": 1,
  "fichiers": {
-  "index.html": "89be291e5e016ad4d85768e2b4f55b94831cd04be7ad9e17fbe3ad19fccaea68",
-  "firebase.js": "a017d770c00efe46508f46cf499c3dfd61fdc7fa42a82093304b433df93bc124",
+  "index.html": "68aafbf8d0f487350dad0a83a35e4416c3f3979116e2ab77ef37e98a18e2369a",
+  "firebase.js": "42c60947fbaa124e402e2c677abaaaad107efb4cb5d9e76ff77adc5f6d941d44",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "943c6c157f192da48702545eddbf3eb5f82639368e1d8d7392dadc1d74367887",
-  "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
-  "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
+  "confidentialite.html": "04f99f14889e9824ab38674860196c82e385e7e7ee1e3b24d5aa88008551e0aa",
+  "mentions.html": "d88d9feb4c70671f8b82773feb8814284d0fcc2ea5ca9773442e1f52bd4275d1",
+  "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
+  "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
   "red-hat-text.woff2": "59826f39dcb265c6aa94d978cc0941a083df5acc7f447324ecf6f58ad19d6b7c",
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
   {
-   "v": 73,
+   "v": 83,
    "t": [
-    "Propose une sortie à ton groupe : activité, date, rendez-vous, matériel",
-    "Groupes jusqu’à 100 personnes, avec des administrateurs",
-    "Un classement pour chaque activité, sauf l’alpinisme"
+    "Un vrai satellite d’hiver",
+    "Une carte 3D régulière",
+    "Activités et profil",
+    "Mentions légales et conditions"
+   ],
+   "d": [
+    "La vraie photo satellite, en plein hiver ou récente. De près, en France, le relief mesuré au laser précise arêtes et couloirs : il montre le sol, pas la neige.",
+    "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon.",
+    "Touche « Autre activité » dans le menu Activités pour en ajouter une. Ton profil s’ouvre en bas à droite.",
+    "Les règles, les sources et tes droits, dans Réglages. Et tu peux signaler un passage même sans compte."
    ]
   },
   {
-   "v": 72,
+   "v": 82,
    "t": [
-    "Un seul pseudo, le même dans tes groupes et sur les refuges",
-    "Une photo de profil, vue seulement par les membres de tes groupes"
+    "Une carte dégagée",
+    "Un nouveau profil",
+    "Des fiches qui coulissent",
+    "Tes itinéraires en images"
+   ],
+   "d": [
+    "Tes activités dans un seul bouton, les outils à droite, et une barre en bas : Explorer, Tracer, Enregistrer, Profil.",
+    "Ta montée de la saison avance sur la crête de la Grande Casse. Fais défiler pour voir ton profil et tes sorties.",
+    "Fais glisser la fiche d’un itinéraire pour l’agrandir ou la réduire, puis touche Démarrer.",
+    "Chaque sauvegarde a sa petite carte, et un œil pour la montrer ou la cacher."
    ]
   },
   {
-   "v": 71,
+   "v": 81,
    "t": [
-    "Le classement de ton groupe, avec les trophées du jour et tes séjours passés",
-    "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"
+    "Donne ton avis",
+    "Un compteur d’utilisation, que tu peux couper"
+   ],
+   "d": [
+    "Dans ton profil, « Donner mon avis » : une idée, un problème ou un merci. La réponse s’affiche au même endroit.",
+    "L’appli compte les fonctions utilisées, sans nom ni position, pour savoir quoi améliorer. Pour refuser : Profil, Réglages, Compter mon utilisation."
    ]
   },
   {
-   "v": 70,
+   "v": 80,
    "t": [
-    "Des groupes d’amis : crée le tien et invite avec un lien ou un QR code",
-    "Partage ta position avec ton groupe, sur la carte"
+    "La fiche coulisse",
+    "Escalade : des listes mieux rangées"
+   ],
+   "d": [
+    "Alpinisme, escalade, cascade, sur téléphone : glisse la fiche vers le bas pour voir la carte, vers le haut pour la lire en plein écran.",
+    "Les voies sans cotation passent à la fin des listes."
    ]
   },
   {
-   "v": 69,
+   "v": 79,
    "t": [
-    "Un bouton dans les réglages pour mettre à jour l’appli Android"
+    "Une barre plus simple sous la recherche",
+    "Guidage à ski, téléphone verrouillé",
+    "Le tracé des courses d’alpinisme",
+    "Des repères plus clairs, un rendez-vous qui s’enlève"
+   ],
+   "d": [
+    "Fond de carte, Massifs, puis tes activités. Pentes 30° et Refuges.info sont dans « Fond de carte ». Un groupe se montre sur la carte depuis sa page.",
+    "Dans l’appli Android, la consigne s’écrit dans une notification, sans voix : autorise les notifications. « Se rendre au départ », sur une piste, lance le guidage.",
+    "Ouvre une course : son tracé s’affiche seul sur la carte, à plat ou en 3D, quand Camptocamp l’a. Environ une course sur cinq pour l’instant.",
+    "Refuges et courses passent en bleu foncé. Le bouton retour enlève le point de rendez-vous de la carte, ou touche-le, puis « Enlever de la carte »."
    ]
   },
   {
-   "v": 68,
+   "v": 78,
    "t": [
-    "Refuges : lis et publie des passages, avec photos et équipements"
+    "Personnalise ton groupe",
+    "Groupe temporaire ou permanent",
+    "Tes groupes archivés"
+   ],
+   "d": [
+    "Ajoute une photo, une description et vos activités. Le créateur et les administrateurs les changent depuis la page du groupe.",
+    "Un groupe temporaire passe dans les archives une semaine après son dernier jour. Un groupe permanent reste ouvert.",
+    "Range un groupe terminé et retrouve-le dans « Groupes archivés », avec ses sorties et son classement."
+   ]
+  },
+  {
+   "v": 77,
+   "t": [
+    "Aller à ski : « C’est parti » te guide étape par étape",
+    "À La Plagne, les ouvertures de pistes sont relues plus souvent"
+   ],
+   "d": [
+    "Avec le GPS, écran allumé. L’appli cherche un nouveau trajet si tu t’écartes, ou si la station ferme une étape à venir.",
+    "Toutes les 10 minutes environ en journée. Avant l’ouverture, l’appli ne dit plus à tort que tout est fermé. Vérifie toujours sur place."
+   ]
+  },
+  {
+   "v": 76,
+   "t": [
+    "Alpinisme : choisis ta course",
+    "La description dans l’appli",
+    "Publie ta sortie"
+   ],
+   "d": [
+    "Par cotation, dénivelé et orientation. La carte montre les refuges et les sommets, avec leur nombre de courses.",
+    "Itinéraire, matériel et accès de chaque course, d’après Camptocamp. Tu peux aussi y noter ton horaire.",
+    "Sur la fiche d’une course : sommet ou demi-tour, conditions, récit et photos."
+   ]
+  },
+  {
+   "v": 75,
+   "t": [
+    "Les mises à jour restent en place quand tu fermes l’appli",
+    "Sois prévenu des sorties de ton groupe, même page fermée",
+    "Envoie ta sortie par WhatsApp, SMS, e-mail ou Instagram",
+    "VTT : itinéraires décrits, trajet par la route, pente en couleur"
+   ],
+   "d": [
+    "Jusqu’ici, l’appli Android revenait à son ancienne version après une fermeture. La photo de profil et celles des refuges passent mieux aussi.",
+    "Profil, Mes groupes, puis ton groupe. Ça marche dans le navigateur, pas encore dans l’appli Android ; sur iPhone, ajoute d’abord la page à l’écran d’accueil.",
+    "Le lien invite aussi à rejoindre le groupe, sept jours au plus et jamais après le jour de la sortie.",
+    "Touche un itinéraire VTT pour le lire. En traçant : « Par la route » et « Montrer la pente ». Vélo électrique : Profil, Mes vitesses."
+   ]
+  },
+  {
+   "v": 74,
+   "t": [
+    "Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur",
+    "À La Plagne, le trajet évite ce que la station annonce fermé",
+    "Toute la France sur la carte, Corse comprise",
+    "Les nouveautés expliquées après chaque mise à jour"
+   ],
+   "d": [
+    "Bouton +, puis « Aller à ski par les pistes ». Choisis le plus rapide, le plus de descente ou le plus d’une couleur.",
+    "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place.",
+    "Pistes et refuges aussi dans les Pyrénées, les Vosges, le Jura et le Massif central. Le satellite d’hiver reste réservé aux Alpes.",
+    "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."
    ]
   }
- ]
+ ],
+ "blobs": {
+  "index.html": "14e74b899b0c343b71209410843d1462589ffa5d",
+  "firebase.js": "78ad4b0a1b1193f590598c9ea97b72ebea8e29dd",
+  "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
+  "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
+  "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
+  "confidentialite.html": "f3dc0db3d8995632f070e1a6a22e67ef797952ee",
+  "mentions.html": "371f35e3df835a7da56aa976c26cb4856e5e446f",
+  "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
+  "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
+  "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",
+  "red-hat-text.woff2": "ea28f1ca68b62c836c4951df74625de72ea66155",
+  "red-hat-display.woff2": "81b9dce98f5daaf1943f1949bfa2e6a91b6f2cbf"
+ }
 }

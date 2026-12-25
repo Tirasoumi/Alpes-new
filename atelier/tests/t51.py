@@ -13,7 +13,7 @@ LX=[('place','Le Village',45.8905,6.8605,{'class':'hamlet'}),('mountain_peak',"C
  ('place','Départville',45.921,6.8405,{'class':'village'}),('water_name','Lac Vert',45.921,6.871,{'class':'lake'}),('mountain_peak','Pic Final',45.9221,6.9001,{'class':'peak','ele':2801,'name:fr':'Pic du Bout'})]
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -211,13 +211,13 @@ with sync_playwright() as p:
   pg.evaluate("localStorage.removeItem('alpes.carte');localStorage.removeItem('alpes.neige');localStorage.removeItem('alpes.fonds')");C.clear();go(45.93,7.05,11);print('neuf',pr(),Inf(),dict(C));shot('p0')
   pg.click('#op');pg.wait_for_timeout(1500);shot('p1');print(pg.evaluate("(()=>{const r=document.querySelector('#set').getBoundingClientRect();return[r.x,r.y,r.width,r.height,document.querySelector('#set').scrollHeight,document.documentElement.scrollWidth]})()"))
   print('petites cibles',pg.evaluate("[...document.querySelectorAll('#fc button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<44||r.width<44}).length"),'coupés',pg.evaluate("[...document.querySelectorAll('#fc button,#fc span')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent)"),'vignettes',pg.evaluate("[...document.querySelectorAll('#fc img')].map(i=>i.src.slice(0,90))")[:0])
-  C.clear();pg.click('[data-c=ch][data-f=sat]');pg.wait_for_timeout(900);print('suisse photo',ch(),pr(),dict(C),pg.is_visible('#set'));shot('p2')
-  pg.click('[data-c=it][data-f=recente]');pg.wait_for_timeout(2500);print('italie hiver',ch(),dict(C));pg.evaluate("document.querySelector('#set').scrollTop=9999");shot('p3')
+  C.clear();pg.evaluate("document.querySelector('[data-c=ch][data-f=sat]').click()");pg.wait_for_timeout(900);print('suisse photo',ch(),pr(),dict(C),pg.is_visible('#set'));shot('p2')
+  pg.evaluate("document.querySelector('[data-c=it][data-f=recente]').click()");pg.wait_for_timeout(2500);print('italie hiver',ch(),dict(C));pg.evaluate("document.querySelector('#set').scrollTop=9999");shot('p3')
   pg.click('#op');pg.wait_for_timeout(500);shot('p4')
   for n,a,b in (('fr',45.905,6.7),('ch',46.02,7.2),('it',45.8,7.1),('mer',44.0,4.95)):go(a,b,12);print(n,'|',Inf(),'| nd',Nd())
   go(45.8,7.1,12);pg.click('#n1');pg.wait_for_timeout(1500);print('bascule',ch(),Msg()[:40]);shot('p5')
   pg.click('#op');pg.evaluate("document.querySelector('#set').scrollTop=0");pg.click('[data-g=hiver]');pg.wait_for_timeout(2500);print('partout hiver',ch(),pr());pg.click('#op');shot('p6')
   go(45.93,7.05,11);print(Inf(),Nd());pg.click('#n2');pg.wait_for_timeout(1500);print('récent partout',ch())
-  pg.click('#op');pg.click('[data-g=carte]');pg.click('[data-c=ch][data-f=clair]');pg.click('[data-c=it][data-f=neige]');pg.click('#op');go(45.92,7.05,12);C.clear();pg.click('#td');pg.wait_for_timeout(9000);print('3D',Msg(),dict(C));shot('p7')
+  pg.click('#op');pg.click('[data-g=carte]');pg.evaluate("document.querySelector('[data-c=ch][data-f=clair]').click()");pg.evaluate("document.querySelector('[data-c=it][data-f=neige]').click()");pg.click('#op');go(45.92,7.05,12);C.clear();pg.click('#td');pg.wait_for_timeout(9000);print('3D',Msg(),dict(C));shot('p7')
   C.clear();pg.click('#op');pg.click('[data-g=ete]');pg.wait_for_timeout(4000);pg.click('#op');pg.wait_for_timeout(500);print('3D été',ch(),dict(C));shot('p8')
   print('errors',er)

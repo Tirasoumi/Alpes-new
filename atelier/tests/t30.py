@@ -11,7 +11,7 @@ im.save(b_,'PNG')
 H={'access-control-allow-origin':'*'}
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -99,7 +99,7 @@ with sync_playwright() as p:
   x=open(d.value.path()).read();print('export',d.value.suggested_filename,x.count('<trkpt'),x.count('<ele>'),re.search('<trkpt.*?</trkpt>',x).group(0))
   pg.click('#sc');imp(g('<rte>'+tp(30,'rtept',False)+'</rte>'));print('route sans nom ni altitude',I(),'points?',pg.is_visible('#iw'));pg.click('#io');pg.wait_for_timeout(1500);print(Rt()[-1],pg.inner_text('#si'));pg.click('#sc')
   imp(g('<trk><trkseg>'+tp(5,'trkpt')+'</trkseg></trk><trk><name>B</name><trkseg>'+tp(9,'trkpt')+'</trkseg></trk>'));print('deux',I());pg.click('#io');pg.wait_for_timeout(600);print([r[0] for r in Rt()]);pg.click('#sc')
-  for f in [{'name':'photo.jpg','mimeType':'image/jpeg','buffer':b'xx'},g(''),g('<trk><trkseg><trkpt lat="45.69" lon="-0.32"/><trkpt lat="45.70" lon="-0.33"/></trkseg></trk>')]:imp(f);print('refus:',pg.inner_text('#msg'),pg.is_visible('#ig'))
+  for f in [{'name':'photo.jpg','mimeType':'image/jpeg','buffer':b'xx'},g(''),g('<trk><trkseg><trkpt lat="60.69" lon="8.32"/><trkpt lat="60.70" lon="8.33"/></trkseg></trk>')]:imp(f);print('refus:',pg.inner_text('#msg'),pg.is_visible('#ig'))
   pg.wait_for_timeout(300);imp(g('<trk><trkseg>'+tp(5,'trkpt')+'</trkseg></trk>'));pg.click('#ix');print('annule',pg.is_visible('#ig'),len(Rt()))
   big=''.join(f'<trkpt lat="{45.9+(i%700)*1e-4:.6f}" lon="{6.8+i*3e-6:.6f}"><ele>{1000+i%90}</ele></trkpt>' for i in range(45000));imp(g('<trk><name>Long</name><trkseg>'+big+'</trkseg></trk>'));pg.click('#io');pg.wait_for_timeout(2500);print('long',Rt()[-1],pg.inner_text('#msg'));pg.click('#sc')
   pg.click('#fb');pg.wait_for_timeout(200);print('dossiers',pg.inner_text('#fo').replace(chr(10),' | '));pg.locator('#fo label.f input').first.click();pg.click('#cb');pg.wait_for_timeout(200);a=pg.locator('.rn').all_inner_texts();print('dossier decoche',a)

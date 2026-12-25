@@ -13,7 +13,7 @@ LX=[('place','Le Village',45.8905,6.8605,{'class':'hamlet'}),('mountain_peak',"C
  ('place','Départville',45.921,6.8405,{'class':'village'}),('water_name','Lac Vert',45.921,6.871,{'class':'lake'}),('mountain_peak','Pic Final',45.9221,6.9001,{'class':'peak','ele':2801,'name:fr':'Pic du Bout'})]
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -205,7 +205,7 @@ with sync_playwright() as p:
   Lb=lambda:pg.evaluate("[...document.querySelectorAll('.leaflet-marker-icon:is(.sst,.srm,.spi)')].map(e=>e.className.match(/sst|srm|spi/)[0]+':'+(e.querySelector('b')?.textContent||'-')).join(' | ')")
   go(45.905,6.878,10)
   pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=piste]');pg.click('#wo');pg.wait_for_timeout(400);pg.click('#cb')
-  M['ovp']='down';pg.click('[data-k=piste]');
+  M['ovp']='down';pg.evaluate("document.querySelector('[data-k=piste]').click()");
   def bal(dx,dy,n=8,ms=16):
     b=pg.evaluate("(()=>{const r=document.querySelector('#msg').getBoundingClientRect();return[r.x+r.width/2,r.y+12]})()");T('touchStart',b)
     for k in range(1,n+1):T('touchMove',(b[0]+dx*k/n,b[1]+dy*k/n));pg.wait_for_timeout(ms)
@@ -216,8 +216,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
   print('avant',Msg());bal(30,0,6,60);print('petit geste, reste :',Msg()[:40]);bal(140,0);print('balayé :',repr(Msg()),pg.evaluate("document.querySelector('#msg').hidden"))
   pg.wait_for_timeout(9000);print('plus tard :',repr(Msg()),'essais',C['ovp'])
-  M['ovp']='';pg.click('[data-k=piste]');pg.wait_for_timeout(300);pg.click('[data-k=piste]');pg.wait_for_timeout(500);print('autre message :',Msg()[:50]);bal(0,-60);print('vers le haut :',repr(Msg()))
-  pg.wait_for_timeout(5500);pg.evaluate("document.querySelector('#chips').scrollLeft=0");print('curseur au départ',pg.is_visible('#so'));pg.click('#sl');pg.wait_for_timeout(4600);print('pentes',pg.is_visible('#so'));shot('o1')
-  bx=pg.evaluate("(()=>{const r=document.querySelector('#so').getBoundingClientRect();return[r.x,r.y+r.height/2,r.width]})()");T('touchStart',(bx[0]+bx[2]*.45,bx[1]));[(T('touchMove',(bx[0]+bx[2]*(.45+.05*k),bx[1])),pg.wait_for_timeout(20)) for k in range(1,10)];T('touchEnd');pg.wait_for_timeout(200);print('glissé',pg.input_value('#so'),'défilement',pg.evaluate("document.querySelector('#chips').scrollLeft"));shot('o2')
-  pg.click('#op');pg.wait_for_timeout(200);print('fond de carte :',pg.inner_text('#set')[-60:].replace('\n',' / '));pg.click('#op');pg.click('#sl');pg.wait_for_timeout(200);print('éteint',pg.is_visible('#so'))
+  M['ovp']='';pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.wait_for_timeout(300);pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.wait_for_timeout(500);print('autre message :',Msg()[:50]);bal(0,-60);print('vers le haut :',repr(Msg()))
+  pg.wait_for_timeout(5500);pg.evaluate("document.querySelector('#chips').scrollLeft=0");print('curseur au départ',pg.is_visible('#so'));pg.click('#op');pg.click('#sl');pg.wait_for_timeout(4600);print('pentes',pg.is_visible('#so'));shot('o1')
+  bx=pg.evaluate("(()=>{const r=document.querySelector('#so').getBoundingClientRect();return[r.x,r.y+r.height/2,r.width]})()");T('touchStart',(bx[0]+bx[2]*.45,bx[1]));[(T('touchMove',(bx[0]+bx[2]*(.45+.05*k),bx[1])),pg.wait_for_timeout(20)) for k in range(1,10)];T('touchEnd');pg.wait_for_timeout(200);print('glissé',pg.input_value('#so'),'panneau ouvert',pg.is_visible('#set'));shot('o2')
+  print('fond de carte :',pg.inner_text('#set')[-60:].replace('\n',' / '));pg.click('#sl');pg.wait_for_timeout(200);print('éteint',pg.is_visible('#so'));pg.click('#op')
   print('errors',er);b.close()

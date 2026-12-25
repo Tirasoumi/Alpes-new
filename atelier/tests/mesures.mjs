@@ -1,0 +1,45 @@
+// Suivi de l'utilisation et avis : le vrai code de src/cloud.js et les vraies règles, sur le simulateur officiel de Firestore. Rien ne part chez Google.
+//   Même préparation que groupes.mjs ; lancer depuis le dossier où sont ces modules, FIRESTORE_EMULATOR_HOST donné
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+const R = createRequire(process.cwd() + '/x.js'), { initializeTestEnvironment, assertFails } = R('@firebase/rules-unit-testing');
+const { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, writeBatch, collection, collectionGroup, serverTimestamp } = R('firebase/firestore');
+const env = await initializeTestEnvironment({ projectId: 'demo-mesures', firestore: { rules: readFileSync(process.env.REGLES || new URL('../../regles/firestore.rules', import.meta.url), 'utf8') } });
+await env.clearFirestore();
+let errors = [], n = 0; const trie = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map(k => [k, trie(o[k])])) : o;
+const egal = (t, a, b) => { n++; a = JSON.stringify(trie(a)); b = JSON.stringify(trie(b)); if (a !== b) errors.push(`${t} : ${a} au lieu de ${b}`); };
+const oui = async (t, p) => { n++; try { return await p; } catch (e) { errors.push('refusé à tort : ' + t + ' ' + String(e.message || e.code).slice(0, 160)); } }, non = async (t, p) => { n++; try { await assertFails(p); } catch { errors.push('accepté à tort : ' + t); } };
+const src = readFileSync(new URL('../../src/cloud.js', import.meta.url), 'utf8').replace('let auth, db, appli;', 'let auth, db, appli; export const poser = (a, d) => { auth = a; db = d; };')
+  .replace(/import \{([^}]*)\} from '(firebase\/[a-z]+)';/g, (_, a, b) => `import { createRequire as cr${b.slice(9)} } from 'node:module'; const {${a}} = cr${b.slice(9)}(process.cwd() + '/x.js')('${b}');`).replace("import qrcode from 'qrcode-generator';", '');
+const f = process.cwd() + '/.cloud-mesures.mjs'; writeFileSync(f, src);
+const D = {}, C = {}; for (const u of ['modo', 'lea', 'marc', 'bloque', 'anon']) { D[u] = u === 'anon' ? env.unauthenticatedContext().firestore() : env.authenticatedContext(u).firestore(); C[u] = await import(pathToFileURL(f) + '?' + u); C[u].poser({ currentUser: u === 'anon' ? null : { uid: u } }, D[u]); if (u !== 'anon') await setDoc(doc(D[u], 'profils', u), { pseudo: u, regl: 1, le: serverTimestamp(), n: 0 }); }
+await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'moderateurs/modo'), {}); await setDoc(doc(c.firestore(), 'bloques/bloque'), {}); });
+const il = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10), M = (o = {}) => ({ p: 'a', v: 80, e: -1, f: [], a: [], c: {}, ...o });
+
+// ----- Déposer -----
+await oui('sans compte', C.anon.poserMesure(il(0), M())); await oui('avec un compte, hier', C.lea.poserMesure(il(1), M({ p: 'w', e: 3, f: ['3d', 'ref'], a: ['ski'], c: { iti: 2 } })));
+for (const [t, j, m] of [['jour ancien', il(4), M()], ['jour futur', il(-3), M()], ['jour faux', 'hier', M()], ['champ en plus', il(0), { ...M(), u: 'lea' }], ['champ manquant', il(0), (({ c, ...x }) => x)(M())], ['fonction inconnue', il(0), M({ f: ['espion'] })], ['activité inconnue', il(0), M({ a: ['peche'] })],
+  ['même jour deux fois', il(0), M({ e: 0 })], ['nombre énorme', il(0), M({ c: { iti: 201 } })], ['nombre en texte', il(0), M({ c: { iti: 'x' } })], ['création inconnue', il(0), M({ c: { lieu: 1 } })], ['version en texte', il(0), M({ v: 'x' })], ['ni appli ni site', il(0), M({ p: 'x' })]]) await non(t, C.anon.poserMesure(j, m));
+await non('lire sans droit', getDocs(collection(D.lea, 'mesures', il(0), 'envois'))); await non('tout lire sans droit', getDocs(collectionGroup(D.lea, 'envois'))); await non('totaux sans droit', getDocs(collection(D.lea, 'mesures'))); await non('écrire un total', setDoc(doc(D.lea, 'mesures', il(3)), { g: { a1: 9 } })); await non('la page de suivi sans droit', C.lea.lireMesures(il(60), il(2), il(760)));
+
+// ----- Totaux : 450 messages finis (deux envois groupés), plus ceux d'hier et d'aujourd'hui -----
+await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); for (let i = 0; i < 450; i += 400) { const b = writeBatch(d); for (let k = i; k < Math.min(450, i + 400); k++) b.set(doc(collection(d, 'mesures', il(5), 'envois')), M({ e: k < 50 ? -1 : 2, f: ['ref'], c: { pts: 1 } })); await b.commit(); } await setDoc(doc(d, 'mesures', il(800)), { g: { a1: 1 } }); });
+const un = await oui('lire', C.modo.lireMesures(il(60), il(2), il(760)));
+egal('jour fini', un?.J[il(5)], { g: { 'a-1': 50, a2: 400 }, v: { a80: 450 }, f: { ref: 450 }, c: { pts: 450 } });
+egal('hier', un?.J[il(1)], { g: { w3: 1 }, v: { w80: 1 }, f: { '3d': 1, ref: 1 }, a: { ski: 1 }, c: { iti: 2 } }); egal('aujourd’hui', un?.J[il(0)], { g: { 'a-1': 1 }, v: { a80: 1 } });
+egal('messages finis effacés', (await getDocs(collection(D.modo, 'mesures', il(5), 'envois'))).size, 0); egal('hier gardé', (await getDocs(collection(D.modo, 'mesures', il(1), 'envois'))).size, 1); egal('vieux total effacé', (await getDoc(doc(D.modo, 'mesures', il(800)))).exists(), false);
+egal('relire ne compte pas deux fois', (await C.modo.lireMesures(il(60), il(2), il(760))).J, un?.J);
+// Un retardataire s'ajoute au total ; un message déjà effacé ne peut pas être recompté
+await env.withSecurityRulesDisabled(c => setDoc(doc(collection(c.firestore(), 'mesures', il(5), 'envois')), M({ e: 7 }))); egal('retardataire', (await C.modo.lireMesures(il(60), il(2), il(760))).J[il(5)].g, { 'a-1': 50, a2: 400, a7: 1 });
+await non('effacer deux fois', deleteDoc(doc(D.modo, 'mesures', il(5), 'envois', 'parti')));
+
+// ----- Avis -----
+const A = { ty: 'idee', t: 'Voir la météo', v: 80, p: 'a' };
+await oui('donner', C.lea.donnerAvis('lea', A)); await non('sous un autre pseudo', C.marc.donnerAvis('lea', A)); await non('vide', C.marc.donnerAvis('marc', { ...A, t: '' })); await non('trop long', C.marc.donnerAvis('marc', { ...A, t: 'x'.repeat(1001) })); await non('compte bloqué', C.bloque.donnerAvis('bloque', A)); await non('sans compte', setDoc(doc(D.anon, 'avis/x_0'), { ...A, u: 'x', a: 'x', le: serverTimestamp(), et: 'lire', r: '' }));
+await non('lire celui d’un autre', getDoc(doc(D.marc, 'avis/lea_0'))); await non('lire tous les avis', getDocs(collection(D.marc, 'avis'))); await non('se répondre', updateDoc(doc(D.lea, 'avis/lea_0'), { r: 'oui' }));
+egal('à lire', await C.modo.avisALire(), 1); egal('reçu', (await C.modo.avisRecus()).map(a => [a.a, a.t, a.et]), [['lea', 'Voir la météo', 'lire']]); await oui('répondre', C.modo.traiterAvis('lea_0', { r: 'Bonne idée', et: 'clos' })); await non('réécrire un avis', updateDoc(doc(D.modo, 'avis/lea_0'), { t: 'x' }));
+egal('réponse lue', (await C.lea.mesAvis()).map(a => a.r), ['Bonne idée']); egal('plus rien à lire', await C.modo.avisALire(), 0);
+for (let i = 1; i < 20; i++) await C.lea.donnerAvis('lea', A).catch(e => errors.push('avis ' + i + ' ' + e.message)); let c; await C.lea.donnerAvis('lea', A).catch(e => { c = e.code; }); egal('vingt au plus', c, 'plein'); await non('vingt et unième', setDoc(doc(D.lea, 'avis/lea_20'), { ...A, u: 'lea', a: 'lea', le: serverTimestamp(), et: 'lire', r: '' }));
+await non('effacer celui d’un autre', C.marc.oterAvis('lea_3')); await oui('effacer le sien', C.lea.oterAvis('lea_3')); await oui('la place est libre', C.lea.donnerAvis('lea', A));
+await env.cleanup(); console.log(n, 'essais'); console.log('errors', errors); process.exit(errors.length ? 1 : 0);

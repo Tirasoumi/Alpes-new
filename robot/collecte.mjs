@@ -1,6 +1,6 @@
-// Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges et courses (Camptocamp).
+// Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges, courses et itinéraires VTT (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
-//   node robot/collecte.mjs <dossier de sortie> [--sauf ski|c2c]
+//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,vtt,courses,topos,cascades] ou [--seul escalade]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -9,9 +9,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const P = createRequire(import.meta.url)('../src/partage.js');
 
-const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4] : '';
+const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4].split(',') : [];
+const seul = process.argv[3] === '--seul' ? process.argv[4] : '';
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
-const EXTRAIT = 'https://download.geofabrik.de/europe/alps-latest.osm.pbf';
+const EXTRAITS = ['alps', 'france'].map(n => ['', n + '/'].map(d => `https://download.geofabrik.de/europe/${d}${n}-latest.osm.pbf`)); // deux adresses possibles : Geofabrik range peu à peu chaque pays dans son dossier
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
 const attendre = ms => new Promise(r => setTimeout(r, ms)), jour = new Date().toISOString().slice(0, 10), journal = [];
 const dire = t => { const l = `${new Date().toISOString().slice(11, 19)} ${t}`; journal.push(l); console.log(l) };
@@ -25,13 +26,17 @@ async function demander(url, o = {}, ms = 60000) {
   return r.json();
 }
 
-// ----- OpenStreetMap : l'extrait « Alpes » de Geofabrik, trié par osmium. Un seul téléchargement, sans charger le serveur Overpass -----
+// ----- OpenStreetMap : les extraits « Alpes » et « France » de Geofabrik, triés par osmium l'un après l'autre puis réunis. Deux téléchargements, sans charger le serveur Overpass -----
 const net = v => v.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
 async function osm(pbf) {
   const tmp = mkdtempSync(join(tmpdir(), 'osm-')), run = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'] });
   try {
-    if (!pbf) { pbf = join(tmp, 'alpes.osm.pbf'); run('curl', ['-fsSL', '--retry', '5', '--retry-delay', '60', '--retry-all-errors', '-A', AGENT, '-o', pbf, EXTRAIT]); dire(`  extrait reçu : ${Math.round(statSync(pbf).size / 1e6)} Mo`) }
-    run('osmium', ['tags-filter', pbf, ...P.FILTRE, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
+    const F = [];
+    for (const [i, u] of (pbf ? pbf.split(',') : EXTRAITS).entries()) {
+      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); let e; for (let t = 0; t < 6; t++) { if (t && t % 2 === 0) await attendre(6e4); try { run('curl', ['-fsSL', '--connect-timeout', '30', '-A', AGENT, '-o', f, u[t % 2]]); e = null; break } catch (x) { e = x; dire(`  ${u[t % 2]} : curl ${x.status}`) } } if (e) throw new Error('extrait introuvable ou serveur injoignable'); dire(`  extrait reçu : ${Math.round(statSync(f).size / 1e6)} Mo`) }
+      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F[i]]); if (!pbf) rmSync(f) // la place manque pour garder les deux
+    }
+    run('osmium', ['merge', ...F, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
     run('osmium', ['cat', join(tmp, 'f.osm.pbf'), '--no-progress', '-f', 'opl,add_metadata=false', '-o', join(tmp, 'f.opl')]);
     // Une ligne par objet, dans l'ordre : points, chemins, relations
     const N = new Map(), W = new Map(), E = [], grand = (b, q) => { if (q) { b.minlat = Math.min(b.minlat, q.minlat ?? q.lat); b.maxlat = Math.max(b.maxlat, q.maxlat ?? q.lat); b.minlon = Math.min(b.minlon, q.minlon ?? q.lon); b.maxlon = Math.max(b.maxlon, q.maxlon ?? q.lon) } return b }, vide = () => ({ minlat: 90, minlon: 180, maxlat: -90, maxlon: -180 });
@@ -42,7 +47,7 @@ async function osm(pbf) {
       else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e)) E.push(e) }
       else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e)) E.push(e) }
     }
-    return E;
+    return [...new Map(E.map(e => [e.type + e.id, e])).values()]; // un objet présent dans les deux extraits ne compte qu'une fois
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 async function ski(I) {
@@ -61,8 +66,26 @@ async function ski(I) {
 async function camp(chemin) {
   let e; for (let i = 0; i < 4; i++) { await attendre(PAUSE * (i ? 20 * i : 1)); try { return await demander(C2C + chemin) } catch (x) { e = x; if (x.code === 404 || x.code === 403) break } } throw e;
 }
+const emprise = (Z = P.ZONE) => { const [s, o, n, e] = Z, M = (lat, lon) => { const [u, v] = P.norm([lon, lat]), R = 20037508.342789244; return [(u - .5) * 2 * R, (.5 - v) * 2 * R] }; return [...M(s, o), ...M(n, e)].map(Math.round).join() };
+const bb = emprise();
+// Itinéraires VTT : la liste, puis chaque fiche pour son texte et son tracé. Une fiche illisible garde sa version précédente
+async function vtt(I) {
+  const L = []; for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=mountain_biking&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; L.push(...r.documents); if (!r.documents.length) break }
+  dire(`VTT : ${L.length} itinéraires à lire`); if (!L.length) throw new Error('liste vide, copie précédente gardée');
+  const V = new Map(), G = new Map(), avant = I.vtt?.itineraires || 0; for (const k of I.vtt?.cases || []) for (const r of lire(`vtt/${k.replace('/', '-')}.json`, [])) V.set(r.i, r);
+  let faits = 0, gardes = 0, sans = 0, rates = 0, suite = 0;
+  for (const d of L) {
+    let r = null; if (!tard() && suite <= 15) try { r = P.vtt(await camp('routes/' + d.document_id)); suite = 0 } catch (x) { suite++; if (suite === 1 || suite === 16) dire(`  itinéraire ${d.document_id} : ${x.message}`) }
+    if (!r) { r = V.get(d.document_id); if (!r) { rates++; continue } gardes++ } else if (!r.n || !r.l.length) { sans++; continue } else faits++;
+    // Dans chaque carreau traversé, pour le trouver d'où qu'on regarde
+    for (const k of new Set(r.l.flat().map(p => P.CARREAU(...p)))) { if (!G.has(k)) G.set(k, []); G.get(k).push(r) }
+  }
+  if (!G.size || faits + gardes < avant / 2) throw new Error(`${faits + gardes} itinéraires au lieu de ${avant}, copie précédente gardée`);
+  rmSync(join(D, 'vtt'), { recursive: true, force: true }); for (const [k, v] of G) ecrire(`vtt/${k.replace('/', '-')}.json`, v);
+  I.vtt = { date: jour, cases: [...G.keys()].sort(), itineraires: faits + gardes, manque: rates };
+  dire(`VTT : ${faits} itinéraires relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${sans} sans tracé laissés de côté`);
+}
 async function camptocamp(I) {
-  const [s, o, n, e] = P.ZONE, M = (lat, lon) => { const [u, v] = P.norm([lon, lat]), R = 20037508.342789244; return [(u - .5) * 2 * R, (.5 - v) * 2 * R] }, bb = [...M(s, o), ...M(n, e)].map(Math.round).join();
   const L = []; for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`waypoints?wtyp=${P.ABRIS}&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; L.push(...r.documents); if (!r.documents.length) break }
   dire(`Camptocamp : ${L.length} refuges à lire`); if (!L.length) throw new Error('liste vide, copie précédente gardée');
   const G = new Map(), V = new Map(); for (const k of I.c2c?.cases || []) for (const h of lire(`c2c/${k.replace('/', '-')}.json`, { h: [] }).h) V.set(h.i, [h, k]);
@@ -83,11 +106,125 @@ async function camptocamp(I) {
   dire(`Camptocamp : ${faits} refuges relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${nc} liens vers des courses`);
 }
 
+// ----- Camptocamp : description des courses d'alpinisme. Une fiche inchangée n'est pas relue ; ce qui manque attend le passage suivant -----
+async function courses(I) {
+  const L = new Map(), H = new Map(), S = new Map(), A = {}, F = {}, Z = new Map(); let lues = 0, gardees = 0, rates = 0, suite = 0, echec = null;
+  // Les courses qui partent d'un refuge, puis toutes celles de la zone : beaucoup se font sans refuge
+  for (const k of I.c2c?.cases || []) { const f = lire(`c2c/${k.replace('/', '-')}.json`, { h: [], c: {} }); for (const h of f.h) for (const i of h.r) { const c = f.c[i]; if (!c || !P.ALPINISME(c)) continue; L.set(c[0], c[8]); H.set(c[0], [...(H.get(c[0]) || []), [h.i, h.n, k, h.t]]) } }
+  try {
+    const T = new Map();
+    for (const act of P.ALPI) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=${act}&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) T.set(x.document_id, x) }
+    if (T.size < (I.courses?.placees || 0) / 2) throw new Error(`${T.size} courses au lieu de ${I.courses.placees}`);
+    let n = 0; for (const [id, d] of T) { const c = P.placee(d, (H.get(id) || []).slice(0, 4)); if (!c[1] || !c[9]) continue; L.set(id, c[8]); Z.set(id, P.versionTrace(d)); const k = P.CARREAU(...c[9]); S.set(k, [...(S.get(k) || []), c]); n++ }
+    if (!n) throw new Error('liste vide');
+    rmSync(join(D, 'sommets'), { recursive: true, force: true }); for (const [k, v] of S) ecrire(`sommets/${k.replace('/', '-')}.json`, v);
+    I.courses = { ...I.courses, placees: n, cases: [...S.keys()].sort() }; dire(`Courses d'alpinisme : ${n}, posées sur ${S.size} carreaux`);
+  } catch (x) { echec = x; for (const k of I.courses?.cases || []) for (const c of lire(`sommets/${k.replace('/', '-')}.json`, [])) if (!L.has(c[0])) L.set(c[0], c[8]) }
+  if (!L.size) throw new Error('aucune course connue, copie précédente gardée');
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`courses/${n}.json`, {}));
+  dire(`Descriptions : ${L.size} courses d'alpinisme, ${Object.keys(A).length} déjà copiées`);
+  const garde = id => { if (A[id]) { F[id] = A[id]; gardees++ } else rates++ };
+  for (const [id, v] of L) {
+    if (A[id] && A[id].v === v && (!Z.has(id) || Z.get(id) === (A[id].t?.g || 0)) || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id), true); suite = 0; if (f) { F[id] = f; lues++; if (lues % 500 === 0) dire(`  ${lues} descriptions lues`) } else rates++ }
+    catch (x) { if (x.code !== 404) suite++; if (suite === 1 || suite === 16) dire(`  course ${id} : ${x.message}`); if (x.code === 404) rates++; else garde(id) }
+  }
+  const N = Object.keys(F).length; if (!N) throw new Error('aucune description lue');
+  const G = {}; for (const [id, f] of Object.entries(F)) (G[P.LOT(+id)] ||= {})[id] = f;
+  rmSync(join(D, 'courses'), { recursive: true, force: true }); for (let n = 0; n < P.LOTS; n++) ecrire(`courses/${n}.json`, G[n] || {});
+  I.courses = { ...I.courses, date: jour, nombre: N, manque: rates, traces: Object.values(F).filter(f => f.t?.l).length };
+  dire(`Descriptions : ${lues} lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes ; ${I.courses.traces} avec un tracé`);
+  if (echec) throw new Error(`liste des courses non relue, copie précédente gardée : ${echec.message}`);
+}
+
+// ----- Camptocamp : sites et voies d'escalade. Lancé à part (--seul escalade), car la première lecture dure plusieurs heures -----
+// Camptocamp ne donne pas plus de 10 000 réponses par liste : au-delà, la zone est coupée en deux
+async function liste(q, Z = P.ZONE, T = new Map()) {
+  const [s, o, n, e] = Z; let t = 1;
+  for (let d = 0; d < t; d += 100) {
+    const r = await camp(`${q}&bbox=${emprise(Z)}&offset=${d}&limit=100&pl=fr`); t = r.total;
+    if (t > 9900) { const m = (o + e) / 2; await liste(q, [s, o, n, m], T); return liste(q, [s, m, n, e], T) }
+    if (t && !r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) T.set(x.document_id, x);
+  }
+  return T;
+}
+async function escalade(I) {
+  const V = new Map(), S = new Map(), A = {}, F = {}, vieux = new Map(); let lues = 0, gardees = 0, rates = 0, suite = 0;
+  for (const k of I.escalade?.cases || []) for (const l of lire(`grimpe/${k.replace('/', '-')}.json`, { l: [] }).l) vieux.set(l.i, l);
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`voies/${n}.json`, {}));
+  const LS = await liste('waypoints?wtyp=climbing_outdoor'), LV = await liste('routes?act=rock_climbing');
+  if (!LS.size || !LV.size || LV.size < (I.escalade?.connues || 0) / 2) throw new Error(`${LS.size} sites et ${LV.size} voies, copie précédente gardée`);
+  for (const [id, d] of LV) { const c = P.voie(d); if (c[1] && c[13]) V.set(id, c) }
+  dire(`Escalade : ${LS.size} sites et ${V.size} voies, ${Object.keys(A).length} textes déjà copiés`);
+  const garde = id => { if (A[id]) { F[id] = A[id]; gardees++ } else rates++ }, stop = () => tard() || suite > 15;
+  const lireUn = async (id, f) => { try { await f(); suite = 0; lues++; if (lues % 500 === 0) dire(`  ${lues} fiches lues`); return true } catch (x) { if (x.code !== 404) suite++; if (suite === 1 || suite === 16) dire(`  fiche ${id} : ${x.message}`); return false } };
+  // Les sites d'abord : la carte en dépend. Un site pas encore lu garde ce que la liste en dit
+  for (const [id, d] of LS) {
+    const base = P.lieu(d), av = vieux.get(id);
+    if (av && A[id] && av.v === base.v) { S.set(id, av); garde(id); continue }
+    if (!stop() && await lireUn(id, async () => { const f = await camp('waypoints/' + id), l = P.lieu(f), n = f.associations?.all_routes?.total || 0; if (n > (l.r || []).length) { l.r = []; for (let o = 0; o < n && o < 1000; o += 100) l.r.push(...(await camp(`routes?w=${id}&act=rock_climbing&offset=${o}&limit=100&pl=fr`)).documents.map(r => r.document_id)) } S.set(id, l); F[id] = P.falaise(f) })) continue;
+    S.set(id, av || base); garde(id);
+  }
+  // Puis les textes des voies, les fiches les plus complètes en premier
+  for (const c of [...V.values()].sort((a, b) => b[11] - a[11])) {
+    const id = c[0]; if (A[id] && A[id].v === c[12] || stop()) { garde(id); continue }
+    if (!await lireUn(id, async () => { const f = P.fiche(await camp('routes/' + id)); if (f) F[id] = f })) garde(id);
+  }
+  const G = P.ranger([...S.values()], V), L = {}; if (!G.size) throw new Error('aucun site rangé');
+  for (const [id, f] of Object.entries(F)) (L[P.LOT(+id)] ||= {})[id] = f;
+  for (const d of ['grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true });
+  for (const [k, v] of G) ecrire(`grimpe/${k.replace('/', '-')}.json`, v); for (let n = 0; n < P.LOTS; n++) ecrire(`voies/${n}.json`, L[n] || {});
+  I.escalade = { date: jour, cases: [...G.keys()].sort(), connues: LV.size, sites: S.size, voies: V.size, textes: Object.keys(F).length, manque: rates };
+  dire(`Escalade : ${lues} fiches lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+}
+
+// ----- Camptocamp : cascades de glace de la zone (cascades/), puis leurs descriptions (glace/), relues seulement si elles ont changé -----
+async function cascades(I) {
+  const T = new Map(), S = new Map(), A = {}, G = {}; let lues = 0, gardees = 0, rates = 0, suite = 0;
+  for (const act of P.GLACE) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=${act}&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) { const c = P.cascade(x); if (c[1] && c[10]) T.set(c[0], c) } }
+  if (!T.size || T.size < (I.cascades?.placees || 0) / 2) throw new Error(`${T.size} cascades au lieu de ${I.cascades?.placees || 'quelques-unes'}, copie précédente gardée`);
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`glace/${n}.json`, {}));
+  dire(`Cascades de glace : ${T.size}, ${Object.keys(A).length} descriptions déjà copiées`);
+  const poser = (id, f) => { (G[P.LOT(id)] ||= {})[id] = f }, garde = id => { if (A[id]) { poser(id, A[id]); gardees++ } else rates++ };
+  for (const [id, c] of T) {
+    const k = P.CARREAU(...c[10]); S.set(k, [...(S.get(k) || []), c]);
+    if (A[id] && A[id].v === c[9] || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id)); suite = 0; if (f) { poser(id, f); lues++ } else rates++ }
+    catch (x) { if (x.code === 404) { rates++; continue } if (++suite === 1 || suite === 16) dire(`  cascade ${id} : ${x.message}`); garde(id) }
+  }
+  for (const d of ['cascades', 'glace']) rmSync(join(D, d), { recursive: true, force: true });
+  for (const [k, v] of S) ecrire(`cascades/${k.replace('/', '-')}.json`, v); for (let n = 0; n < P.LOTS; n++) ecrire(`glace/${n}.json`, G[n] || {});
+  I.cascades = { date: jour, placees: T.size, cases: [...S.keys()].sort(), nombre: lues + gardees, manque: rates };
+  dire(`Cascades de glace : ${lues} descriptions lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+}
+
+// ----- Camptocamp : topos papier et ce qu'ils décrivent. On part des livres : un lien ajouté à un livre ne change pas la version de la course -----
+async function topos(I) {
+  const T = new Map(), R = {}, L = {}, A = { r: {}, l: {} }, V = {}; let lus = 0, gardes = 0, rates = 0, suite = 0;
+  for (const act of P.GRIMPE) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`books?act=${act}&btyp=topo&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) T.set(x.document_id, x) }
+  if (!T.size || T.size < (I.topos?.connus || 0) / 2) throw new Error(`${T.size} topos au lieu de ${I.topos?.connus || 'quelques-uns'}, copie précédente gardée`);
+  for (let n = 0; n < P.LOTS; n++) { const f = lire(`topos/${n}.json`, { r: {}, l: {} }); Object.assign(A.r, f.r); Object.assign(A.l, f.l) }
+  for (const [c, B] of Object.entries(A.r)) for (const b of B) (V[b] ||= []).push(+c);
+  dire(`Topos papier : ${T.size} à lire`);
+  const poser = (b, l, C) => { L[b] = l; for (const c of C) (R[c] ||= []).push(b) }, garde = b => { if (A.l[b]) { poser(b, A.l[b], V[b] || []); gardes++ } else rates++ };
+  for (const b of T.keys()) {
+    if (tard() || suite > 15) { garde(b); continue }
+    try { const d = await camp('books/' + b), l = P.livre(d), C = P.couvre(d); suite = 0; lus++; if (l && C.length) poser(b, l, C) }
+    catch (x) { if (x.code === 404) { rates++; continue } if (++suite === 1 || suite === 16) dire(`  topo ${b} : ${x.message}`); garde(b) }
+  }
+  const N = Object.keys(L).length; if (!N) throw new Error('aucun topo lu, copie précédente gardée');
+  // Chaque lot porte les livres qu'il cite : la fiche n'a qu'un petit fichier à lire
+  const G = {}; for (const [c, B] of Object.entries(R)) { const g = G[P.LOT(+c)] ||= { r: {}, l: {} }; g.r[c] = B; for (const b of B) g.l[b] = L[b] }
+  rmSync(join(D, 'topos'), { recursive: true, force: true }); for (let n = 0; n < P.LOTS; n++) ecrire(`topos/${n}.json`, G[n] || { r: {}, l: {} });
+  I.topos = { date: jour, connus: T.size, nombre: N, courses: Object.keys(R).length, manque: rates };
+  dire(`Topos papier : ${lus} lus, ${gardes} gardés de la fois d'avant, ${rates} manquants ; ${N} décrivent ${I.topos.courses} courses ou sites de la zone`);
+}
+
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
-for (const [k, f] of [['ski', ski], ['c2c', camptocamp]]) { if (sauf === k) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['courses', courses], ['topos', topos], ['cascades', cascades], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\` : refuges et courses de Camptocamp.org, licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` : itinéraires VTT de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

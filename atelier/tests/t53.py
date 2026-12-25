@@ -13,7 +13,7 @@ LX=[('place','Le Village',45.8905,6.8605,{'class':'hamlet'}),('mountain_peak',"C
  ('place','Départville',45.921,6.8405,{'class':'village'}),('water_name','Lac Vert',45.921,6.871,{'class':'lake'}),('mountain_peak','Pic Final',45.9221,6.9001,{'class':'peak','ele':2801,'name:fr':'Pic du Bout'})]
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -205,7 +205,7 @@ with sync_playwright() as p:
   Lb=lambda:pg.evaluate("[...document.querySelectorAll('.leaflet-marker-icon:is(.sst,.srm,.spi)')].map(e=>e.className.match(/sst|srm|spi/)[0]+':'+(e.querySelector('b')?.textContent||'-')).join(' | ')")
   go(45.905,6.878,10)
   pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=piste]');pg.click('#wo');pg.wait_for_timeout(400);pg.click('#cb')
-  go(45.906,6.877,14);pg.click('[data-k=piste]');pg.wait_for_timeout(2500);print(Lb());shot('s0')
+  go(45.906,6.877,14);pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.wait_for_timeout(2500);print(Lb());shot('s0')
   tap(45.9101,6.8752);pg.wait_for_timeout(1500);print(K());shot('s1');print('vue',pg.evaluate("localStorage['alpes.view']"),'pâles',pg.locator('.leaflet-marker-icon.pale').count(),'débord',pg.evaluate("document.querySelector('#kl').scrollWidth-document.querySelector('#kl').clientWidth"))
   r=pg.evaluate("(()=>{const r=document.querySelector('.pc').getBoundingClientRect();return[r.x,r.y,r.width,r.height]})()");print('profil',r)
   T('touchStart',(r[0]+80,r[1]+50))

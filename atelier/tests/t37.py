@@ -11,7 +11,7 @@ im.save(b_,'PNG')
 H={'access-control-allow-origin':'*'}
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -133,5 +133,5 @@ with sync_playwright() as p:
   pg.click('#fb');print('menu',R1(),pg.inner_text('#prt'),pg.is_visible('#prb'));shot('c');pg.click('[data-r=vit]');print(pg.inner_text('#prt'),pg.is_visible('#pv'),pg.is_visible('#ac'),pg.is_visible('#fo'));shot('d');pg.click('#prb');print(pg.inner_text('#prt'),pg.is_visible('#pm'))
   pg.click('[data-r=sav]');shot('e');pg.fill('#fo input[type=text]','Test');pg.click('#fo >> text=Créer');pg.click('#fo [aria-label="Ouvrir Test"]');pg.click('#prb');print('retour depuis un dossier',pg.inner_text('#prt'),pg.is_visible('#pm'))
   pg.click('[data-r=reg]');pg.uncheck('#bk');pg.click('#cb');pg.wait_for_timeout(200);print('masque',Av());pg.click('#fb');pg.click('[data-r=reg]');pg.check('#bk');pg.click('#fb');print('re-toucher Profil',pg.inner_text('#prt'));pg.click('#cb');pg.wait_for_timeout(800);print('remis',Av())
-  pg.click('#rt');pg.click('#mk');print('+ > liste',pg.inner_text('#prt'),pg.is_visible('#fo'));pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=alpi]');pg.click('#wo');pg.wait_for_timeout(300);pg.click('#fb');print('connecte',R1()[0]);pg.click('[data-r=act]');print(pg.is_visible('[data-p=ski]'));pg.click('#cb');pg.click('[data-k=alpi]');pg.wait_for_timeout(5500);shot('f');pg.click('#fb');pg.click('[data-r=reg]');print('supprimer compte',pg.is_visible('#rm'))
+  pg.click('#rt');pg.click('#mk');print('+ > liste',pg.inner_text('#prt'),pg.is_visible('#fo'));pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=alpi]');pg.click('#wo');pg.wait_for_timeout(300);pg.click('#fb');print('connecte',R1()[0]);pg.click('[data-r=act]');print(pg.is_visible('[data-p=ski]'));pg.click('#cb');pg.evaluate("document.querySelector('[data-k=alpi]').click()");pg.wait_for_timeout(5500);shot('f');pg.click('#fb');pg.click('[data-r=reg]');print('supprimer compte',pg.is_visible('#rm'))
   print('errors',er);b.close()

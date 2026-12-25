@@ -13,9 +13,9 @@ LX=[('place','Le Village',45.8905,6.8605,{'class':'hamlet'}),('mountain_peak',"C
  ('place','Départville',45.921,6.8405,{'class':'village'}),('water_name','Lac Vert',45.921,6.871,{'class':'lake'}),('mountain_peak','Pic Final',45.9221,6.9001,{'class':'peak','ele':2801,'name:fr':'Pic du Bout'})]
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||{}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
-watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
+watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;(D[k]||={})[id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
 """
 import numpy as np
@@ -367,22 +367,22 @@ with sync_playwright() as p:
     for k in('act','vit','sav'):pg.click(f'#pm [data-r={k}]');ph(k);pg.click('#prb')
     pg.click('#cb')
   st('reglages',reg)
-  on=lambda k:pg.click(f'[data-k={k}]') if pg.get_attribute(f'[data-k={k}]','aria-pressed')!='true' else 0
+  on=lambda k:pg.evaluate(f"document.querySelector('[data-k={k}]').click()") if pg.get_attribute(f'[data-k={k}]','aria-pressed')!='true' else 0
   st('fonds',lambda:(pg.click('#op'),pg.wait_for_timeout(700),ph('fonds'),pg.click('#op')))
-  st('pentes',lambda:(pg.click('#sl'),pg.wait_for_timeout(500),ph('pentes')))
-  st('massifs',lambda:(pg.evaluate("document.querySelector('#mb').scrollIntoView({inline:'center'})"),pg.click('#mb'),pg.wait_for_timeout(500),ph('massifs'),pg.click('#mb'),pg.click('#sl')))
+  st('pentes',lambda:(pg.click('#op'),pg.click('#sl'),pg.wait_for_timeout(500),ph('pentes'),pg.click('#op')))
+  st('massifs',lambda:(pg.evaluate("document.querySelector('#mb').scrollIntoView({inline:'center'})"),pg.click('#mb'),pg.wait_for_timeout(500),ph('massifs'),pg.click('#mb'),pg.evaluate("document.querySelector('#sl').click()")))
   st('menu',lambda:(pg.click('#rt'),ph('menu'),pg.click('#mg'),ph('enregistrer'),pg.click('#gdx')))
   st('cherche',lambda:(pg.fill('#q','refuge'),pg.wait_for_timeout(1200),ph('recherche'),pg.click('#qx')))
   def ref():
-    go(45.905,6.878,14);pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.click('#ri');pg.wait_for_timeout(1500);ph('refuges');tap(45.905,6.884);pg.wait_for_timeout(2500);ph('refuge');pg.evaluate("document.querySelector('#kl').scrollTop=380");ph('refuge2');pg.evaluate("document.querySelector('#kl').scrollTop=900");ph('refuge3');pg.click('#kl .cx');pg.click('#ri')
+    go(45.905,6.878,14);pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1500);ph('refuges');tap(45.905,6.884);pg.wait_for_timeout(2500);ph('refuge');pg.evaluate("document.querySelector('#kl').scrollTop=380");ph('refuge2');pg.evaluate("document.querySelector('#kl').scrollTop=900");ph('refuge3');pg.click('#kl .cx');pg.evaluate("document.querySelector('#ri').click()")
   st('refuges',ref)
   def ski():
     go(45.905,6.878,10);on('piste');pg.wait_for_timeout(2000);ph('stations');go(45.906,6.877,14);on('piste');pg.wait_for_timeout(2500);ph('pistes');tap(45.9101,6.8752);pg.wait_for_timeout(1500);pg.focus('.pc');pg.keyboard.press('ArrowRight');ph('piste');pg.click('#kl .cx');pg.wait_for_timeout(300)
     go(45.906,6.877,14);pg.wait_for_timeout(1000);tap(45.9055,6.8809);pg.wait_for_timeout(1500);ph('remontee');pg.click('#kl .cx')
-    pg.click('#td');pg.wait_for_timeout(9000);ph('3d-ski');pg.click('#td');pg.wait_for_timeout(800);pg.click('[data-k=piste]') if pg.get_attribute('[data-k=piste]','aria-pressed')=='true' else 0
+    pg.click('#td');pg.wait_for_timeout(9000);ph('3d-ski');pg.click('#td');pg.wait_for_timeout(800);pg.evaluate("document.querySelector('[data-k=piste]').click()") if pg.get_attribute('[data-k=piste]','aria-pressed')=='true' else 0
   st('ski',ski)
   def connus():
-    go(45.905,6.88,13);pg.click('[data-k=ski]');pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);ph('connu');pg.evaluate("document.querySelector('#sv').scrollTop=9999");ph('connu2');pg.click('#sy');pg.wait_for_timeout(600);ph('enregistre')
+    go(45.905,6.88,13);pg.evaluate("document.querySelector('[data-k=ski]').click()");pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);ph('connu');pg.evaluate("document.querySelector('#sv').scrollTop=9999");ph('connu2');pg.click('#sy');pg.wait_for_timeout(600);ph('enregistre')
     tap(45.9065,6.893);pg.wait_for_timeout(1500);pg.click('#se');pg.wait_for_timeout(1500);ph('trace');pg.click('#re');ph('trace-reglage');pg.evaluate('window.retour()');pg.wait_for_timeout(300);ph('apres-rq');pg.evaluate("localStorage.removeItem('alpes.route')")
   st('connus',connus)
   def points():

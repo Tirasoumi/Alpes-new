@@ -19,7 +19,7 @@ const STA=(()=>{
   for(const[k,o]of PARTAGE.pistes(E,M.map(([x,y])=>x+'/'+y))){cases.set(k,o);ecrire(b,'piste/'+k,o)}neuf()};
  // Stations : seulement celles à 20 km autour du centre, en une demande pour les carreaux (14 km) qui manquent
  const RAYON=20000,SC=new Map();let enSta=false;const chercher=async()=>{const n=2048,c=map.getCenter(),o=[c.lat,c.lng],[cx,cy]=norm([c.lng,c.lat]).map(v=>Math.floor(v*n)),N=[];if(enSta)return;
-  for(let x=cx-2;x<=cx+2;x++)for(let y=cy-2;y<=cy+2;y++){const m=[latOf((y+.5)/n),lngOf((x+.5)/n)];if(!SC.has(x+'/'+y)&&ALPS.contains(m)&&dist(o,m)<RAYON)N.push([x,y])}if(!N.length)return;enSta=true;
+  for(let x=cx-2;x<=cx+2;x++)for(let y=cy-2;y<=cy+2;y++){const m=[latOf((y+.5)/n),lngOf((x+.5)/n)];if(!SC.has(x+'/'+y)&&ZONE.contains(m)&&dist(o,m)<RAYON)N.push([x,y])}if(!N.length)return;enSta=true;
   try{const K=(await COPIE.sommaire())?.ski,T=K?.st?await COPIE.lire('stations.json',K.st).catch(()=>null):null;if(T){for(const[x,y]of N)SC.set(x+'/'+y,T[x+'/'+y]||[]);ranger();if($('msg').textContent===ATT)say('');return}
    const b=await boite(),M=[],V=new Map();for(const[x,y]of N){const k=x+'/'+y,m=await lireBoite(b,'station/'+k);if(m&&!m.vieux)SC.set(k,m.v);else{M.push([x,y]);if(m)V.set(k,m.v)}}if(M.length<N.length)ranger();
    if(M.length){const X=M.map(q=>q[0]),Y=M.map(q=>q[1]),B=coin(n,Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y));let E;
@@ -40,7 +40,7 @@ const STA=(()=>{
    return O.map(o=>({...o,id:w.id,x:'p',n:[w.f&&!dedans(w.f,w.n)?w.f:'',w.n].filter(Boolean).join(' '),c:PISTE[w.c],a:w.a,g:w.g,e:w.e,m:mi(o.lines[0])}))}).sort((a,b)=>b.d-a.d);
   R=lot(T,w=>w.n?w.t+w.n:w.id).flatMap(g=>chain(g.map(x=>x.l)).map(([d,l])=>{const w=g.find(x=>x.l.includes(l[0]))||g[0],k=MONTE[w.t]?w.t:'drag';return{d,lines:[l],id:w.id,x:'r',k,n:w.n||w.f,s:TIRE[w.t]||'',o:w.o,t:w.d,h:w.k,m:mi(l)}})).sort((a,b)=>b.d-a.d)};
  let fin=false,enDom=false,encore=false;const trait=()=>{gL.clearLayers();fin=map.getZoom()>=12;if(three||!fin)return;const o={renderer:kc,interactive:false,smoothFactor:1.2},C=new Map();for(const p of P)if(!p.a){const c=p.c?.[1]||'#5e7a90';C.has(c)||C.set(c,[]);C.get(c).push(...p.lines)}
-  const e=sel?.22:1;for(const p of P)if(p.a)L.polygon(p.lines[0],{...o,stroke:false,fillColor:p.c?.[1]||'#5e7a90',fillOpacity:.22*e}).addTo(gL);
+  const e=sel?.22:PISTER.lignes().length?.4:1;for(const p of P)if(p.a)L.polygon(p.lines[0],{...o,stroke:false,fillColor:p.c?.[1]||'#5e7a90',fillOpacity:.22*e}).addTo(gL);
   const T=[...C.values()].flat(),M=R.flatMap(q=>q.lines);if(T.length)L.polyline(T,{...o,color:'#fff',weight:5,opacity:.75*e}).addTo(gL);for(const[c,l]of C)L.polyline(l,{...o,color:c,weight:3,opacity:e}).addTo(gL);
   if(M.length){L.polyline(M,{...o,color:'#fff',weight:5.5,opacity:.9*e}).addTo(gL);L.polyline(M,{...o,color:'#17364f',weight:2.4,opacity:e}).addTo(gL);L.polyline(M,{...o,color:'#17364f',weight:7,dashArray:'1.5 13',lineCap:'butt',opacity:e}).addTo(gL)}
   if(sel){const c=teinte(sel),b=sel.lines[0];L.polyline(sel.lines,{...o,color:'#fff',weight:10}).addTo(gL);L.polyline(sel.lines,{...o,color:c,weight:5.5}).addTo(gL);if(!sel.a)for(const q of[b[0],b[b.length-1]])L.circleMarker(q,{renderer:kc,interactive:false,radius:6,color:c,weight:3,fillColor:'#fff',fillOpacity:1}).addTo(gL)}};
@@ -57,7 +57,8 @@ const STA=(()=>{
    if(z>=14)for(const q of P){if(!q.n)continue;const t=Math.min(160,large(q.n,'700 11.5px system-ui'))+16,l=q.lines[0];for(const m of[q.m,l[Math.floor(l.length*.3)],l[Math.floor(l.length*.7)]]){const p=pt(m);if(p.x>10&&p.y>10&&p.x<s.x-10&&p.y<s.y-10&&libre(p.x-t/2,p.y-9,t,18)){icone('p'+q.id+m,m,'spi','<b></b>',t,18,{n:q.n,c:q.c?.[1]||'#5e7a90'});break}}}}
   for(const[k,m]of vues)if(!V.has(k)||m.cl!==V.get(k)[1]){m.remove();vues.delete(k)}
   for(const[k,[m,cl,html,w,h,o]]of V){if(vues.has(k))continue;const q=L.marker(m,{interactive:!!o.f,keyboard:false,zIndexOffset:-400,icon:L.divIcon({className:cl,html,iconSize:[w,h]})}).addTo(gN),e=q.getElement(),b=e.querySelector('b');q.cl=cl;if(b)b.textContent=o.n;if(o.c)e.style.setProperty('--c',o.c);if(o.f)q.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(!tracing)o.f()});vues.set(k,q)}palir()};
- const maj=()=>{clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
+ let credite=false;const OSM='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+ const maj=()=>{if(credite!==netOn('piste')){credite=!credite;map.attributionControl[credite?'addAttribution':'removeAttribution'](OSM)}clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
   const z=map.getZoom();noms();if(z<12&&$('msg').textContent===ATP)say('');
   if(z<9){if($('msg').hidden)say('Zoome sur un massif pour voir ses stations.',4000);return}
   if(z<13){const dire=()=>{if(enSta&&netOn('piste')&&map.getZoom()<12&&$('msg').hidden)say(ATT)};setTimeout(dire,500);setTimeout(dire,5300);chercher().then(()=>{if(z<12)essai=0},()=>{if(map.getZoom()<12)rate()})}if(z<12)return;
@@ -71,7 +72,7 @@ const STA=(()=>{
  let essai=0;const rate=()=>{clearTimeout(rat);const t=[10,25,60][essai++];if($('msg').textContent===ATP||$('msg').textContent===ATT||$('msg').hidden)say(t?`Le serveur des pistes est saturé. Nouvel essai dans ${t} s.`:'Le serveur des pistes reste saturé. Réessaie un peu plus tard.',6000);if(t)rat=setTimeout(()=>netOn('piste')&&maj(),t*1000)};
  const site=u=>/^https?:\/\//.test(u)?u:u?'https://'+u:'';
  const carte1=(...c)=>{panel('');$('kl').replaceChildren(croix(),...c);$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};
- const ouvrir=e=>{const b=L.latLngBounds([e.b[0],e.b[1]],[e.b[2],e.b[3]]),z=Math.max(13,Math.min(14,map.getBoundsZoom(b))),u=site(e.u);if(three)gl.easeTo({center:[e.m[1],e.m[0]],zoom:12.6,duration:900});else map.setView(e.m,z);carte1(el('h2',{},e.n),...(u?[el('a',{href:u,target:'_blank',rel:'noopener',className:'lk'},'Site de la station ↗')]:[]),el('small',{},'Touche une piste ou une remontée pour le détail.'))};
+ const ouvrir=e=>{MESURE.vu('sta');const b=L.latLngBounds([e.b[0],e.b[1]],[e.b[2],e.b[3]]),z=Math.max(13,Math.min(14,map.getBoundsZoom(b))),u=site(e.u);if(three)gl.easeTo({center:[e.m[1],e.m[0]],zoom:12.6,duration:900});else map.setView(e.m,z);carte1(el('h2',{},e.n),...(u?[el('a',{href:u,target:'_blank',rel:'noopener',className:'lk'},'Site de la station ↗')]:[]),el('small',{},'Touche une piste ou une remontée pour le détail.'))};
  // Met la piste en avant et au centre ; fermer la fiche rend la carte comme avant
  const choisir=q=>{sel=q;trait();palir();isole();const B=L.latLngBounds(q.lines.flat()),h=innerWidth<800?$('kl').offsetHeight||300:0;if(three){gl.fitBounds([[B.getWest(),B.getSouth()],[B.getEast(),B.getNorth()]],{padding:{top:120,bottom:h?Math.min(h+20,innerHeight*.48):40,left:h?24:480,right:h?24:80},maxZoom:15.8,pitch:55,bearing:gl.getBearing(),duration:900});gl.once('moveend',()=>cadre(q,3));return}
   // Au plus près, au centième de cran : la piste remplit la place libre au-dessus de la fiche ; jamais beaucoup plus loin que le zoom en cours
@@ -100,9 +101,12 @@ const STA=(()=>{
    // Remontées qui arrivent au départ de la piste, et celles qui partent de son arrivée
    if(q.x==='p'){const bout=o=>[o.lines[0][0],o.lines[0][o.lines[0].length-1]],pres=p=>R.filter(o=>o.n&&bout(o).some(e=>dist(e,p)<130)),H=pres(t[0]),B=pres(t[t.length-1]).filter(o=>!H.includes(o)),nom=A=>[...new Set(A.map(o=>`${o.n} (${MONTE[o.k][0].toLowerCase()})`))].slice(0,4).join(', ');L1.push(['Au départ',nom(H)],['En bas',nom(B)])}}
   if(!st.length&&q.x==='r')L1.push(['Durée',mn],['Débit',q.h?`${nf.format(q.h)} personnes par heure`:'']);
-  if(q.x==='p'){const g={classic:'damée',mogul:'à bosses',backcountry:'non damée'}[q.g];if(g)L1.push(['Entretien',g]);if(q.e==='yes')L1.push(['Éclairage','oui'])}if(dl.isConnected)dl.replaceWith(lignes(L1))};
+  if(q.x==='p'){const g={classic:'damée',mogul:'à bosses',backcountry:'non damée'}[q.g];if(g)L1.push(['Entretien',g]);if(q.e==='yes')L1.push(['Éclairage','oui'])}if(dl.isConnected){if(!q.a&&t)h.after(el('button',{type:'button',className:'aj',onclick:()=>PISTER.vers(q,t[0])},`Se rendre au départ de cette ${q.x==='r'?'remontée':'piste'}`));dl.replaceWith(lignes(L1))}};
  // Toucher une remontée ou une piste
- const clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}if(map.getZoom()<13)return;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}if(b)detail1(b)};
+ const sous=e=>{if(map.getZoom()<13)return null;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}return b},
+ clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}const b=sous(e);if(b)detail1(b)},
+ // Carreaux tels que le robot les range, pour le calcul d'un trajet
+ brut=async N=>{await domaine(N,()=>{});return N.map(([x,y])=>cases.get(x+'/'+y)).filter(Boolean)};
  map.on('dragstart zoomstart',()=>{essai=0});map.on('zoomend',()=>{if(fin!==map.getZoom()>=12)trait()});map.on('moveend',maj);
  // Piste ou remontée la plus proche d'un endroit, à 120 m au plus, ou rien
  const proche=async q=>{const c=norm([q[1],q[0]]).map(v=>Math.floor(v*2048)),k=c.join('/');await domaine([c],()=>{});const D=cases.get(k);if(!D)return'';const kx=111195*Math.cos(q[0]*rad),pt=p=>[(p[1]-q[1])*kx,(p[0]-q[0])*111195];let m=120,w=null,t='';
@@ -118,4 +122,4 @@ const STA=(()=>{
    for(let i=1;i<S.length;i++){const d=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);T+=d;let m=35,n='';for(const w of V){const e=loin(w,S[i]);if(w.t==='r'){if(e<25)U.set(w.n,(U.get(w.n)||0)+1)}else if(e<m){m=e;n=w.n}}if(n)N.set(n,(N.get(n)||0)+d)}
    // Une descente en cabine suit le câble, tout droit ; un skieur sous le câble tourne
    const f=S[S.length-1],droit=T<1.06*Math.hypot(f[0]-S[0][0],f[1]-S[0][1]);return{r:droit&&S.length>5&&Math.max(0,...U.values())>=.85*(S.length-1),p:[...N].filter(x=>x[1]>=150).map(x=>x[0])}})};
- return{maj,clic,proche,descentes,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();
+ return{maj,clic,sous,pale:()=>trait(),brut,proche,descentes,refaire:()=>{trait();noms();isole()},get v(){return v},get S(){return S},get P(){return P},get R(){return R}}})();

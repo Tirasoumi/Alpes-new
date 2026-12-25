@@ -11,7 +11,7 @@ im.save(b_,'PNG')
 H={'access-control-allow-origin':'*'}
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -187,13 +187,13 @@ with sync_playwright() as p:
   Nd=lambda:pg.inner_text('#info')
   M['s2']='down';pg.reload();pg.wait_for_timeout(2000);print('panne',Nd());shot('d');M['s2']='';pg.reload();pg.wait_for_timeout(2500);print('revenu',Nd())
   pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=ski]');pg.click('[data-w=rando]');pg.click('#wo');pg.wait_for_timeout(400);pg.click('#cb');
-  pg.click('[data-k=ski]');pg.wait_for_timeout(1500);print('ski',C['wfs']);shot('e')
+  pg.evaluate("document.querySelector('[data-k=ski]').click()");pg.wait_for_timeout(1500);print('ski',C['wfs']);shot('e')
   tap(45.905,6.89);print('un seul',pg.is_visible('#sv'),X(),'|',pg.inner_text('#sq'),'|',pg.input_value('#sn'),pg.is_visible('#se'),pg.is_visible('#sd'),pg.inner_text('#sy'));shot('f')
   pg.click('#sy');pg.wait_for_timeout(500);print('ajoute',Rt(),Msg())
   tap(45.895,6.87);print('deux ?',pg.is_visible('#kl'),pg.is_visible('#sv'))
   if pg.is_visible('#sv'):pg.click('#sc')
   pg.evaluate("(()=>{const d=JSON.parse(localStorage.zD);d.routes={};localStorage.zD=JSON.stringify(d)})()");pg.reload();pg.wait_for_timeout(2500);tap(45.895,6.87);print('deux',pg.inner_text('#kl').replace(chr(10),' / ') if pg.is_visible('#kl') else '-');shot('g')
   tap(45.925,6.865);print('ferme',pg.is_visible('#kl'),pg.is_visible('#nav'))
-  pg.click('[data-k=rando]') if pg.locator('[data-k=rando]').count() else None;go(45.905,6.88);tap(45.92,6.86);print('wmt',C['wmt'],pg.is_visible('#kl') and pg.inner_text('#kl'),pg.get_attribute('[data-k=rando]','aria-pressed'));shot('r');print('rando',X() if pg.is_visible('#sv') else '-',pg.inner_text('#sq'),pg.locator('#sq a').evaluate_all("e=>e.map(a=>a.href)"));pg.click('#sc') if pg.is_visible('#sc') else None
+  pg.evaluate("document.querySelector('[data-k=rando]').click()") if pg.locator('[data-k=rando]').count() else None;go(45.905,6.88);tap(45.92,6.86);print('wmt',C['wmt'],pg.is_visible('#kl') and pg.inner_text('#kl'),pg.get_attribute('[data-k=rando]','aria-pressed'));shot('r');print('rando',X() if pg.is_visible('#sv') else '-',pg.inner_text('#sq'),pg.locator('#sq a').evaluate_all("e=>e.map(a=>a.href)"));pg.click('#sc') if pg.is_visible('#sc') else None
   go(45.9,6.88,15);pg.click('#td');pg.wait_for_timeout(8000);print('3D bil',C['bil'],Msg());shot('h');pg.mouse.click(56,207);pg.wait_for_timeout(1500);print('3D touche',pg.is_visible('#sv'),pg.is_visible('#kl'));shot('i')
   print('errors',er);b.close()

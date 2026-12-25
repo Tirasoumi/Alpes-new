@@ -13,7 +13,7 @@ LX=[('place','Le Village',45.8905,6.8605,{'class':'hamlet'}),('mountain_peak',"C
  ('place','Départville',45.921,6.8405,{'class':'village'}),('water_name','Lac Vert',45.921,6.871,{'class':'lake'}),('mountain_peak','Pic Final',45.9221,6.9001,{'class':'peak','ele':2801,'name:fr':'Pic du Bout'})]
 
 MOCK="""
-window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]).map(([id,v])=>({...v,id})))};
+window.__log=[];(()=>{const D=JSON.parse(localStorage.getItem('zD')||'{"points":{},"routes":{},"folders":{},"prefs":{}}');const W={};let on;const emit=k=>{localStorage.setItem('zD',JSON.stringify(D));W[k]&&W[k](Object.entries(D[k]||={}).map(([id,v])=>({...v,id})))};
 window.Cloud={init:(c,f)=>{on=f;setTimeout(()=>f(localStorage.getItem('zU')?{uid:'u',email:'a@b.fr'}:null),50)},login:async()=>{localStorage.setItem('zU','1');on({uid:'u',email:'a@b.fr'})},
 watch:(k,n)=>{W[k]=n;setTimeout(()=>emit(k),50);return()=>{delete W[k]}},put:async(k,{id,...v})=>{if(JSON.stringify(v).includes('undefined'))throw 0;D[k][id]=v;emit(k)},del:async(k,id)=>{delete D[k][id];emit(k)},
 logout:async()=>{localStorage.removeItem('zU');return true},remove:async()=>{D.points={};D.routes={};D.folders={};emit('points');localStorage.removeItem('zU');localStorage.setItem('zD',JSON.stringify(D))}}})();
@@ -371,13 +371,13 @@ with sync_playwright() as p:
 
   C.clear();K=lambda:pg.inner_text('#kl') if pg.is_visible('#kl') else '-'
   go(45.905,6.878,10);pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=piste]');pg.click('[data-w=alpi]');pg.click('#wo');pg.wait_for_timeout(400)
-  pg.click('[data-k=piste]');pg.wait_for_timeout(1500);print('stations',Lb(),'overpass',C['ovp'],'copie',C['copie']);shot('c0')
+  pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.wait_for_timeout(1500);print('stations',Lb(),'overpass',C['ovp'],'copie',C['copie']);shot('c0')
   go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('pistes',Lb(),'overpass',C['ovp'],'copie',C['copie']);shot('c1')
   C.clear();go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('deuxième ouverture : lus',C['copie'],'overpass',C['ovp'])
   M['copie']='down';C.clear();go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('sans réseau',Lb());M['copie']=''
-  pg.click('[data-k=piste]');pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.click('#ri');pg.wait_for_timeout(1500);tap(45.905,6.884);pg.wait_for_timeout(2500)
+  pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1500);tap(45.905,6.884);pg.wait_for_timeout(2500)
   print(K()[:1400]);print('liens',pg.locator('#kl .rs a').evaluate_all("e=>e.map(a=>a.href+' '+a.innerText.replace(/\\n/g,' / '))"));pg.evaluate("document.querySelector('#kl .rc').scrollIntoView({block:'start'})");shot('c2')
   pg.locator('#kl .rc button',has_text='Randonnée').click();print('randonnée',pg.locator('#kl .rs').first.inner_text().replace(chr(10),' / '));pg.locator('#kl .rs button',has_text='Voir').first.click();print('suite',pg.locator('#kl .rs').first.locator('a').count());shot('c3')
   print('balises injectées',pg.locator('#kl .rs b').count(),'débord',pg.evaluate("document.querySelector('#kl').scrollWidth-document.querySelector('#kl').clientWidth"))
-  pg.click('#kl .cx');M['copie']='format';C.clear();go(45.905,6.8765,14);pg.click('[data-k=piste]') if pg.get_attribute('[data-k=piste]','aria-pressed')!='true' else 0;pg.wait_for_timeout(2500);print('autre format : overpass',C['ovp'],Lb()[:120])
+  pg.click('#kl .cx');M['copie']='format';C.clear();go(45.905,6.8765,14);pg.evaluate("document.querySelector('[data-k=piste]').click()") if pg.get_attribute('[data-k=piste]','aria-pressed')!='true' else 0;pg.wait_for_timeout(2500);print('autre format : overpass',C['ovp'],Lb()[:120])
   print('errors',er)

@@ -6,11 +6,11 @@
 
 La version vient de sw.js : l'augmenter AVANT de fabriquer. L'empreinte de chaque fichier permet à l'appli
 de refuser un téléchargement abîmé ou à moitié publié, et de ne reprendre que ce qui a changé.
-Les nouveautés montrées à l'ouverture de l'appli viennent de atelier/nouveautes.json : une version sans texte est refusée."""
+Les nouveautés montrées avant et après une mise à jour viennent de atelier/nouveautes.json : une version sans texte est refusée."""
 import hashlib, json, os, re, sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Tout ce que app/www.sh met dans l'APK, sauf native.js qui appartient à l'APK
-FICHIERS = ['index.html', 'firebase.js', 'filtre-photos.js', 'maplibre-gl.js', 'maplibre-gl.css', 'confidentialite.html', 'icon-192.png',
+FICHIERS = ['index.html', 'firebase.js', 'filtre-photos.js', 'maplibre-gl.js', 'maplibre-gl.css', 'confidentialite.html', 'mentions.html', 'icon-192.png',
             'icon-512.png', 'manifest.webmanifest', 'red-hat-text.woff2', 'red-hat-display.woff2']
 # Partie Android minimale pour cette page : à mettre au « niveau » de src/native.js dès que la page a besoin d'une nouveauté Android
 NATIF = 1
@@ -26,11 +26,14 @@ if '--controle' in sys.argv:
 else:
     N = {int(k): t for k, t in json.loads(lire('atelier/nouveautes.json')).items()}
     for k, t in N.items():
-        if not 1 <= len(t) <= 4 or any(not isinstance(x, str) or not x or len(x) > 80 for x in t):
-            sys.exit(f'nouveautes.json, version {k} : de une à quatre lignes, 80 caractères au plus')
+        if not 1 <= len(t) <= 4 or any(not (isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) and y for y in x) and len(x[0]) <= 80 and len(x[1]) <= 180) for x in t):
+            sys.exit(f'nouveautes.json, version {k} : de une à quatre nouveautés ["titre", "explication"], 80 et 180 caractères au plus')
     if v not in N:
-        sys.exit(f'nouveautes.json : écris en une à quatre lignes ce que la version {v} apporte')
+        sys.exit(f'nouveautes.json : écris ce que la version {v} apporte')
+    # t : titres, montrés avant l'installation (la v71 ne lit qu'eux) ; d : explications, montrées après
     # Les dix dernières : quelqu'un qui en a sauté plusieurs voit tout ce qu'il a manqué
-    d['nouveautes'] = [{'v': k, 't': N[k]} for k in sorted(N, reverse=True) if k <= v][:10]
+    d['nouveautes'] = [{'v': k, 't': [x[0] for x in N[k]], 'd': [x[1] for x in N[k]]} for k in sorted(N, reverse=True) if k <= v][:10]
+    # Identifiant de chaque fichier chez GitHub : l'appli s'en sert quand le site sert encore l'ancienne page
+    d['blobs'] = {f: hashlib.sha1(b'blob %d\0' % len(lire(f)) + lire(f)).hexdigest() for f in FICHIERS}
     open(sortie, 'w', encoding='utf-8').write(json.dumps(d, indent=1, ensure_ascii=False) + '\n')
 print('version.json : version', v)

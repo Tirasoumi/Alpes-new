@@ -1,0 +1,30 @@
+name: Ouvertures des pistes
+# Recopie le bulletin public d'ouverture des pistes et remontées (robot/ouvertures.mjs) sur la branche « ouvertures », que l'appli relit pour un trajet à ski.
+# Pour l'arrêter : onglet Actions, « Ouvertures des pistes », menu « … », « Disable workflow », puis annuler le passage en cours. L'appli dit alors que les ouvertures sont inconnues.
+on:
+  schedule:
+    # De décembre à avril, heure universelle. GitHub saute beaucoup de départs : il en faut un seul de réussi, il relit ensuite toutes les 10 min
+    # pendant 5 h 30 (robot/ouvertures.sh). Les départs suivants attendent leur tour et prennent la suite. Le soir, un relevé par heure
+    - cron: '7-59/20 4-16 * 12,1-4 *'
+    - cron: '23 17-20 * 12,1-4 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ouvertures
+  cancel-in-progress: false
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Copie précédente
+        run: git clone -q --depth 1 --branch ouvertures "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/o" || mkdir "$RUNNER_TEMP/o"
+      - name: Lire les bulletins et les publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+        run: robot/ouvertures.sh "$RUNNER_TEMP/o"
