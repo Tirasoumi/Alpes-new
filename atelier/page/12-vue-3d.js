@@ -1,11 +1,11 @@
 // ---------- Vue 3D ----------
 // MapLibre n'est chargé qu'à la première ouverture. La carte 2D reste la référence : la 3D recopie sa position, ses points et ses tracés.
-const DRAPE={fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
+const DRAPE={fond:()=>affiches().sort((a,b)=>(b==='eu')-(a==='eu')).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
-const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'?'?'+Object.values(choix).join('-'):''}`;
+const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'?'?'+[...Object.values(choix),...mesPays].join('-'):''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};
- if(k==='fond'&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
+ if(k==='fond'&&unis()&&touche(c))return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame(()=>{due=0;if(!gl?.getSource('routes'))return;
@@ -75,8 +75,9 @@ const souple=()=>{let F=null,lent=0;gl.on('movestart',()=>{F=[performance.now(),
 // Vue de départ : si un versant bouche la vue, on redresse la caméra
 const degage=()=>{if(!three||!gl)return;const T=gl.transform,p=T.getCameraLngLat?.(),a=T.getCameraAltitude?.();if(!p||a==null)return;const c=gl.getCenter();let trop=0;for(let i=0;i<=8;i++){const u=i/10,h=gl.queryTerrainElevation([p.lng+(c.lng-p.lng)*u,p.lat+(c.lat-p.lat)*u]);if(h!=null)trop=Math.max(trop,h+250*(1-u)-(a+(gl.queryTerrainElevation(c)-a)*u))}
  if(trop>0&&gl.getPitch()>35){gl.easeTo({pitch:Math.max(35,gl.getPitch()-12),duration:350});gl.once('idle',degage)}};
+const bornes3=()=>{const b=ZONE.pad(.08);return[[b.getWest(),b.getSouth()],[b.getEast(),b.getNorth()]]};
 const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();
- gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[-6.9,40],[15.4,52]],pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap), Refuges.info'},fadeDuration:150});
+ gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:zoomMin(),maxZoom:17.5,maxBounds:bornes3(),pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap), Refuges.info'},fadeDuration:150});
  gl.on('load',()=>{if(PHONE)try{gl.setSourceTileLodParams(5,1.8)}catch{}icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());
  gl.on('dragstart',()=>PISTER.libre());gl.on('moveend',()=>{if(!three)return;const p=gl.getCenter();lock=true;map.setView([p.lat,p.lng],Math.max(7,Math.min(18,Math.round(gl.getZoom()+1))),{animate:false});lock=false});
  // Toucher : ouvre un point ou un itinéraire, sinon se comporte comme la carte 2D (poser une étape, fermer un panneau)
@@ -104,22 +105,27 @@ for(const[t,a,b]of[['Alpes françaises',0,12],['Pyrénées',19,25],['Corse',25,2
 $('mas').prepend(Object.assign(document.createElement('h2'),{textContent:'Aller à un massif'}));
 let dot;$('me').onclick=()=>{if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);
  ENR.suivre();say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{const q=[p.coords.latitude,p.coords.longitude];
-  if(!ZONE.contains(q))return say('Ta position est hors de la zone couverte : France, Alpes suisses et italiennes.',5000);say('');dot?.remove();dot=L.marker(q,{icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);mirror();map.setView(q,15)},
+  if(!ZONE.contains(q)||nonChoisi(q))return say('Ta position est hors des pays que tu as choisis.',7000,['Choisir mes pays',()=>$('fcp').onclick()]);say('');dot?.remove();dot=L.marker(q,{icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);mirror();map.setView(q,15)},
   ()=>say(window.Native?'Position refusée ou introuvable. Vérifie que la localisation est activée et autorisée pour GROSSECARTE.':'Position refusée ou bloquée. Ouverte comme simple fichier, l’appli n’y a pas toujours accès.',7000),{enableHighAccuracy:true,timeout:15000})};
-// Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (Italie), interrogés ensemble
+// Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (ailleurs), interrogés ensemble
 const js=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const FIND=[
  ['fr',async q=>(await js(`https://data.geopf.fr/geocodage/search?index=poi&limit=20&lon=${map.getCenter().lng.toFixed(1)}&lat=${map.getCenter().lat.toFixed(1)}&q=`+q)).features.map(({properties:p,geometry:g})=>[p.toponym||[].concat(p.name)[0],[[].concat(p.city||[])[0],'France'],g.coordinates[1],g.coordinates[0],p.classification,/administratif/.test(p.category)])],
  ['fr',async q=>((await js('https://geocoding-api.open-meteo.com/v1/search?count=50&language=fr&countryCode=FR&name='+q)).results||[]).map(p=>[p.name,[p.admin2,'France'],p.latitude,p.longitude,p.population>5000?1:p.population>1000?2:p.population>200?4:6])],
  ['ch',async q=>(await js('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&sr=4326&limit=20&lang=fr&origins=gazetteer&searchText='+q)).results.filter(r=>!/HALTESTELLE/.test(r.attrs.objectclass)).map(({attrs:p})=>{const d=new DOMParser().parseFromString(p.label,'text/html').body,n=d.querySelector('b')?.textContent.trim()||d.textContent.trim(),w=d.textContent.split(' - ').pop().trim();return[n,[w,'Suisse'],p.lat,p.lon]})],
  ['it',async q=>((await js('https://geocoding-api.open-meteo.com/v1/search?count=50&language=fr&countryCode=IT&name='+q)).results||[]).map(p=>[p.name,[p.admin3,p.admin1,'Italie'],p.latitude,p.longitude,p.population>5000?1:p.population>1000?2:4])],
- ['it',async q=>(await js('https://photon.komoot.io/api/?lang=fr&limit=20&bbox=6.6,43.7,13.8,47.1&q='+q)).features.map(({properties:p,geometry:g})=>[p.name||'',[p.city||p.county,p.state,'Italie'],g.coordinates[1],g.coordinates[0]])]];
+ // Photon cherche d'un coup dans tous les pays sans annuaire national, d'abord autour de la carte
+ ['ailleurs',async q=>{const b=autour(ailleurs()),c=map.getCenter();return(await js(`https://photon.komoot.io/api/?lang=fr&limit=40&lat=${c.lat.toFixed(1)}&lon=${c.lng.toFixed(1)}&bbox=${[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(1))}&q=`+q)).features.map(({properties:p,geometry:g})=>[p.name||'',[p.city||p.county,p.state,p.country||'Italie'],g.coordinates[1],g.coordinates[0]])}],
+ // Open-Meteo ne prend qu'un pays à la fois : au-delà de trois, une seule demande pour le monde entier, triée ensuite
+ ['ailleurs',async q=>{const C=[...new Set(ailleurs().filter(c=>c!=='it').map(c=>({ic:'es',ma:'pt',ac:'pt'})[c]||c))],U=C.length>3?['']:C.map(c=>'countryCode='+c.toUpperCase()+'&'),O=[];for(const u of U)O.push(...(await js(`https://geocoding-api.open-meteo.com/v1/search?count=${u?50:100}&language=fr&${u}name=`+q)).results||[]);
+  return O.map(p=>[p.name,[p.admin1,p.country],p.latitude,p.longitude,p.population>5000?1:p.population>1000?2:4])}]];
+const ailleurs=()=>mesPays.filter(c=>c!=='fr'&&c!=='ch'),cherche=c=>c==='ailleurs'?ailleurs().length:mesPays.includes(c),chezMoi=(c,x)=>c==='ailleurs'?['it','es','eu'].some(p=>affiches().includes(p)&&inside(SHAPES[p],...x)):inside(SHAPES[c],...x);
 const flat=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 // Ce qui est déjà sur l'appareil répond tout de suite : massifs, points et itinéraires enregistrés
 const nearby=k=>{const m=(n,a)=>{const f=flat(n);return f.startsWith(k)?0:(' '+f).includes(' '+k)?1:a};
  return[...pts.map(p=>[m(p.name),p.name,'Mon point',()=>{map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));if(!tracing)card(p)}]),...routes.map(p=>[m(p.name),p.name,'Mon itinéraire',()=>{const l=lineOf(p);if(tracing)map.fitBounds(L.latLngBounds(l.map(q=>[q[0],q[1]])));else sheet(p,false,true)}]),...M.map(([n,a,b])=>[m(n),n,'Massif',()=>map.setView([a,b],12)])].filter(v=>v[0]!==undefined).sort((a,b)=>a[0]-b[0]).slice(0,3)};
 const asked=new Map();let turnQ=0,wt=0;
-const ranked=(got,k,end)=>{const out=[];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15),v])}})});
+const ranked=(got,k,end)=>{const out=[];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&chezMoi(FIND[i][0],norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15),v])}})});
  return out.sort((x,y)=>x[0]-y[0]).map(v=>v[1])};
 // `full` : recherche validée. Sinon ce sont des suggestions pendant la frappe.
 const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');
@@ -127,7 +133,7 @@ const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('
  const own=k.length>1?nearby(k).map(v=>item(v[1],v[2],v[3])):[],note=t=>{const p=document.createElement('p');p.textContent=t;return p};
  if(own.length||full||!R.querySelector('button'))R.replaceChildren(...own,...(full||k.length>2?[note('Recherche…')]:[]));if(!full&&k.length<3)return;
  // Une demande par texte et par annuaire. Photon, plus lent et bénévole, attend quatre lettres.
- const use=FIND.map((_,i)=>full||i<4||k.length>3),id=[k,use.join(),Math.round(map.getCenter().lat),Math.round(map.getCenter().lng)].join('|');let job=asked.get(id);
+ const use=FIND.map(([c],i)=>cherche(c)&&(full||i<4||k.length>3)),id=[k,use.join(),mesPays.join(),Math.round(map.getCenter().lat),Math.round(map.getCenter().lng)].join('|');let job=asked.get(id);
  if(!job){const got=FIND.map(()=>null);job={got};const each=FIND.map(([,f],i)=>use[i]?f(encodeURIComponent(q)).then(v=>{got[i]=v},()=>{job.fail=(job.fail||0)+1}):0);job.core=Promise.all(each.slice(0,4));job.all=Promise.all(each);if(asked.size>60)asked.clear();asked.set(id,job);job.all.then(()=>{if(job.fail)asked.delete(id)})}
  const seen=[],show=end=>{if(me!==turnQ)return;const fresh=[];for(const v of ranked(job.got,k,end)){if(own.length+seen.length>=max)break;if(seen.some(w=>flat(w[0])===flat(v[0])&&Math.hypot(w[2]-v[2],w[3]-v[3])<(v[5]||w[5]?.15:.03)))continue;seen.push(v);fresh.push(item(v[0],[...new Set(v[1].filter(Boolean))].join(', '),()=>map.setView([v[2],v[3]],15)))}
   R.querySelectorAll('p').forEach(p=>p.remove());if(!R.dataset.k||R.dataset.k!==String(me)){if(!fresh.length&&!end)return R.append(note('Recherche…'));R.replaceChildren(...own);R.dataset.k=me}

@@ -49,6 +49,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39-glace` | cascade de glace : choisir une cascade, secteurs sur la carte, fiche avec danger et description (sorties publiées : `34`) |
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
+| `46` | « Mes pays » : pays affichés ; contours dans `atelier/lib/europe.json`, refaits par `outils/europe.py` |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |
 | `60`, `61` | import GPX, compte |

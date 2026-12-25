@@ -16,8 +16,8 @@ $('mi').onclick=()=>{menu(false);if(full('routes'))return gate('routes');$('gi')
 $('gi').onchange=async()=>{const f=$('gi').files[0];if(!f)return;let g;
  if(f.size>25e6)return say('Ce fichier est trop gros (25 Mo au maximum).',7000);
  try{g=readGpx(await f.text(),f.name)}catch{return say(`« ${f.name} » n’est pas un fichier GPX lisible.`,7000)}
- const on=p=>ZONE.contains([p[0],p[1]]),n=g.ways.length;g.ways=g.ways.filter(w=>w.pts.some(on));g.marks=g.marks.filter(m=>on(m.p));
- if(!g.ways.length)return say(n?'Ce tracé est hors de la zone couverte (France, Alpes suisses et italiennes) : l’appli ne peut pas l’afficher.':'Ce fichier GPX ne contient aucun tracé.',7000);
+ const on=p=>ZONE.contains([p[0],p[1]])&&!nonChoisi(p),n=g.ways.length;g.ways=g.ways.filter(w=>w.pts.some(on));g.marks=g.marks.filter(m=>on(m.p));
+ if(!g.ways.length)return n?say('Ce tracé est hors des pays que tu as choisis.',7000,['Choisir mes pays',()=>$('fcp').onclick()]):say('Ce fichier GPX ne contient aucun tracé.',7000);
  card(null);sheet(null,true);panel('');gpxIn=g;const one=g.ways.length===1,km=g.ways.reduce((t,w)=>t+long(w.pts),0)/1000,t=flat(g.ways[0].type),k=Object.keys(ACTS).find(k=>t&&(flat(ACTS[k].name)===t||k===t))||({hiking:'rando',walking:'rando',running:'trail','trail running':'trail',cycling:'route','road biking':'route','mountain biking':'vtt','gravel cycling':'gravel','backcountry skiing':'ski',mountaineering:'alpi'})[t]||(ACTS[store.get('activite')]?store.get('activite'):'rando');
  $('ii').textContent=(one?'':g.ways.length+' tracés · ')+nk.format(km)+' km';$('ia').hidden=!one;$('ia').value=one?g.ways[0].name:'';$('ik').value=k;pickF(usual(k),'if','iz');
  $('iw').hidden=!g.marks.length;$('ic').checked=true;$('iw').lastChild.textContent=g.marks.length>1?`Importer aussi les ${g.marks.length} points du fichier`:'Importer aussi le point du fichier';$('io').disabled=false;$('io').textContent='Importer';importer(true)};

@@ -60,6 +60,7 @@ const STA=(()=>{
  const maj=()=>{clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
   const z=map.getZoom();noms();if(z<12&&$('msg').textContent===ATP)say('');
   if(z<9){if($('msg').hidden)say('Zoome sur un massif pour voir ses stations.',4000);return}
+  if(!ditSki&&horsCopie()){ditSki=true;say('Les pistes et les remontées de ce coin ne sont pas encore dans l’appli.',6000)}
   if(z<13){const dire=()=>{if(enSta&&netOn('piste')&&map.getZoom()<12&&$('msg').hidden)say(ATT)};setTimeout(dire,500);setTimeout(dire,5300);chercher().then(()=>{if(z<12)essai=0},()=>{if(map.getZoom()<12)rate()})}if(z<12)return;
   // Les quatre carreaux les plus proches du centre suffisent à couvrir un écran de téléphone
   const p=map.getCenter(),c=norm([p.lng,p.lat]).map(q=>q*2048),N=[];for(let x=Math.floor(c[0]-.5);x<=Math.floor(c[0]+.5);x++)for(let y=Math.floor(c[1]-.5);y<=Math.floor(c[1]+.5);y++)N.push([x,y]);
@@ -68,6 +69,8 @@ const STA=(()=>{
   if(enDom){encore=true;clearTimeout(attente);return pose()}enDom=true;
   try{await domaine(N,pose);essai=0;if($('msg').textContent===ATP)say('')}catch{if(id===me)rate()}finally{clearTimeout(attente);enDom=false;if(encore){encore=false;maj()}}},250)};
  // Serveur saturé : trois nouveaux essais de plus en plus espacés, puis on attend que la carte bouge
+ // Le robot a copié la France et les Alpes : ailleurs, l'absence de piste ne veut rien dire
+ let ditSki=false;const horsCopie=()=>{const c=map.getCenter(),p=paysDe(),[s,o,n,e]=PARTAGE.ZONE;return p==='es'||c.lat<s||c.lat>n||c.lng<o||c.lng>e||p==='it'&&c.lat<43.5||p==='eu'&&(c.lat>48||c.lat<45.4)};
  let essai=0;const rate=()=>{clearTimeout(rat);const t=[10,25,60][essai++];if($('msg').textContent===ATP||$('msg').textContent===ATT||$('msg').hidden)say(t?`Le serveur des pistes est saturé. Nouvel essai dans ${t} s.`:'Le serveur des pistes reste saturé. Réessaie un peu plus tard.',6000);if(t)rat=setTimeout(()=>netOn('piste')&&maj(),t*1000)};
  const site=u=>/^https?:\/\//.test(u)?u:u?'https://'+u:'';
  const carte1=(...c)=>{panel('');$('kl').replaceChildren(croix(),...c);$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};

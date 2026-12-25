@@ -12,13 +12,14 @@ const fetchTile=(url,signal,o)=>(url.startsWith('https://data.geopf.fr/')?presse
 const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
 const SHAPES=Object.fromEntries(Object.entries(BORDERS).map(([n,rs])=>[n,rs.map(r=>r.map(norm))]));
 const BOXES=Object.fromEntries(Object.entries(SHAPES).map(([n,rs])=>[n,rs.map(r=>r.reduce((b,[x,y])=>[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)],[9,9,-9,-9]))]));
-const inside=(rs,x,y)=>{let k=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
+// Les contours tournent dans un sens et les trous dans l'autre (outils/europe.py) : deux pays peuvent se chevaucher
+const inside=(rs,x,y)=>{let k=0;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k+=b>y?1:-1}return k!==0};
 const COV=new Map();
 const cover=(rs,c)=>{let m=COV.get(rs);if(!m)COV.set(rs,m=new Map());const k=c.z+'/'+c.x+'/'+c.y;let v=m.get(k);if(v)return v;const n=2**c.z,x0=c.x/n,x1=(c.x+1)/n,y0=c.y/n,y1=(c.y+1)/n;
  look:{for(const r of rs)for(let i=1;i<r.length;i++){const[a,b]=r[i-1],[p,q]=r[i];if(Math.max(a,p)>=x0&&Math.min(a,p)<=x1&&Math.max(b,q)>=y0&&Math.min(b,q)<=y1){v='edge';break look}}
  v=inside(rs,(x0+x1)/2,(y0+y1)/2)?'full':'none'}
  if(m.size>4000)m.clear();m.set(k,v);return v};
-const clip=(g,rs,c)=>{const n=2**c.z;g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip('evenodd')};
+const clip=(g,rs,c)=>{const n=2**c.z;g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip()};
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
 // Le satellite d'hiver ne couvre que les Alpes (choix de Thibault) : sud, ouest, nord, est
@@ -30,7 +31,7 @@ const assemble=async(list,c,signal,Z=256)=>{const T=list.map(v=>({v,rs:SHAPES[v[
  const t=cvs(Z),g=ctx(t);g.scale(Z/256,Z/256);
  await Promise.all(T.map(async({v:[,url,max,paint],rs,how})=>{const[q,,i,j]=up(c,max);let im;
   try{im=paint?await paint(q,signal):await fetchTile(url(q),signal)}catch(e){if(signal?.aborted)throw e;t.miss=true;return}
-  g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore();im.close?.()}));
+  return()=>{g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore();im.close?.()}})).then(D=>D.forEach(d=>d?.())); // dessinées dans l'ordre de la liste, quel que soit l'ordre d'arrivée
  return t};
 // Photos aériennes nationales
 const PHOTO=[['fr',c=>`https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${c.z}&TILEROW=${c.y}&TILECOL=${c.x}`,18],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${c.z}/${c.x}/${c.y}.jpeg`,18]];

@@ -1,6 +1,6 @@
 # GROSSECARTE
 
-Carte topographique de toute la France (Corse comprise) et des Alpes suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap en Italie et du côté espagnol des Pyrénées.
+Carte topographique de toute la France (Corse comprise) et des Alpes suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap ailleurs. Les pays d'Europe se choisissent dans Profil, « Mes pays » (au départ : France, Suisse, Italie, Espagne et Andorre). La Russie et la Turquie n'y sont pas.
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
@@ -55,7 +55,7 @@ Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliot
 
 La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (`regles/firestore.rules` : chacun ne lit et n'écrit que sous `users/{uid}`, sauf les passages publiés sur les refuges, lisibles par tous, et les groupes, lisibles par leurs membres). Le QR code des invitations est dessiné sur l'appareil par qrcode-generator (licence MIT).
 
-Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Carte affichée avec Leaflet.
+Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Contours des pays : IGN, swisstopo, Natural Earth. Carte affichée avec Leaflet.
 
 ## Appli Android
 

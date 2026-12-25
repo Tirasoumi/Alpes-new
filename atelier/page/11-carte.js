@@ -1,20 +1,23 @@
 // ---------- Carte ----------
-const ZONE=L.latLngBounds([PARTAGE.ZONE.slice(0,2),PARTAGE.ZONE.slice(2)]); // France entière, Alpes suisses et italiennes
+let ZONE=autour(mesPays); // l'emprise des pays choisis
 let v;try{v=JSON.parse(store.get('view'))}catch{}
-if(!v||!ZONE.contains([v[0],v[1]]))v=[45.9237,6.8694,14];
-const map=L.map('map',{zoomControl:false,maxBounds:ZONE.pad(.08),maxBoundsViscosity:1,minZoom:6,maxZoom:18}).setView([v[0],v[1]],v[2]);
+if(!v||!ZONE.contains([v[0],v[1]])){const c=ZONE.getCenter();v=ZONE.contains([45.9237,6.8694])?[45.9237,6.8694,14]:[c.lat,c.lng,7]}
+const zoomMin=()=>autresPays().length?4:6; // pour voir plusieurs pays d'un coup
+const map=L.map('map',{zoomControl:false,maxBounds:ZONE.pad(.08),maxBoundsViscosity:1,minZoom:zoomMin(),maxZoom:18}).setView([v[0],v[1]],v[2]);
 map.attributionControl.setPrefix(false);
 map.createPane('nat').style.zIndex=250;map.createPane('slope').style.zIndex=300;map.createPane('saved').style.zIndex=390;
 let nat=[],three=false,gl=null,lock=false;
 const layers=()=>{nat.forEach(l=>l.remove());bad=0;
  if(three)return;
- const pose=(shape,f)=>new Clipped({pane:'nat',shape,url:f.url||(()=>''),paint:peint(f),maxNativeZoom:(f.url?f:NEIGE).max,maxZoom:18,attribution:(f.url?f:NEIGE).credit}).addTo(map);nat=unis()?[pose('',fondDe('fr'))]:Object.keys(PAYS).map(c=>pose(c,fondDe(c)))};
+ const pose=(shape,f)=>new Clipped({pane:'nat',shape,url:f.url||(()=>''),paint:peint(f),maxNativeZoom:(f.url?f:NEIGE).max,maxZoom:18,attribution:(f.url?f:NEIGE).credit}).addTo(map);nat=unis()?[pose('*',fondDe('fr'))]:affiches().sort((a,b)=>(b==='eu')-(a==='eu')).map(c=>pose(c,fondDe(c)))};
 const slopes=new Clipped({pane:'slope',shape:'fr',quiet:true,url:wmts(G+'SLOPES.MOUNTAIN','png',0),maxNativeZoom:16,maxZoom:18,minZoom:10,opacity:.55});
 
-const paysDe=()=>{const p=map.getCenter(),x=norm([p.lng,p.lat]);return Object.keys(PAYS).find(c=>inside(SHAPES[c],...x))||''};
+const paysDe=()=>{const p=map.getCenter(),x=norm([p.lng,p.lat]);return affiches().find(c=>inside(SHAPES[c],...x))||''};
 // Le satellite d'hiver ne couvre que les Alpes : ailleurs, le même fond montre les photos aériennes d'été
 const neigeIci=()=>{const p=map.getCenter();return map.getZoom()<9||auxAlpes(...norm([p.lng,p.lat]))};
-const what=()=>{const c=paysDe(),f=c&&fondDe(c),s=!c?unis()?'Satellite Sentinel-2':'Hors zone':f.dit?f.dit(map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':'Photo aérienne IGN':f.n;
+// Dans un pays connu de l'appli, mais que la personne n'a pas choisi
+const nonChoisi=([la,lo])=>{const x=norm([lo,la]);return!affiches().some(c=>inside(SHAPES[c],...x))&&Object.keys(NOMS).some(c=>inside(traceDe(c),...x))};
+const what=()=>{const c=paysDe(),f=c&&fondDe(c),p=map.getCenter(),s=!c?nonChoisi([p.lat,p.lng])?'Pays non choisi':'Hors zone':f.dit?f.dit(map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':PAYS[c].o.sat.dit():f.n;
  $('info').textContent=s;Promise.resolve().then(()=>dater())};
 // Coordonnées du point blanc au centre, et longueur que représente la petite barre (64 pixels au plus)
 const aim=()=>{const p=map.getCenter(),m=64*40075016.7*Math.cos(p.lat*Math.PI/180)/256/2**map.getZoom(),u=10**Math.floor(Math.log10(m)),d=[5,2,1].find(v=>v*u<=m)*u;$('gps').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);$('ed').textContent=d>=1000?d/1000+' km':d+' m';$('ec').style.width=64*d/m+'px'};map.on('move zoom',aim);aim();
@@ -32,8 +35,8 @@ const ETE={ete:'Satellite été',hiver:'Satellite hiver'},PARTOUT={carte:['Carte
  const bouton=(c,k)=>{const P=PAYS[c],f=P.o[k],i=new Image(),v=f.g==='hiver'?P.o.sat:f,z=Math.min(13,v.max),d=13-z,b=D('button',{type:'button',onclick:()=>{choix[c]=k;fond(true)}},i,D('span',{textContent:f.n}));b.dataset.f=k;b.dataset.c=c;i.loading='lazy';i.alt='';i.className=f.g==='hiver'?k:'';i.src=v.url({z,x:P.ou[0]>>d,y:P.ou[1]>>d});return b};
  const rang=(c,g)=>Object.keys(PAYS[c].o).filter(k=>PAYS[c].o[k].g===g).map(k=>bouton(c,k)),groupe=(c,t,g)=>{const e=D('div',{className:'fg'},D('h4',{textContent:t}),D('div',{className:'fr'},...rang(c,g)));e.setAttribute('role','group');e.setAttribute('aria-label',`${PAYS[c].nom}, ${t.toLowerCase()}`);return e};
  $('fc').append(D('div',{},D('h4',{textContent:'Partout à la fois'}),D('div',{className:'fp'},...Object.entries(PARTOUT).map(([g,[t,k]])=>{const b=D('button',{type:'button',textContent:t,onclick:()=>{for(const c in PAYS)choix[c]=PAYS[c].o[k]?k:'sat';fond(true)}});b.dataset.g=g;return b}))),
-  ...Object.keys(PAYS).map(c=>D('section',{},D('h3',{textContent:PAYS[c].nom}),groupe(c,'Cartes','carte'),D('div',{className:'fs'},...Object.entries(ETE).map(([g,t])=>PARTOUT_A(c,g)?groupe(c,c==='fr'&&g==='hiver'?t+' (Alpes)':t,g):'')))))}
-const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===choix[b.dataset.c]));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',Object.keys(PAYS).every(c=>fondDe(c).g===b.dataset.g||!PARTOUT_A(c,b.dataset.g))));if(!on)return;store.set('fonds',JSON.stringify(choix));redo();if(on!=='date'&&hiverDe('fr')&&!neigeIci())say('Le satellite hiver couvre seulement les Alpes. Ici, tu vois les photos aériennes d’été.',6000)};
+  ...Object.keys(PAYS).map(c=>D('section',{id:'fc-'+c},D('h3',{textContent:PAYS[c].nom}),groupe(c,'Cartes','carte'),D('div',{className:'fs'},...Object.entries(ETE).map(([g,t])=>PARTOUT_A(c,g)?groupe(c,c==='fr'&&g==='hiver'?t+' (Alpes)':t,g):'')))),D('button',{type:'button',id:'fcp',textContent:'Choisir mes pays',onclick:()=>{$('fb').onclick();rub('pay')}}))}
+const fond=on=>{const A=affiches(),E=autresPays();for(const c in PAYS)$('fc-'+c).hidden=!A.includes(c);$('fc-eu').firstChild.textContent=E.length<4?E.map(c=>NOMS[c]).join(', '):`Autres pays (${E.length})`;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===choix[b.dataset.c]));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',affiches().every(c=>fondDe(c).g===b.dataset.g||!PARTOUT_A(c,b.dataset.g))));if(!on)return;store.set('fonds',JSON.stringify(choix));redo();if(on!=='date'&&hiverDe('fr')&&!neigeIci())say('Le satellite hiver couvre seulement les Alpes. Ici, tu vois le satellite d’été.',6000)};
 const redo=()=>{layers();what();if(gl)gl.getSource('fond')?.setTiles([tile3('fond')])};fond();
 let auPanneau=null;const panel=n=>{auPanneau?.();document.body.classList.remove('skv');$('kl').hidden=true;$('kl').classList.remove('long','haut');$('set').hidden=n!=='set';$('mas').hidden=n!=='mas';$('mb').setAttribute('aria-expanded',n==='mas');$('op').setAttribute('aria-expanded',n==='set');$('prof').hidden=n!=='fo';$(n==='fo'?'fb':'cb').setAttribute('aria-current','page');$(n==='fo'?'cb':'fb').removeAttribute('aria-current');if(n)seek(false);document.body.classList.toggle('save',n==='fo')};
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};

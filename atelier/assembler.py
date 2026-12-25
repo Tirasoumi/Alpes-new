@@ -8,7 +8,7 @@ s = ''.join(lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
 css = re.sub(r'url\((?!data)[^)]*\)', 'none', lire(ICI, 'lib', 'leaflet.css'))
 js = lire(ICI, 'lib', 'leaflet.js').replace('//# sourceMappingURL=leaflet.js.map', '')
 for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/', lire(RACINE, 'src', 'partage.js')), ('/*CALC*/', lire(RACINE, 'src', 'calc.js')),
-             ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', lire(ICI, 'lib', 'frontieres.json'))):
+             ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', lire(ICI, 'lib', 'frontieres.json')), ('/*EUROPE*/', lire(ICI, 'lib', 'europe.json'))):
     s = s.replace(a, b)
 
 # Ce qui n'existe qu'en ligne : installation, icône, couleur de la barre, hors connexion
