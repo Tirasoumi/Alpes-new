@@ -66,7 +66,7 @@ for k, (x, l) in enumerate(L):
         sh('input keyevent WAKEUP'); time.sleep(3); photo('ecran-verrouille'); sh('input keyevent SLEEP'); time.sleep(2)
 avance(L[-1][1][-1], 8); sh('input keyevent WAKEUP'); time.sleep(3); photo('arrivee-verrouille'); fin = [t for v in vus for t in v]
 juge('la consigne change écran éteint', len({t.split(' | ')[0] for t in fin}) >= 4, len(vus)); juge('le suivi ne se coupe jamais, une seule notification', seul)
-juge('arrivée annoncée', any(t.startswith('Tu es arrivé') for t in fin)); time.sleep(75); juge('plus de notification ensuite', notif() == [], notif())
+juge('arrivée annoncée', any(t.startswith('Tu es arrivé') for t in fin)); time.sleep(55); gps(L[-1][1][-1]); time.sleep(3); gps(L[0][1][0]); time.sleep(12); juge('plus de notification ensuite', notif() == [], notif())
 sh('wm dismiss-keyguard'); sh('input swipe 500 1800 500 400 200'); time.sleep(4); photo('deverrouille')
 dit(sh('dumpsys activity services ' + P)[:1500]); open('/tmp/r/logcat.txt', 'w').write(sh("logcat -d | grep -iE 'capacitor|alpestopo|chromium|equimaps' | tail -900"))
 dit('RATÉ' if rate else 'TOUT PASSE', rate); raise SystemExit(len(rate))

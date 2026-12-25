@@ -178,7 +178,9 @@ const PISTER=(()=>{
  // Relancé à chaque retour sur la page : après un écran verrouillé, certains téléphones ne donnent plus la position
  // Dans l'appli Android, le suivi passe par le service de l'enregistrement, qui continue téléphone verrouillé
  const refus=g=>{if(G!==g)return;arreter();montrer();say('Le guidage a besoin de ta position. Autorise-la, puis recommence.',7000,window.Native?.reglages?['Ouvrir les réglages',()=>Native.reglages()]:null)};
- const place=(g,la,lo,acc)=>{if(G!==g)return;recu([la,lo],acc??50,Date.now());if(Date.now()-g.lu>=3e5)relire()};
+ const place=(g,la,lo,acc)=>{
+  // Arrivé, téléphone verrouillé : Android retarde les minuteries des pages cachées, la position suivante coupe donc aussi le suivi
+  if(g.fini&&Date.now()-g.tp>6e4)lacher(g);if(G!==g)return;recu([la,lo],acc??50,Date.now());if(Date.now()-g.lu>=3e5)relire()};
  // La consigne sur l'écran verrouillé : la notification du suivi montre le texte de l'écoute la plus récente. On ouvre donc la nouvelle avant de fermer l'ancienne, pour que le suivi ne s'arrête jamais
  const service=()=>window.Native&&window.Capacitor?.Plugins?.BackgroundGeolocation;
  const poster=async(g,titre,texte)=>{const S=service();if(!S||g.poste)return;g.poste=true;g.titre=titre;g.texte=texte;g.tp=Date.now();try{const id=await S.addWatcher({backgroundTitle:titre,backgroundMessage:texte,requestPermissions:true,stale:false,distanceFilter:0},(l,e)=>{if(e){if(e.code==='NOT_AUTHORIZED')refus(g)}else if(l)place(g,l.latitude,l.longitude,l.accuracy)}),av=g.w;g.w=id;if(av!=null)S.removeWatcher({id:av}).catch(()=>{});if(G!==g&&!g.fini)lacher(g)}catch{if(g.w==null&&G===g)parNative(g)}finally{g.poste=false}};
