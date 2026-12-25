@@ -5,7 +5,7 @@ const PISTER=(()=>{
  NIV={novice:0,easy:1,intermediate:2,advanced:3,expert:3,extreme:3},NOMS=['verte','bleue','rouge','noire'],TEINTE=['novice','easy','intermediate','advanced'].map(k=>PISTE[k][1]),FONCE='#17364f',
  // Hypothèses du temps : 20 km/h sur les pistes, vitesse courante de chaque remontée, et 4 min pour l'atteindre, attendre et repartir
  SKI=5.5,PIED=1,ATTENTE=240,ALLURE={cable_car:8,gondola:5,mixed_lift:4.5,chair_lift:3.5,funicular:7,rope_tow:1.5,magic_carpet:.7},DESCEND=/^(cable_car|gondola|mixed_lift|funicular)$/;
- let A=null,B=null,max=+(store.get('ski.max')??1),T=null,O=null,PP=[],style=store.get('ski.style')||'v',choix='',v=0,tour=0,etat='',ouvert=false,court=false,G=null;const gT=L.layerGroup().addTo(map),dessus=map.createPane('aski');dessus.style.zIndex=650;dessus.style.pointerEvents='none';const kb=L.svg({pane:'aski'});
+ let A=null,B=null,max=+(store.get('ski.max')??1),T=null,O=null,PP=[],style=store.get('ski.style')||'v',choix='',v=0,tour=0,etat='',ouvert=false,court=false,G=null;let presse=false;const gT=L.layerGroup().addTo(map),dessus=map.createPane('aski');dessus.style.zIndex=650;dessus.style.pointerEvents='none';const kb=L.svg({pane:'aski'});
 
  // ----- Ouvertures -----
  const mots=n=>flat(n).split(' ').map(w=>({saint:'st',i:'1',ii:'2',iii:'3'})[w]||w).filter(w=>!/^(le|la|les|l|du|de|des|d|piste|tk|tke|tsd?)$/.test(w)).map(w=>w==='bas'?w:w.replace(/s$/,'')),BOUT=/^(haut|bas)$/;
@@ -96,14 +96,14 @@ const PISTER=(()=>{
 
  // ----- Le panneau -----
  const min=t=>{const n=Math.max(1,Math.round(t/60));return n<60?`${n} min`:`${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`},hm=n=>`${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')}`,heureDe=t=>{const d=new Date(t);return hm(d.getHours()*60+d.getMinutes())},km=d=>d<950?`${nf.format(Math.round(d/10)*10)} m`:`${nk.format(d/1000)} km`;
- const effacer=()=>{tour++;arreter();court=false;A=B=T=O=null;PP=[];etat=choix='';ouvert=false;v++;tracer();panel('');document.body.classList.remove('pin','skv')};
+ const effacer=()=>{tour++;arreter();presse=false;court=false;A=B=T=O=null;PP=[];etat=choix='';ouvert=false;v++;tracer();panel('');document.body.classList.remove('pin','skv')};
  const source=()=>{if(!O)return'Ouvertures du jour inconnues ici : vérifie-les auprès de la station.';const m=mode(O),j=new Date(O.maj).toDateString()===new Date().toDateString()?'':'hier ';return m==='direct'?`Ouvertures de ${O.nom} relevées à ${heureDe(O.maj)}.`:m==='veille'&&minutes(Date.now())>=heures(O)[0]&&minutes(Date.now())<heures(O)[1]-30?`Dernier relevé de ${O.nom} avant l’ouverture (${heureDe(O.maj)}) : seules les fermetures annoncées comptent.`:m==='veille'?`Domaine fermé en ce moment. Trajet préparé avec les seules fermetures annoncées par ${O.nom} (${j}${heureDe(O.maj)}).`:`Le dernier relevé de ${O.nom} est trop ancien : ouvertures inconnues.`};
  // Les trajets proposés, à toucher pour changer
  const cartes=()=>el('div',{className:'pps',role:'group','aria-label':'Trajets possibles'},...PP.map(p=>{const tot=p.pc.reduce((a,b)=>a+b,0)||1,g=el('i',{role:'img','aria-label':p.pc.map((d,i)=>d/tot<.005?'':`${Math.round(d/tot*100)} % de ${NOMS[i]}s`).filter(Boolean).join(', ')},...p.pc.map((d,i)=>{const e=el('u',{});e.style.cssText=`flex:${d} 0 0;background:${TEINTE[i]}`;return d?e:''}).filter(Boolean));return el('button',{type:'button','aria-pressed':String(p===T),onclick:()=>{T=p;style=p.sts[0];store.set('ski.style',style);v++;tracer();peindre();cadrer()}},el('small',{},p.sts.map((k,i)=>i?NOMST[k].replace('Max ',''):NOMST[k]).join(' et ')),el('b',{},min(p.t)),g,el('small',{},`${nf.format(Math.round(p.h/10)*10)} m de descente`))}));
  const actions=b=>el('div',{className:'act2'},b,el('button',{type:'button',className:'bt',onclick:partir},'C’est parti'));
  // Le trajet en entier sur la carte, et le choix en bas de l'écran
  const apercu=()=>{const x=croix();x.onclick=effacer;const c=cartes(),g=$('kl').querySelector('.pps.apr')?.scrollLeft||0;c.classList.add('apr');$('kl').classList.remove('long');$('kl').replaceChildren(x,el('h2',{},'Vers '+B.n),c,...(T.bloque.length?[el('p',{className:'vi'},'Trajet adapté. '+fermes(T.bloque))]:[]),el('small',{},source()),actions(el('button',{type:'button',className:'b2',onclick:()=>{court=false;peindre();$('kl').scrollTop=0;cadrer()}},'Voir le détail')));$('kl').hidden=false;c.scrollLeft=g;const s=c.querySelector('[aria-pressed=true]');if(s&&(s.offsetLeft<c.scrollLeft||s.offsetLeft+s.offsetWidth>c.scrollLeft+c.clientWidth))c.scrollLeft=s.offsetLeft-8;document.body.classList.add('pin')};
- const peindre=()=>{if(!ouvert||choix)return;document.body.classList.toggle('skv',court&&!!T);if(court&&T)return apercu();const lieu=(k,t,p,vide)=>{const b=el('button',{type:'button',className:'kb',onclick:()=>pointer(k)},el('span',{},el('small',{},t),el('b',{},p?.n||vide)));return b};
+ const peindre=()=>{if(!ouvert||choix||presse)return;document.body.classList.toggle('skv',court&&!!T);if(court&&T)return apercu();const lieu=(k,t,p,vide)=>{const b=el('button',{type:'button',className:'kb',onclick:()=>pointer(k)},el('span',{},el('small',{},t),el('b',{},p?.n||vide)));return b};
   const x=croix();x.onclick=effacer;const niv=el('div',{className:'nv4',role:'group','aria-label':'Couleur à ne pas dépasser'},...NOMS.map((n,i)=>{const b=el('button',{type:'button','aria-pressed':String(i===max),onclick:()=>{max=i;store.set('ski.max',String(i));calculer()}},el('i',{}),n[0].toUpperCase()+n.slice(1));b.firstChild.style.background=TEINTE[i];return b}));
   const S=[];if(etat==='…')S.push(el('small',{},'Calcul du trajet…'));else if(etat)S.push(el('p',{className:'vi',role:'status'},etat));
   if(T){const d=new Date(Date.now()+T.t*1000);S.push(el('div',{className:'st'},...[['Temps estimé',min(T.t)],...(T.m==='direct'?[['Arrivée vers',heureDe(d)]]:[]),['À ski',km(T.d)],...(T.m==='direct'?[]:[['Remontées',String(T.n)]])].map(([a,b])=>el('div',{},el('small',{},a),el('b',{},b)))));
@@ -113,7 +113,7 @@ const PISTER=(()=>{
    S.push(el('ol',{className:'ets','aria-label':'Étapes'},...T.V.map(s=>{const i=el('i',{}),r=s.x.x==='r',D=[r?'':`${s.x.n?NOMS[s.x.c][0].toUpperCase()+NOMS[s.x.c].slice(1)+', ':''}${km(s.d)}, ${nf.format(Math.max(0,Math.round(s.dz)))} m de descente`,s.e==='m'?s.m?s.m[0]+s.m.slice(1).toLowerCase():'Ouverte en partie':s.e==='?'&&T.m!=='rien'?'État inconnu':'',T.m==='direct'&&r&&s.fin?`Ferme à ${hm(s.fin)}`:''].filter(Boolean).join('. ');if(r)i.innerHTML=AD(MONTE[MONTE[s.x.t]?s.x.t:'drag'][1]);else i.style.background=TEINTE[s.x.c];return el('li',{className:r?'r':'p'},i,el('span',{},el('b',{},nomDe(s.x)),...(D?[el('small',{},D)]:[])))})));
    S.push(el('small',{},'Temps : 20 km/h sur les pistes, 4 min d’accès et d’attente par remontée. La signalisation et les pisteurs passent toujours avant l’appli.'))}
   const h=$('kl').hidden?0:$('kl').scrollTop;$('kl').classList.add('long');$('kl').replaceChildren(x,el('h2',{},'Aller à ski'),el('div',{className:'dea'},lieu('a','Départ',A,'Choisir sur la carte'),lieu('b','Arrivée',B,'Choisir sur la carte')),...(A?.n==='Ma position'?[]:[el('button',{type:'button',className:'lk',onclick:moi},'Partir de ma position')]),el('small',{className:'cou'},'Couleur à ne pas dépasser'),niv,...S,...(A&&B&&!T&&etat!=='…'?[el('small',{},source())]:[]));$('kl').hidden=false;$('kl').scrollTop=h;document.body.classList.add('pin')};
- const montrer=()=>{document.body.classList.remove('skv');panel('');ouvert=true;choix='';peindre();tracer()};
+ const montrer=()=>{presse=false;document.body.classList.remove('skv');panel('');ouvert=true;choix='';peindre();tracer()};
  const pointer=k=>{choix=k;court=false;panel('');document.body.classList.remove('pin','skv');if(map.getZoom()<13)map.setZoom(13);say(k==='a'?'Touche la piste ou la remontée d’où tu pars.':'Touche la piste ou la remontée où tu vas.',0,['Annuler',()=>{choix='';A||B?montrer():effacer()}])};
  const moi=()=>{if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{say('');if(!ouvert)return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};court=true;B?calculer():(tracer(),peindre())},()=>say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000),{enableHighAccuracy:true,timeout:15000})};
  // Le plus proche bout d'une remontée, ou l'endroit touché sur une piste
@@ -123,8 +123,13 @@ const PISTER=(()=>{
  const clic=e=>{if(!choix)return false;const o=STA.sous(e);if(!o){say('Touche une piste ou une remontée. Zoome si besoin.',0,['Annuler',()=>{choix='';A||B?montrer():effacer()}]);return true}poser(choix,o,[e.latlng.lat,e.latlng.lng]);choix='';say('');ouvert=true;if(A&&B)court=true,montrer(),calculer();else if(B)montrer(),moi();else montrer();return true};
  // Toucher le trajet rouvre son panneau
  const rouvrir=e=>{if(!T||G||!$('kl').hidden)return false;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);if(ecart({lines:T.X.map(s=>s.l)},q,n,14)>14)return false;montrer();return true};
- // Depuis la fiche d'une piste (son départ) ou d'une remontée (sa gare du bas)
- const vers=(o,haut)=>{const l=o.lines[0];ouvert=true;B=null;T=null;poser('b',o,o.x==='r'?haut:haut||l[0]);court=true;montrer();A?calculer():moi()};
+ // Depuis la fiche d'une piste ou d'une remontée : on part aussitôt vers son départ. Le panneau ne s'ouvre que s'il y a un choix à faire
+ const vers=(o,haut)=>{effacer();poser('b',o,haut);ouvert=presse=true;say('Recherche de ta position…',0,['Annuler',()=>{effacer();say('')}]);const b=B,suite=()=>presse&&B===b,rate=()=>{montrer();say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000)};
+  if(!navigator.geolocation)return rate();
+  navigator.geolocation.getCurrentPosition(async p=>{if(!suite())return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};if(dist(A.q,B.q)<120){effacer();return say('Tu y es déjà, à moins de 120 m.',5000)}
+   say('Calcul du trajet…',0,['Annuler',()=>{effacer();say('')}]);await calculer();if(!suite())return;say('');if(!T)return montrer();presse=false;partir();
+   // Lancé sans passer par l'aperçu : ce qu'on ne sait pas des ouvertures se dit ici
+   const m=[T.bloque.length?'Trajet adapté. '+fermes(T.bloque):'',T.m==='direct'?'':source()].filter(Boolean).join(' ');if(G&&m)say(m,12000)},()=>{if(suite())rate()},{enableHighAccuracy:true,timeout:15000})};
  // ----- C'est parti : le guidage, étape par étape, d'après le GPS -----
  const LOIN=80,projeter=(q,a,b)=>{const c=Math.cos(q[0]*rad),x=(b[1]-a[1])*c,y=b[0]-a[0],u=(q[1]-a[1])*c,w=q[0]-a[0],n=x*x+y*y,k=n?Math.max(0,Math.min(1,(u*x+w*y)/n)):0;return[k,dist(q,[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])]};
  // Le trajet à plat : chaque segment sait où il commence, en mètres et en secondes, et à quelle étape il mène
@@ -144,7 +149,7 @@ const PISTER=(()=>{
   G2.textContent=haut;G3.textContent=nom;G4.textContent=bas;if(g.k!==k){if(g.k!=null&&!g.avant)navigator.vibrate?.([80,60,80]);g.k=k}
   G1.className=r?'r':'p';if(r){const n=MONTE[MONTE[e.x.t]?e.x.t:'drag'][1];if(g.ic!==n)G1.innerHTML=AD(n);g.ic=n;G1.style.background=''}else{g.ic='';G1.textContent='';G1.style.background=e?TEINTE[e.x.c]:FONCE}
   G5.textContent=vieux?'Signal GPS perdu. Dernière position connue.':[`Encore ${min(reste)}`,`arrivée vers ${heureDe(Date.now()+reste*1000)}`].join(', ')+'.'+(r&&!g.avant&&T.m==='direct'&&e.fin?` La remontée ferme à ${hm(e.fin)}.`:'');
-  G9.textContent=g.mot;G9.hidden=!g.mot;G6.textContent=g.suivi?'Voir tout le trajet':'Me suivre';G8.hidden=!(g.avant&&g.vu&&g.ecart>LOIN&&g.ecart<8000);hauteur();if(g.vu)annoncer(g,`${haut} : ${nom}`,[g.intro?'':g.mot,`${bas}.`,vieux?'Signal GPS perdu.':`Arrivée vers ${heureDe(Date.now()+reste*1000)}.`].filter(Boolean).join(' '))};
+  G9.textContent=g.mot;G9.hidden=!g.mot;G6.textContent=g.suivi?'Voir tout le trajet':'Me suivre';G8.hidden=!(g.avant&&g.vu&&g.ecart>LOIN&&g.ecart<8000);hauteur();if(g.vu)annoncer(g,`${haut} : ${nom}`,vieux?'Signal GPS perdu. Dernière position connue.':[bas&&bas+'.',g.intro?'':g.mot,`Fin du trajet vers ${heureDe(Date.now()+reste*1000)}.`].filter(Boolean).join(' '))};
  const suivre=net=>{if(!G?.q||!G.suivi||tracing||!$('prof').hidden||!$('kl').hidden)return;if(net)return void map.setView(G.q,Math.max(15,Math.min(17,map.getZoom())));const p=map.latLngToContainerPoint(G.q),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.2||Math.abs(p.y-s.y/2)>s.y*.14)map.panTo(G.q)};
  const libre=()=>{if(G?.suivi){G.suivi=false;afficher()}};map.on('dragstart',libre);
  const dire=(t,ms=20000,intro)=>{if(!G)return;G.mot=t;G.intro=intro;const g=G;clearTimeout(g.dt);if(ms)g.dt=setTimeout(()=>{if(G===g){g.mot='';afficher()}},ms);afficher()};
@@ -159,7 +164,7 @@ const PISTER=(()=>{
   else if(!g.hors){g.hors=1;g.th=t}else if(++g.hors>=3&&t-g.th>=10000&&Date.now()>(g.pas||0)){g.hors=0;reprendre('Tu as quitté le trajet. En voici un nouveau.');return}
   if(!g.avant&&(g.d-g.p<40||g.d-g.p<300&&dist(q,B.q)<40)){const n=B.n;
    // Téléphone verrouillé : l'arrivée reste affichée une minute
-   if(document.hidden&&g.w!=null){g.fini=true;poster(g,'Tu es arrivé',n).finally(()=>setTimeout(()=>lacher(g),6e4))}arreter();navigator.vibrate?.([200,100,200]);effacer();return say(`Tu es arrivé : ${n}.`,8000)}
+   if(document.hidden&&g.w!=null){g.fini=true;poster(g,'Tu es arrivé',n+'.').finally(()=>setTimeout(()=>lacher(g),6e4))}arreter();navigator.vibrate?.([200,100,200]);effacer();return say(`Tu es arrivé : ${n}.`,8000)}
   afficher();suivre(premier)};
  // Un nouveau trajet depuis la position, en gardant l'ancien s'il n'y en a pas d'autre
  const reprendre=async mot=>{const g=G;if(!g?.q||g.occupe)return;g.occupe=true;const av=[A,T,PP,O];A={q:g.q,n:'Ma position'};await calculer(true);if(G!==g)return;g.occupe=false;g.pas=Date.now()+30000;
@@ -185,10 +190,9 @@ const PISTER=(()=>{
  const partir=()=>{if(!T)return;if(!navigator.geolocation&&!window.Native)return say('Position indisponible dans ce navigateur.',5000);arreter();ouvert=court=false;panel('');document.body.classList.remove('pin','skv');
   batir();const g=G={suivi:true,mot:'',dits:new Set(),lu:Date.now()};placer(g);store.set('ski.guide',JSON.stringify({B,t:Date.now()}));ecran.hidden=false;document.body.classList.add('gui');afficher();cadrer();
   ecouter(g);
-  g.tic=setInterval(()=>{if(G!==g)return;if(!document.hidden)afficher();if(Date.now()-g.lu>=3e5)relire()},5000);veiller()};
+  g.tic=setInterval(()=>{if(G!==g)return;if(!document.hidden||g.w!=null)afficher();if(Date.now()-g.lu>=3e5)relire()},5000);veiller()};
  const arreter=()=>{if(!G)return;const g=G;G=null;g.stop?.();if(!g.fini)lacher(g);if(g.id!=null)navigator.geolocation.clearWatch(g.id);clearInterval(g.tic);clearTimeout(g.dt);g.verrou?.release?.();store.set('ski.guide','');ecran.hidden=true;document.body.classList.remove('gui')};
  // Page rechargée pendant un guidage de moins de 3 heures : on propose de le reprendre
  setTimeout(()=>{let g=null;try{g=JSON.parse(store.get('ski.guide')||'null')}catch{}if(!g?.B||Date.now()-g.t>3*36e5)return void(g&&store.set('ski.guide',''));if(ouvert||tracing)return;say(`Guidage interrompu vers ${g.B.n}.`,15000,['Reprendre',()=>{store.set('ski.guide','');A=null;B=g.B;ouvert=true;court=true;montrer();moi()}])},2500);
- const ouvrir=()=>{if(!favs().includes('piste'))return;if(!known3.has('piste')){known3.add('piste');store.set('connus',JSON.stringify([...known3]));prefs()}montrer()};
- $('ms').onclick=()=>{menu(false);ouvrir()};
+  $('ms').onclick=()=>{menu(false);montrer()};
  return{clic,rouvrir,vers,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();

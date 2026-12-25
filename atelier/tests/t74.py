@@ -82,6 +82,6 @@ with sync_playwright() as p:
       for x in o[k]:x[2]='f'
     t=ouvre(o);dit('le soir',t,'Domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
     # Depuis la fiche d'une remontée
-    pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .aj');pg.click('#kl .aj');dit('depuis la fiche',fini(),'Télésiège But','Ma position');c.close()
+    pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .aj');pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');dit('depuis la fiche',pg.inner_text('#gui'),'Télésiège');c.close()
   b.close()
 print('errors',er)
