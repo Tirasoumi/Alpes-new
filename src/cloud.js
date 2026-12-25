@@ -3,7 +3,7 @@ import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import qrcode from 'qrcode-generator';
-const KINDS = ['points', 'routes', 'folders', 'prefs'];
+const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
 let auth, db;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };

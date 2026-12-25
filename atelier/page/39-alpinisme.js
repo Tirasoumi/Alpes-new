@@ -83,4 +83,4 @@ const CO=(()=>{
    el('section',{className:'wa'},el('p',{},'C’est toi qui fixes ces heures. L’appli ne calcule pas de durée pour un glacier ou de l’escalade, et ne prévient personne à ta place.')),
    el('button',{type:'button',className:'bt',onclick:()=>{if(!prendre())return;close();fiche(c,h);say('Horaire gardé sur cet appareil.',3000)}},'Enregistrer'),el('button',{type:'button',className:'bt b',onclick:envoyer},'Envoyer à un proche'))};
  map.on('moveend',maj);
- return{maj,choisir,depuis}})();
+ return{maj,choisir,depuis,poser,tete,bloc,ic}})(); // les quatre dernières servent aussi à 39-escalade.js

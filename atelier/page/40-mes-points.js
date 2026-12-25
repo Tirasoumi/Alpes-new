@@ -1,9 +1,9 @@
 // ---------- Mes points ----------
 let pts=[],folders=[],cur=null,held=0,down=false;
 // Sans compte : gardé dans ce navigateur (local). Avec un compte : dans Firebase (remote), et le local y est versé.
-const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string',folders:p=>p&&p.id&&typeof p.name==='string',prefs:p=>p&&p.id&&Array.isArray(p.acts)};
+const okItem={points:p=>p&&p.id&&isFinite(p.lat)&&isFinite(p.lon),routes:p=>p&&p.id&&typeof p.data==='string',folders:p=>p&&p.id&&typeof p.name==='string',prefs:p=>p&&p.id&&Array.isArray(p.acts),seances:p=>p&&p.id&&typeof p.d==='string'&&Array.isArray(p.v)};
 const read=k=>{try{const o=JSON.parse(store.get(k));return Array.isArray(o)?o.filter(okItem[k]):[]}catch{return[]}};
-const local={points:read('points'),routes:read('routes'),folders:read('folders'),prefs:[]},remote={points:[],routes:[],folders:[],prefs:[]};let user=null,cloud=null;
+const local={points:read('points'),routes:read('routes'),folders:read('folders'),prefs:[],seances:read('seances')},remote={points:[],routes:[],folders:[],prefs:[],seances:[]};let user=null,cloud=null;
 const writeLocal=(k,v)=>{try{localStorage.setItem('alpes.'+k,JSON.stringify(v));local[k]=v;return true}catch{say('Impossible d’enregistrer : le stockage de ce navigateur est bloqué ou plein.',7000);return false}};
 const merged=k=>{const m=new Map(remote[k].map(p=>[p.id,p]));for(const p of local[k]){const q=m.get(p.id);if(!q||(p.maj||0)>(q.maj||0))m.set(p.id,p)}return[...m.values()]};
 const lists=()=>{pts=merged('points').map(p=>({name:'',note:'',alt:null,...p}));routes=merged('routes').map(p=>p.act==='pied'?{...p,act:'rando'}:p);folders=merged('folders').sort((a,b)=>a.name.localeCompare(b.name,'fr'));prefs();pins();shelf();rows();$('aq').hidden=!!user||OFFLINE;$('aq').textContent=`Sans compte : ${local.routes.length} itinéraire${local.routes.length>1?'s':''} sur ${FREE.routes} et ${local.points.length} point${local.points.length>1?'s':''} sur ${FREE.points}, gardés sur cet appareil.`;if(tracing)kind()};

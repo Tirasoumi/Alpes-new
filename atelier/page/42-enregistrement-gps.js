@@ -99,7 +99,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ...(user?[['act',favs().map(nomAct).join(', ')||'Aucune pour l’instant',()=>rub('act'),'activites']]:[]),
  ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
  ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
- ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)),()=>carnet(),'sorties'],
+ ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length),()=>carnet(),'sorties'],
  ['Mes groupes',SOR.dit()||POS.dit()||'Sorties, classement : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
  ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
  ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
@@ -108,7 +108,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).ma
  ['reg','Affichage, mise à jour, données personnelles',()=>rub('reg'),'reglages']];
  const ligne=([k,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),el('small',{},t)));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b},G=[['Ma montagne',l=>/^(act|sav|Mes sorties|Mes groupes|vit)$/.test(l[0])],['Préparer une course',l=>/^(Risque|Débuter|Comprendre)/.test(l[0])],['L’application',l=>/^(reg|Modération)$/.test(l[0])]];
  $('pm').replaceChildren(...G.flatMap(([t,f])=>[el('h2',{},t),el('div',{className:'grp'},...L.filter(f).map(ligne))]));
- const nbs=routes.reduce((t,p)=>t+logOf(p).length,0),haut=routes.reduce((t,p)=>t+logOf(p).length*(p.up||0),0);$('pst').replaceChildren(...[[nf.format(routes.length),routes.length>1?'itinéraires':'itinéraire'],[nf.format(nbs),nbs>1?'sorties':'sortie'],[haut<10000?nf.format(haut)+' m':nf.format(Math.round(haut/1000))+' km','de D+ en sortie']].map(([b,t])=>el('div',{},el('b',{},b),t)));$('rm').hidden=!user};
+ const nbs=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length,haut=routes.reduce((t,p)=>t+logOf(p).length*(p.up||0),0);$('pst').replaceChildren(...[[nf.format(routes.length),routes.length>1?'itinéraires':'itinéraire'],[nf.format(nbs),nbs>1?'sorties':'sortie'],[haut<10000?nf.format(haut)+' m':nf.format(Math.round(haut/1000))+' km','de D+ en sortie']].map(([b,t])=>el('div',{},el('b',{},b),t)));$('rm').hidden=!user};
 const pickF=(id,sel='pf',inp='nf')=>{const l=$(sel);l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$(inp).hidden=true;$(inp).value=''};
 for(const[sel,inp]of[['pf','nf'],['sf','sz'],['gf','gz'],['if','iz']])$(sel).onchange=e=>{const n=e.target.value==='+';$(inp).hidden=!n;if(n)$(inp).focus()};
 const picked=(sel,inp)=>{const d=$(sel).value;if(d!=='+')return d;const v=$(inp).value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$(inp).focus();return null}return newFolder(v)?.id??null};
