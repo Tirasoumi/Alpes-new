@@ -55,7 +55,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 - Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges et les descriptions déjà connus sont gardés.
-- Descriptions : environ une heure la première fois. Ensuite, seules les fiches corrigées depuis (numéro de version) sont relues. Ce qui manque attend le passage suivant.
+- Descriptions : deux à trois heures la première fois. Ensuite, seules les fiches corrigées depuis (numéro de version) sont relues. Ce qui manque attend le passage suivant.
 - Escalade : travail à part (« escalade »), après le reste, limité à 5 h. La première lecture (environ 19 000 fiches) demande probablement plusieurs passages : la carte est complète dès le premier si les sites sont tous lus, les textes manquants arrivent au passage suivant. Pour ne pas attendre un mois : onglet Actions, « Robot des données », partie « escalade ». Le nombre qui manque est dans `escalade.manque` et dans `journal.txt`.
 - GitHub met en pause un programme mensuel si le dépôt ne bouge plus pendant 60 jours. Il suffit de le relancer dans l'onglet Actions.
 - L'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». Effacer la branche `donnees` retire la copie.
