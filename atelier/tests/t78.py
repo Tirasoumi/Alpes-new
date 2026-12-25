@@ -58,7 +58,7 @@ with sync_playwright() as p:
       px=lambda a,o:(256*2**15*(o+180)/360,256*2**15*(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2)
       x,y=px(la,lo);x0,y0=px(45.504,6.674);pg.mouse.click(195+x-x0,400+y-y0);pg.wait_for_selector('#kl .aj');pg.wait_for_timeout(400);return kl()
     dit('fiche de piste',fiche(45.504,6.672),'Bleuet','Se rendre au départ de cette piste');pg.screenshot(path=f'/tmp/essais/t78-fiche-{TH}.png')
-    pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('piste : guidage lancé',gui(),'Prends','Télésiège Alpha');egal('sans aperçu',pg.is_visible('#kl'),False);pg.screenshot(path=f'/tmp/essais/t78-depart-{TH}.png');pg.click('#gui .cx')
+    pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('piste : guidage lancé',gui(),'Prends','Télésiège Alpha');egal('sans aperçu',pg.is_visible('#kl'),False);pg.clock.run_for(3000);egal('pas de faux « Guidage interrompu »','interrompu' in pg.inner_text('#msg'),False);pg.screenshot(path=f'/tmp/essais/t78-depart-{TH}.png');pg.click('#gui .cx')
     M['b']=None;va(45.4999,6.6802);fiche(45.504,6.672);pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');dit('ouvertures inconnues, dit',pg.inner_text('#msg'),'Ouvertures du jour inconnues');pg.click('#gui .cx')
     M['b']=bulletin(('ALPHA','BETA'));fiche(45.504,6.672);pg.click('#kl .aj');pg.wait_for_function("kl.innerText.includes('Pas de trajet en ce moment')");egal('pas de trajet : pas de guidage',pg.is_visible('#gui'),False);pg.click('#kl .cx')
     M['b']=bulletin();va(45.504,6.68);dit('fiche de remontée',fiche(45.504,6.68),'Se rendre au départ de cette remontée')

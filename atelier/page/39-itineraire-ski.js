@@ -193,6 +193,6 @@ const PISTER=(()=>{
   g.tic=setInterval(()=>{if(G!==g)return;if(!document.hidden||g.w!=null)afficher();if(Date.now()-g.lu>=3e5)relire()},5000);veiller()};
  const arreter=()=>{if(!G)return;const g=G;G=null;g.stop?.();if(!g.fini)lacher(g);if(g.id!=null)navigator.geolocation.clearWatch(g.id);clearInterval(g.tic);clearTimeout(g.dt);g.verrou?.release?.();store.set('ski.guide','');ecran.hidden=true;document.body.classList.remove('gui')};
  // Page rechargée pendant un guidage de moins de 3 heures : on propose de le reprendre
- setTimeout(()=>{let g=null;try{g=JSON.parse(store.get('ski.guide')||'null')}catch{}if(!g?.B||Date.now()-g.t>3*36e5)return void(g&&store.set('ski.guide',''));if(ouvert||tracing)return;say(`Guidage interrompu vers ${g.B.n}.`,15000,['Reprendre',()=>{store.set('ski.guide','');A=null;B=g.B;ouvert=true;court=true;montrer();moi()}])},2500);
+ setTimeout(()=>{let g=null;try{g=JSON.parse(store.get('ski.guide')||'null')}catch{}if(!g?.B||Date.now()-g.t>3*36e5)return void(g&&store.set('ski.guide',''));if(ouvert||tracing||G)return;say(`Guidage interrompu vers ${g.B.n}.`,15000,['Reprendre',()=>{store.set('ski.guide','');A=null;B=g.B;ouvert=true;court=true;montrer();moi()}])},2500);
   $('ms').onclick=()=>{menu(false);montrer()};
  return{clic,rouvrir,vers,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();
