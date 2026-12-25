@@ -1,8 +1,9 @@
 {
  "79": [
-  ["Une barre plus simple sous la recherche", "Fond de carte, puis Massifs, puis tes activités. Pour voir un groupe sur la carte, passe par sa page, dans Profil, « Mes groupes »."],
-  ["Pentes et refuges dans « Fond de carte »", "Ouvre « Fond de carte » : Pentes 30° et Refuges.info sont en haut du panneau."],
-  ["Des repères plus lisibles sur la carte", "Refuges, courses, voies et cascades passent en bleu foncé, pour ne plus les confondre avec tes points."]
+  ["Une barre plus simple sous la recherche", "Fond de carte, Massifs, puis tes activités. Pentes 30° et Refuges.info sont dans « Fond de carte ». Un groupe se montre sur la carte depuis sa page."],
+  ["Guidage à ski, téléphone verrouillé", "Dans l’appli Android, la consigne s’écrit dans une notification, sans voix : autorise les notifications. « Se rendre au départ », sur une piste, lance le guidage."],
+  ["Le tracé des courses d’alpinisme", "Ouvre une course : son tracé s’affiche seul sur la carte, à plat ou en 3D, quand Camptocamp l’a. Environ une course sur cinq pour l’instant."],
+  ["Des repères plus clairs, un rendez-vous qui s’enlève", "Refuges et courses passent en bleu foncé. Le bouton retour enlève le point de rendez-vous de la carte, ou touche-le, puis « Enlever de la carte »."]
  ],
  "78": [
   ["Personnalise ton groupe", "Ajoute une photo, une description et vos activités. Le créateur et les administrateurs les changent depuis la page du groupe."],
