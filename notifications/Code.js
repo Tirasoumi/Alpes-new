@@ -19,6 +19,7 @@ function doPost(e) {
 function doGet() { return ContentService.createTextOutput('GROSSECARTE'); }
 // À lancer une fois depuis l'éditeur, pour donner les autorisations. N'envoie rien à personne
 function autoriser() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const p = ['firestore.googleapis.com/v1/' + BASE + '/codes?pageSize=1', 'fcm.googleapis.com/v1/projects/' + PROJET + '/messages:send'];
   const lu = UrlFetchApp.fetch('https://' + p[0], { headers: moi_(), muteHttpExceptions: true }).getResponseCode();
   // Un essai à blanc vers une adresse qui n'existe pas : 400 veut dire « droit d'envoyer, mais adresse fausse »
