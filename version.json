@@ -1,8 +1,8 @@
 {
- "version": 81,
+ "version": 82,
  "natif": 1,
  "fichiers": {
-  "index.html": "29dd6a78949f954b0feea6185b6a6370f3210d610b5ef06d0cd556f978491e31",
+  "index.html": "7a96102ebb531dcfefd4400517baa65e9188e2618824a3b49ab8d50b8e0e86d3",
   "firebase.js": "4466736157c76a67d2a040cac76da4fc2e6ee4a79f87ca12df6dff025adfa945",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -15,6 +15,21 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 82,
+   "t": [
+    "Une carte dégagée",
+    "Un nouveau profil",
+    "Des fiches qui coulissent",
+    "Tes itinéraires en images"
+   ],
+   "d": [
+    "Tes activités dans un seul bouton, les outils à droite, et une barre en bas : Explorer, Tracer, Enregistrer, Profil.",
+    "Ta montée de la saison avance sur la crête de la Grande Casse. Fais défiler pour voir ton profil et tes sorties.",
+    "Fais glisser la fiche d’un itinéraire pour l’agrandir ou la réduire, puis touche Démarrer.",
+    "Chaque sauvegarde a sa petite carte, et un œil pour la montrer ou la cacher."
+   ]
+  },
   {
    "v": 81,
    "t": [
@@ -131,21 +146,10 @@
     "Celui qui a créé le groupe nomme des administrateurs, qui l’aident à le gérer.",
     "Les chiffres viennent des sorties enregistrées au GPS. Tu peux choisir de ne pas compter dans le classement."
    ]
-  },
-  {
-   "v": 72,
-   "t": [
-    "Un seul pseudo, le même dans tes groupes et sur les refuges",
-    "Une photo de profil, vue seulement par les membres de tes groupes"
-   ],
-   "d": [
-    "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés.",
-    "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "98a98be809912e4b19cbc4621102f8e7f4e8ae1e",
+  "index.html": "33738260c183c38e489473fb3f0c4d0b510972c6",
   "firebase.js": "b4321d692ee8c639f9c849a485303388328f3607",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",

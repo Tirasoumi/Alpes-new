@@ -38,7 +38,7 @@ with sync_playwright() as p:
     def va(t):pg.evaluate("t=>document.querySelector(`.esc[aria-label^='${t}']`).click()",t);pg.wait_for_timeout(300)
     TOUT=['Bois aux Blocs, bloc, 20 voies','Falaise dure, falaise, 1 voie','La Dalle du Test, falaise, 52 voies','Paroi des Essais, grande voie, 3 voies','Tour Jaune, grande voie, 2 voies']
     # Carte
-    egal('éteint',MK(),[]);pg.click('#chips [data-k=escalade]');pg.wait_for_timeout(1000);egal('carte',MK(),TOUT);dit('source citée',pg.inner_text('.leaflet-control-attribution'),'Camptocamp');dit('bouton',pg.inner_text('#cc'),'Choisir une voie');dit('mode d’emploi',msg(),'Falaises, grandes voies et blocs');ph('carte')
+    egal('éteint',MK(),[]);pg.evaluate("document.querySelector('#chips [data-k=escalade]').click()");pg.wait_for_timeout(1000);egal('carte',MK(),TOUT);dit('source citée',pg.inner_text('.leaflet-control-attribution'),'Camptocamp');dit('bouton',pg.inner_text('#cc'),'Choisir une voie');dit('mode d’emploi',msg(),'Falaises, grandes voies et blocs');ph('carte')
     pg.click('#cc .q');dit('guide',gd(),'libre','xposition');pg.click('#gdx')
     # Choisir
     pg.locator('#cc [data-c=escalade]').click();pg.wait_for_timeout(300);dit('choix',gd(),'Ce que tu cherches','Tu grimpes jusqu’à','Équipement en place','Orientation','Voir 5 grandes voies et 3 sites');zones('choix');ph('choix')
@@ -64,8 +64,8 @@ with sync_playwright() as p:
     G('Supprimer').click();pg.wait_for_timeout(200);pg.locator('.jo button').last.click();pg.wait_for_timeout(400);egal('supprimée','La Belle' in gd(),False);egal('effacée du compte',pg.evaluate("Object.keys(JSON.parse(localStorage.zD).seances||{}).length"),0);pg.click('#gdx');pg.wait_for_timeout(200)
     # Textes en panne, choix gardé, 3D, sans copie
     pg.evaluate("caches.delete('grossecarte-copie-1')");M['texte']='down';pg.evaluate("localStorage['alpes.view']='[45.905,6.884,14]'");pg.reload();pg.wait_for_timeout(2000);dit('choix gardé',pg.inner_text('#cc'),'5c');pg.locator('#cc [data-c=escalade]').click();G('Tout effacer').click();pg.wait_for_timeout(200);pg.click('#gdb .bt');pg.wait_for_timeout(300);egal('tout revenu',MK(),TOUT);va('La Dalle');pg.wait_for_timeout(500);dit('panne',kl(),'n’a pas pu être lue','Réessayer');M.pop('texte');K('Réessayer').click();pg.wait_for_timeout(500);dit('réessayé',kl(),'Trois secteurs');pg.click('#kl .cx')
-    pg.evaluate("document.querySelector('#td').click()");pg.wait_for_timeout(3500);egal('en 3D',len(MK())>1,True);pg.click('#td');pg.wait_for_timeout(500);pg.click('#chips [data-k=escalade]');pg.wait_for_timeout(300);egal('éteint de nouveau',MK(),[])
-    M['sans']=1;pg.evaluate("caches.delete('grossecarte-copie-1')");pg.reload();pg.wait_for_timeout(1500);pg.click('#chips [data-k=escalade]');pg.wait_for_timeout(900);dit('robot pas encore passé',msg(),'pas encore dans la copie');M.pop('sans')
+    pg.evaluate("document.querySelector('#td').click()");pg.wait_for_timeout(3500);egal('en 3D',len(MK())>1,True);pg.click('#td');pg.wait_for_timeout(500);pg.evaluate("document.querySelector('#chips [data-k=escalade]').click()");pg.wait_for_timeout(300);egal('éteint de nouveau',MK(),[])
+    M['sans']=1;pg.evaluate("caches.delete('grossecarte-copie-1')");pg.reload();pg.wait_for_timeout(1500);pg.evaluate("document.querySelector('#chips [data-k=escalade]').click()");pg.wait_for_timeout(900);dit('robot pas encore passé',msg(),'pas encore dans la copie');M.pop('sans')
     M['copie']='down';pg.evaluate("caches.delete('grossecarte-copie-1')");pg.reload();pg.wait_for_timeout(2000);egal('sans copie',MK(),[]);dit('dit',msg(),'n’ont pas pu être lues');c.close()
   b.close()
 print('errors',er)

@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-(cd atelier/page && cat [1-9]*.js) | sed 's#^<script>{##; s#^}</script></body></html>##; s#/\*BORDERS\*/#{}#' | (echo '{'; cat; echo '}') > "$T/page.js"
+(cd atelier/page && cat [1-9]*.js) | sed 's#^<script>{##; s#^}</script></body></html>##; s#/\*BORDERS\*/#{}#; s#/\*CRETE\*/#[0,0]#' | (echo '{'; cat; echo '}') > "$T/page.js"
 sed 's#/\*BORDERS\*/#{}#' src/calc.js > "$T/calc.js"
 node --check "$T/page.js"; node --check "$T/calc.js"; node --check src/partage.js
 python3 atelier/icones/planche.py

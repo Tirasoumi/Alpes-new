@@ -22,7 +22,7 @@ with sync_playwright() as p:
     def ouvre(n):
       if pg.is_visible('#sc'):pg.click('#sc')
       if not pg.is_visible('#fo'):
-        pg.click('#fb');pg.evaluate("document.querySelector('#prb').offsetParent&&document.querySelector('#prb').click()");pg.locator('#pm button',has_text='itinéraire').first.click()
+        pg.click('#fb');pg.evaluate("document.querySelector('#prb').offsetParent&&document.querySelector('#prb').click()");pg.locator('#pm button',has_text='Mes sauvegardes').first.click()
       if not pg.locator('#fo button',has_text='Essai '+n).count():pg.locator('#fo button',has_text='Itinéraires').first.click()
       pg.locator('#fo button',has_text='Essai '+n).first.click();pg.wait_for_timeout(500)
     si=lambda:pg.inner_text('#si');traits=lambda:pg.evaluate("[...new Set([...document.querySelectorAll('.leaflet-saved-pane path')].map(e=>e.getAttribute('stroke')))]")
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     ouvre('rando');dit('à pied inchangé',si(),'3 h 55');ouvre('gravel');dit('gravel inchangé',si(),'1 h 05');ouvre('vtt');dit('VTT, descente à part',si(),'1 h 25');dit('explication',pg.inner_text('#sk'),'1500 m/h en descente','Descente 20 min')
     # Pente : éteinte au départ, puis gardée
     egal('éteinte',[pg.is_checked('#ptc'),pg.is_visible('#ptl')],[False,False]);n0=len(traits());ph('fiche');pg.check('#ptc');pg.wait_for_timeout(200)
-    T=traits();egal('couleurs en plus',len(T)>n0,True);egal('montée et descente',['rgb(208,56,111)' in T,'rgb(95,127,156)' in T],[True,True]);egal('case et texte côte à côte',pg.evaluate("[ptc.offsetWidth,ptc.nextElementSibling.offsetWidth>150,ptq.firstElementChild.offsetHeight]"),[22,True,44]);egal('au-dessus des autres',pg.evaluate("(l=>/^rgb/.test(l[l.length-1]))([...document.querySelectorAll('.leaflet-saved-pane path')].filter(e=>+e.getAttribute('stroke-opacity')>0).map(e=>e.getAttribute('stroke')))"),True);dit('légende',pg.inner_text('#ptl'),'descente 20 %','plat','montée 20 %');egal('profil en couleur',pg.locator('#pr svg path[fill^=rgb]').count()>50,True);ph('pente')
+    T=traits();egal('couleurs en plus',len(T)>n0,True);egal('montée et descente',['rgb(208,56,111)' in T,'rgb(95,127,156)' in T],[True,True]);egal('case et texte côte à côte',pg.evaluate("[ptc.offsetWidth,ptc.nextElementSibling.offsetWidth>150,ptq.firstElementChild.offsetHeight]"),[22,True,44]);egal('au-dessus des autres',pg.evaluate("(l=>/^rgb/.test(l[l.length-1]))([...document.querySelectorAll('.leaflet-saved-pane path')].filter(e=>+e.getAttribute('stroke-opacity')>0&&e.getAttribute('fill')==='none').map(e=>e.getAttribute('stroke')))"),True);dit('légende',pg.inner_text('#ptl'),'descente 20 %','plat','montée 20 %');egal('profil en couleur',pg.locator('#pr svg path[fill^=rgb]').count()>50,True);ph('pente')
     pg.locator('#sk .lk').click();pg.wait_for_timeout(300);egal('VTT choisi',pg.input_value('#vs'),'vtt')
     egal('ancien réglage complété',[pg.input_value(f'#v{i} input') for i in range(3)],['13','550','1500']);egal('sans moteur',pg.locator('#ve [aria-pressed=true]').inner_text(),'Sans moteur')
     pg.locator('#ve button',has_text='Électrique').click();egal('électrique',pg.input_value('#v1 input'),'1000');dit('prévenu',pg.inner_text('#vn'),'estimation');ph('electrique')

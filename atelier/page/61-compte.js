@@ -23,7 +23,7 @@ else $('at').textContent='Le compte n’est disponible que sur la version en lig
 
 // Bouton « retour » d'Android : ferme ce qui est ouvert, du plus récent au plus ancien. Renvoie faux s'il n'y a rien à fermer.
 // « Retour » annule le dernier clic : la première couche ouverte se ferme. Rend l'action à faire, ou rien
-const recul=()=>{const vu=i=>!$(i).hidden,hit=i=>()=>$(i).click();if(vu('vis'))return hit('via');
+const recul=()=>{const vu=i=>!$(i).hidden,hit=i=>()=>$(i).click();if(vu('vis'))return hit('via');if(vu('acl'))return()=>actes(false);
  if(vu('mjp'))return hit('mjn');if(bub)return()=>bubble(null);if(vu('gt'))return hit('gtl');if(vu('gd'))return reculer;if(vu('wel'))return hit('wl');if(vu('ig'))return()=>importer(false);if(vu('menu'))return()=>menu(false);
  if(vu('prof'))return vu('prb')?hit('prb'):()=>panel('');if(vu('kl'))return()=>{panel('');document.body.classList.remove('pin')};if(vu('set')||vu('mas'))return()=>{panel('');sheet(null,true)};
  if(document.body.classList.contains('seek')||$('res').textContent)return()=>seek(false);if(cur)return()=>card(null);if(look)return()=>{const H=look.known&&depuis;sheet(null,true);if(H)liste(H)};

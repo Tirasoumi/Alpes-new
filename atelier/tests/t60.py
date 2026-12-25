@@ -43,7 +43,12 @@ with sync_playwright() as p:
       pg.evaluate("document.querySelector('#cb').click()")
       # Enregistrer une sortie
       pg.click('#rt') if pg.is_visible('#rt') else None;pg.wait_for_timeout(300);pg.click('#mg');pg.wait_for_timeout(200);pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();bt('Démarrer').click();pg.wait_for_timeout(300)
-      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.wait_for_timeout(300);pg.click('#ep');pg.click('#ef');pg.wait_for_selector('#gdb .gb',timeout=20000)
+      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.wait_for_timeout(300);pg.click('#ep')
+      # En pause, petit panneau : les chiffres restent et la poignée ne gêne aucun bouton, même sur un petit téléphone
+      for w in (360,390):
+        pg.set_viewport_size({'width':w,'height':800});pg.click('#eg');pg.wait_for_timeout(200);egal('petit panneau',pg.evaluate("enr.className.includes('gr')"),False);dit('pause réduite',pg.inner_text('#enr').replace('\xa0',' ').replace('\u202f',' '),'En pause','km','Reprendre','Terminer')
+        egal('boutons libres',pg.evaluate("['ep','ef'].filter(i=>{const r=document.getElementById(i).getBoundingClientRect();return r.height<44||r.right>enr.getBoundingClientRect().right||[[.2,.1],[.5,.1],[.8,.1],[.5,.5],[.2,.9],[.8,.9]].some(([x,y])=>document.elementFromPoint(r.left+r.width*x,r.top+r.height*y)?.id!==i)})"),[]);ph(f'pause-{w}');pg.click('#eg');egal('grand panneau',pg.evaluate("enr.className.includes('gr')"),True)
+      pg.click('#ef');pg.wait_for_selector('#gdb .gb',timeout=20000)
       g=json.loads(pg.evaluate("(()=>{const r=JSON.parse(localStorage.zD).routes;return Object.values(r).find(x=>x.gps).gps})()"));print('sortie',{k:g.get(k) for k in('nb','ds','dr','dd','vm','pi','hi','d','dur','mov')})
       egal('une descente, pas la cabine',g['nb'],1);egal('piste reconnue',g.get('pi'),['Mira|easy']);egal('distance sans remontées',1050<g['ds']<1500,True);egal('dénivelé',270<=g['dr']<=310,True);egal('saut du GPS écarté',30<g['vm']<60,True)
       pg.clock.run_for(3500);pg.wait_for_timeout(500);x=moi();egal('envoyé tout seul',bool(x),True)

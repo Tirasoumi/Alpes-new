@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Assemble index.html à partir de atelier/page/, dans l'ordre des noms de fichiers."""
-import glob, os, re
+import base64, glob, os, re
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(ICI)
 lire = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
+image = lambda n: base64.b64encode(open(os.path.join(ICI, 'lib', n), 'rb').read()).decode()
 
 s = ''.join(lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
 css = re.sub(r'url\((?!data)[^)]*\)', 'none', lire(ICI, 'lib', 'leaflet.css'))
 js = lire(ICI, 'lib', 'leaflet.js').replace('//# sourceMappingURL=leaflet.js.map', '')
 for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/', lire(RACINE, 'src', 'partage.js')), ('/*CALC*/', lire(RACINE, 'src', 'calc.js')),
-             ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', lire(ICI, 'lib', 'frontieres.json'))):
+             ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', lire(ICI, 'lib', 'frontieres.json')),
+             ('/*GRANDE_CASSE*/', image('grande-casse.webp')), ('/*CRETE*/', lire(ICI, 'lib', 'grande-casse-crete.json'))):
     s = s.replace(a, b)
 
 # Ce qui n'existe qu'en ligne : installation, icône, couleur de la barre, hors connexion

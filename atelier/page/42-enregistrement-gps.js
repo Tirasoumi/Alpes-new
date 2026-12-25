@@ -11,7 +11,7 @@ const ENR=(()=>{
  const poserPt=q=>{P.push(q);compter(q);bloc();if(!document.hidden){dessiner();suivreCarte(q)}};
  const dessiner=()=>{gE.clearLayers();if(!E)return;if(!three){const l=ligne.filter(x=>x.length>1),o={interactive:false,smoothFactor:1.5};L.polyline(l,{...o,color:teint('--bord'),weight:7,opacity:.9}).addTo(gE);L.polyline(l,{...o,color:teint('--carte'),weight:4}).addTo(gE)}n0++;mirror()};
  const ici=q=>{if(dot)dot.setLatLng(q);else dot=L.marker(q,{interactive:false,icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map)};
- const suivreCarte=q=>{ici([q[0],q[1]]);if(!suivi||tracing||look||cur||!$('prof').hidden)return;const p=map.latLngToContainerPoint([q[0],q[1]]),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-s.y/2)>s.y*.18)map.panTo([q[0],q[1]])};
+ const suivreCarte=q=>{ici([q[0],q[1]]);if(!suivi||tracing||look||cur||!$('prof').hidden)return;const p=map.latLngToContainerPoint([q[0],q[1]]),s=map.getSize(),h=grand&&innerWidth<800?$('enr').offsetHeight:0,y=s.y-h;if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-y/2)>y*.18)map.panTo(h?map.containerPointToLatLng([p.x,p.y+h/2]):[q[0],q[1]])};
  map.on('dragstart',()=>{suivi=false});
  const recu=c=>{if(!E||E.etat!=='cours')return;signal=Date.now();if(c.acc>40){E.flou=true;return}E.flou=false;if(!E.t0)E.t0=c.t;vit=c.v!=null&&c.v>=0?c.v:null;
   const q=[r6(c.la),r6(c.lo),c.z==null?null:Math.round(c.z*10)/10,Math.round((c.t-E.t0)/100)/10,vit==null?null:Math.round(vit*10)/10,0],l=P[P.length-1];
@@ -27,10 +27,17 @@ const ENR=(()=>{
  // Dans un navigateur, le suivi s'arrête si l'écran s'éteint : on le garde allumé
  const veille=async()=>{if(window.Native||E?.etat!=='cours'||document.hidden)return;try{verrou=await navigator.wakeLock?.request('screen')}catch{}};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E){veille();dessiner();panneau()}});
- const panneau=()=>{const on=!!E&&E.etat!=='fini';$('enr').hidden=!on;document.body.classList.toggle('enr',on);if(!on)return;const p=E.etat==='pause';$('enr').classList.toggle('off',p);$('en1').textContent=chrono(ecoule());$('en2').textContent=p?`En pause · ${nk.format(D/1000)} km`:`${nk.format(D/1000)} km · D+ ${nf.format(U)} m`;
-  const vieux=Date.now()-signal>12000;$('en3').textContent=!P.length?'GPS…':vit==null||vieux?'–':v1(vieux?0:vit*3.6);const z=P[P.length-1]?.[2];$('en4').textContent=!P.length?'Recherche du signal':vieux&&Date.now()-signal>30000||E.flou?'Signal faible':z!=null?`${nf.format(z-(E.dz??0))} m`:'';$('ep').textContent=p?'Reprendre':'Pause';$('ef').hidden=!p};
+ // Grand affichage : l'altitude, ce qui reste à monter sur l'itinéraire suivi, et le profil qui se remplit. Déplacer la carte le réduit
+ let grand=false,rang=0;const agrandir=o=>{grand=o;panneau()};map.on('dragstart',()=>{if(E&&grand)agrandir(false)});
+ const reste=()=>{const p=E.iti&&trajet(E.iti),t=p&&lineOf(p),q=P[P.length-1];if(!t||t.length<2||t.some(x=>x[2]==null))return null;let b=null;if(q){const cherche=a=>{for(let i=a;i<t.length;i++){const d=dist(q,t[i]);if(!b||d<b[0]-5)b=[d,i]}};cherche(Math.max(0,rang-20));if(b[0]>80){b=null;cherche(0)}if(b[0]<=80)rang=b[1]}const i=rang;let u=0,r=t[i][2];for(let j=i+1;j<t.length;j++){if(t[j][2]-r>=8){u+=t[j][2]-r;r=t[j][2]}else if(r-t[j][2]>=8)r=t[j][2]}return{t,i,u,loin:!!b&&b[0]>80}};
+ const large=()=>{const z=P[P.length-1]?.[2],R=reste();$('ez').textContent=z!=null?nf.format(z-(E.dz??0)):'–';$('ez').hidden=z==null;$('eu').textContent=z!=null?'mètres':'Altitude inconnue';$('er').textContent=!R?'':R.loin?'Loin du tracé prévu':P.length?`encore ${nf.format(R.u)} m à monter`:`${nf.format(R.u)} m à monter`;$('eq').hidden=!R;if(!R)return;
+  const D=[0];for(let i=1;i<R.t.length;i++)D.push(D[i-1]+dist(R.t[i-1],R.t[i]));let a=1/0,b=-1/0;for(const q of R.t){a=Math.min(a,q[2]);b=Math.max(b,q[2])}const T=D[D.length-1]||1,h=Math.max(100,b-a),X=i=>(D[i]/T*320).toFixed(1),s=Math.ceil(R.t.length/160),I=R.t.map((_,i)=>i).filter(i=>i%s===0||i===R.t.length-1),l='M'+I.map(i=>X(i)+' '+(70-(R.t[i][2]-a)/h*62).toFixed(1)).join('L');
+  $('eq').innerHTML=`<svg viewBox="0 0 320 74" preserveAspectRatio="none" aria-hidden="true"><clipPath id="eqc"><path d="M0 0H${X(R.i)}V74H0z"/></clipPath><path d="${l}V74H0z" opacity=".16"/><path d="${l}V74H0z" opacity=".45" clip-path="url(#eqc)"/><path class="l" d="${l}"/></svg>`};
+ $('eg').onclick=()=>agrandir(!grand);
+ const panneau=()=>{const on=!!E&&E.etat!=='fini';$('enr').hidden=!on;document.body.classList.toggle('enr',on);if(!on){document.body.classList.remove('egr');return}const p=E.etat==='pause';$('enr').classList.toggle('off',p);$('en1').textContent=chrono(ecoule());$('en2').textContent=p?`En pause · ${nk.format(D/1000)}\u00a0km`:`${nk.format(D/1000)} km · D+ ${nf.format(U)} m`;
+  const vieux=Date.now()-signal>12000;$('en3').textContent=!P.length?'GPS…':vit==null||vieux?'–':v1(vieux?0:vit*3.6);const z=P[P.length-1]?.[2];$('en4').textContent=!P.length?'Recherche du signal':vieux&&Date.now()-signal>30000||E.flou?'Signal faible':z!=null?`${nf.format(z-(E.dz??0))} m`:'';$('ep').textContent=p?'Reprendre':'Pause';$('ef').hidden=!p;$('enr').classList.toggle('gr',grand);document.body.classList.toggle('egr',grand);$('eg').setAttribute('aria-expanded',grand);$('eg').setAttribute('aria-label',grand?'Réduire les chiffres':'Agrandir les chiffres');$('ea').hidden=!grand;if(grand)large();else $('eq').hidden=true};
  const battre=()=>{clearInterval(tic);tic=setInterval(()=>{if(!document.hidden)panneau()},1000);panneau()};
- const demarrer=act=>{MESURE.vu('gps');E={act,etat:'cours',ec:0,dep:Date.now()};P=[];ligne=[];D=U=0;H=ref=vit=vu=null;trou=true;suivi=true;signal=Date.now();vider();garder();store.set('enr.act',act);close();panel('');sheet(null,true);capter();battre();dessiner();say(window.Native?'C’est parti. Tu peux verrouiller le téléphone, le suivi continue.':'C’est parti. Garde cette page ouverte : dans un navigateur, le suivi s’arrête quand l’écran s’éteint.',7000)};
+ const demarrer=(act,iti)=>{MESURE.vu('gps');grand=true;rang=0;E={act,...(iti?{iti}:{}),etat:'cours',ec:0,dep:Date.now()};P=[];ligne=[];D=U=0;H=ref=vit=vu=null;trou=true;suivi=true;signal=Date.now();vider();garder();store.set('enr.act',act);close();panel('');sheet(null,true);capter();battre();dessiner();say(window.Native?'C’est parti. Tu peux verrouiller le téléphone, le suivi continue.':'C’est parti. Laisse l’écran allumé sur cette page, sinon le suivi s’arrête.',7000)};
  const pause=()=>{if(E?.etat!=='cours')return;E.ec+=Date.now()-E.dep;E.etat='pause';trou=true;relacher();verrou?.release?.();garder();panneau()},reprendre=()=>{if(!E)return;E.etat='cours';E.dep=Date.now();signal=Date.now();trou=true;suivi=true;garder();capter();battre()};
  // ---- Analyse
  const mediane=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[b.length>>1]:0};
@@ -85,32 +92,36 @@ const ENR=(()=>{
  const choisir=()=>{if(E)return say('Un enregistrement est déjà en cours.',4000);if(full('routes'))return gate('routes',choisir);page('enregistrer',()=>choisir());const F=favs(),A=[...F,...ACT.filter(a=>!F.includes(a))];let k=A.includes(store.get('enr.act'))?store.get('enr.act'):A[0];
   const B=A.map(a=>{const b=el('button',{type:'button','aria-pressed':String(a===k),onclick:()=>{k=a;B.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}},a==='autre'?'':ICO(a),nomAct(a));return b});
   vue('Enregistrer une trace',el('section',{},el('h2',{},'Quelle activité ?'),el('p',{className:'so'},window.Native?'Le GPS suit ta sortie, même téléphone verrouillé. Ne ferme pas l’appli depuis la liste des applis récentes.':'Dans un navigateur, garde la page ouverte et l’écran allumé. L’appli Android, elle, enregistre écran éteint.')),el('div',{className:'ga',role:'group','aria-label':'Activité'},...B),el('button',{type:'button',className:'bt',onclick:()=>demarrer(k)},'Démarrer'))};
- $('mg').onclick=()=>{menu(false);choisir()};$('ep').onclick=()=>E?.etat==='cours'?pause():reprendre();$('ef').onclick=()=>finir();
+ // Depuis la fiche d'un itinéraire : même activité, et l'avancement se lit sur son profil
+ const partir=p=>{if(E)return say('Un enregistrement est déjà en cours.',4000);if(full('routes'))return gate('routes',()=>partir(p));mask(p.id,false);mask(keyOf(p),false);demarrer(ACT.includes(p.act)?p.act:'autre',p.id);pins()};
+ $('mg').onclick=$('eb').onclick=()=>{menu(false);choisir()};$('ep').onclick=()=>E?.etat==='cours'?pause():reprendre();$('ef').onclick=()=>finir();
  // Enregistrement interrompu (appli fermée, page rechargée) : on le retrouve
  const retrouver=()=>{let e=null;try{e=JSON.parse(store.get('enr'))}catch{}if(!e?.act)return;E=e;P=[];for(let b=0;;b++){const t=store.get('enr.'+b);if(t==null)break;try{P.push(...JSON.parse(t))}catch{break}}const Q=P;P=[];for(const q of Q){P.push(q);compter(q)}vu=P[P.length-1]||null;trou=true;
   if(E.etat==='cours'){const f=P.length?E.t0+P[P.length-1][3]*1000:E.dep;E.ec+=Math.max(0,f-E.dep);E.dep=Date.now();reprendre();say('Enregistrement retrouvé, le suivi reprend. Ce que tu as fait entre-temps n’est pas compté.',7000)}else{E.etat='pause';battre()}dessiner()};
- return{descentes,choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true}}})();
-const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null;
-const rub=k=>{here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;$('ac').hidden=$('pm').hidden=!!k;$('prb').hidden=!k;$('prof').classList.toggle('tete',!k);$('pst').hidden=!!k;$('prt').textContent=k?RUB[k][1]:'Profil';$('prof').scrollTop=0;rows()};
-$('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null)};
+ return{descentes,partir,choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true}}})();
+const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null,plusHaut=0;
+// k : une rubrique, ou rien pour l'accueil du profil. haut : où reprendre la lecture
+const rub=(k,haut=0)=>{const p=$('prof');if(k&&!here)plusHaut=p.scrollTop;here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;for(const i of['pm','cou','pst','pcr'])$(i).hidden=!!k;$('ac').hidden=user?k!=='reg':!!k;$('prb').hidden=!k;p.classList.toggle('tete',!k);$('prt').textContent=k?RUB[k][1]:AVIS.pseudo||'Profil';rows();p.scrollTop=haut;SAISON.defile()};
+$('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null,plusHaut)};
 // Jour, nuit, ou selon le soleil
 const themes=()=>{$('th').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.t===Theme.choix));b.onclick=()=>{Theme.poser(b.dataset.t);themes()}});$('tn').textContent=Theme.choix==='auto'?`Clair le jour, sombre une fois le soleil couché. En ce moment : ${Theme.nuit?'nuit':'jour'}.`:Theme.choix==='nuit'?'Toujours sombre. La carte, elle, garde ses couleurs.':'Toujours clair, même la nuit.';};themes();addEventListener('theme',themes);
-const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=[...new Set(Object.keys(mine).map(k=>ACTS[k.replace(/-e$/,'')].name))],L=[
- ...(user?[['act',favs().map(nomAct).join(', ')||'Aucune pour l’instant',()=>rub('act'),'activites']]:[]),
- ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
- ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
- ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length),()=>carnet(),'sorties'],
- ['Mes groupes',SOR.dit()||POS.dit()||'Sorties, classement : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
- ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
- ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
- ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],
- ...(AVIS.modo?[['Modération',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
- ...(cloud?.donnerAvis?[['Donner mon avis',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
- ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli',SUI.aLire?SUI.aLire+' avis à lire':'Utilisation et avis reçus',()=>SUI.resume(),'suivi']]:[]),
- ['reg','Affichage, mise à jour, données personnelles',()=>rub('reg'),'reglages']];
- const ligne=([k,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),el('small',{},t)));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b},G=[['Ma montagne',l=>/^(act|sav|Mes sorties|Mes groupes|vit)$/.test(l[0])],['Préparer une course',l=>/^(Risque|Débuter|Comprendre)/.test(l[0])],['L’application',l=>/^(reg|Modération|Donner mon avis|Suivi de l’appli)$/.test(l[0])]];
- $('pm').replaceChildren(...G.flatMap(([t,f])=>[el('h2',{},t),el('div',{className:'grp'},...L.filter(f).map(ligne))]));
- const nbs=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length,haut=routes.reduce((t,p)=>t+logOf(p).length*(p.up||0),0);$('pst').replaceChildren(...[[nf.format(routes.length),routes.length>1?'itinéraires':'itinéraire'],[nf.format(nbs),nbs>1?'sorties':'sortie'],[haut<10000?nf.format(haut)+' m':nf.format(Math.round(haut/1000))+' km','de D+ en sortie']].map(([b,t])=>el('div',{},el('b',{},b),t)));$('rm').hidden=!user};
+const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n):'',S=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length;
+ // [rubrique ou titre, nombre à droite, phrase en dessous s'il se passe quelque chose, action, icône]
+ const G=[[['sav',compte(routes.length+pts.length),'',()=>rub('sav'),'sauvegardes'],
+  ['Mes sorties',compte(S),'',()=>carnet(),'sorties'],
+  ['Mes groupes','',SOR.dit()||POS.dit()||'',()=>GR.liste(),'groupe'],
+  ...(user?[['act',compte(favs().length),'',()=>rub('act'),'activites']]:[])],
+ [['Risque d’avalanche','','',()=>bera(),'avalanche'],
+  ['Débuter sur Camptocamp','','',()=>guide('c2c'),'livre'],
+  ['Comprendre les cotations','','',()=>guide('lire'),'cotations'],
+  ['vit','','',()=>rub('vit'),'vitesses']],
+ [...(AVIS.modo?[['Modération','',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
+  ...(cloud?.donnerAvis?[['Donner mon avis','',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
+  ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli','',SUI.aLire?SUI.aLire+' avis à lire':'',()=>SUI.resume(),'suivi']]:[]),
+  ['reg','','',()=>rub('reg'),'reglages']]];
+ const ligne=([k,n,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),...(t?[el('small',{},t)]:[])),el('i',{className:'nb'},n));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b};
+ $('pm').replaceChildren(...G.map(L=>el('div',{className:'grp'},...L.map(ligne))));
+ if(!here)$('prt').textContent=AVIS.pseudo||'Profil';SAISON.rendre();for(const i of['pmo','pde'])$(i).hidden||=!!here;$('rm').hidden=!user};
 const pickF=(id,sel='pf',inp='nf')=>{const l=$(sel);l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$(inp).hidden=true;$(inp).value=''};
 for(const[sel,inp]of[['pf','nf'],['sf','sz'],['gf','gz'],['if','iz']])$(sel).onchange=e=>{const n=e.target.value==='+';$(inp).hidden=!n;if(n)$(inp).focus()};
 const picked=(sel,inp)=>{const d=$(sel).value;if(d!=='+')return d;const v=$(inp).value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$(inp).focus();return null}return newFolder(v)?.id??null};
