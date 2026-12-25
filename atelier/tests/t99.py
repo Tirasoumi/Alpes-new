@@ -27,14 +27,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t99-{n}-{th}.png');return t
   for th in ('jour','nuit'):
     pg=ouvre(AND,th=th);s=pg.locator('#sga');pg.screenshot(path=f'{OUT}/t99-moitie-{th}.png');s.scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t99-fiche-{th}.png');s.click();t=page_(pg,'android',th)
-    dit('android',t,'Lac Blanc & retour <été>','Enregistrer le tracé','Téléchargements','Envoyer à l’appareil')
+    dit('android',t,'Lac Blanc & retour <été>','Enregistrer le fichier','Téléchargements','Envoyer à l’appareil')
     with pg.expect_download() as d:pg.click('#gd .bt')
     egal('fichier',(d.value.suggested_filename,lu(open(d.value.path()).read())),(NOM,BON));pg.click('#gdx');egal('retour à la fiche',pg.evaluate("[gd.hidden,sv.hidden]"),[True,False])
-    pg=ouvre(IOS,PARTAGE,th);pg.click('#sga');t=page_(pg,'iphone',th);dit('iphone',t,'Partager le tracé','Garmin Connect');egal('pas de téléchargement',"Téléchargements" in t,False)
+    pg=ouvre(IOS,PARTAGE,th);pg.click('#sga');t=page_(pg,'iphone',th);dit('iphone',t,'Partager le fichier','Garmin Connect');egal('pas de téléchargement',"Téléchargements" in t,False)
     pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('partagé',(q[0][:2],lu(q[0][2])),([NOM,'application/gpx+xml'],BON))
     pg=ouvre(th=th,large=True);pg.click('#sga');t=page_(pg,'ordinateur',th);dit('ordinateur',t,'Importer','Ouvrir mes parcours Garmin');egal('lien',pg.get_attribute('#gdb a[href*=garmin]','href'),'https://connect.garmin.com/modern/courses')
   # iPhone qui ne sait pas partager ce fichier : téléchargement
-  pg=ouvre(IOS,"navigator.canShare=()=>false;");pg.click('#sga');dit('iphone sans partage',pg.inner_text('#gd'),'Enregistrer le tracé')
+  pg=ouvre(IOS,"navigator.canShare=()=>false;");pg.click('#sga');dit('iphone sans partage',pg.inner_text('#gd'),'Enregistrer le fichier')
   # Appli Android : écrit dans les téléchargements ; Android trop ancien : liste de partage
   pg=ouvre(AND,NATIF);pg.click('#sga');pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('appli : écrit',(q[0][0],q[0][1]['path'],q[0][1]['directory'],q[0][1]['encoding'],lu(q[0][1]['data'])),('ecrit','Download/'+NOM,'EXTERNAL_STORAGE','utf8',BON));dit('appli : dit',pg.inner_text('#msg'),NOM,'téléchargements')
   pg.evaluate("__vieux=1;__p=[]");pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('appli ancienne : partage',(q[0][:2],lu(q[0][2])),(['share',NOM],BON))

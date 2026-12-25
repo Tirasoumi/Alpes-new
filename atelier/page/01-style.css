@@ -263,4 +263,4 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 /* Avertissement de départ : par-dessus tout, connexion comprise */
 #sec{z-index:1100}#ac small.age{display:block;margin-top:8px}:is(#gt,#sec) a,#ac a.age{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--lien);font-size:14px}#sec button{margin-bottom:12px}
 /* Envoi vers Garmin */
-#sv #sga{width:100%;font-size:14px}#gdb .st .bt{margin-top:10px}
+#sv #sga{width:100%;font-size:14px}#gdb .st .bt{margin-top:10px}#gdb .st .bt:last-child,#gdb p:last-child>.bt{margin-bottom:0}

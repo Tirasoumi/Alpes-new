@@ -14,7 +14,7 @@ const GARMIN=(()=>{const SITE='https://connect.garmin.com/modern/courses';
  const ouvrir=p=>{page('garmin',()=>ouvrir(p));const st=(n,t,...c)=>el('section',{className:'st'},el('span',{},String(n)),el('div',{},el('h2',{},t),...c.map(x=>x instanceof Node?x:el('p',{},...[].concat(x))))),B=t=>el('b',{},t),pom=!!partageable(p),and=android();
   vue('Envoyer vers Garmin',
    el('section',{},el('h2',{},p.name),el('p',{},'GROSSECARTE n’est pas encore reliée à Garmin. Le tracé passe par un fichier, que Garmin Connect ouvre comme un parcours.')),
-   st(1,pom?'Partager le fichier':'Enregistrer le fichier',el('button',{type:'button',className:'bt',onclick:()=>envoyer(p)},pom?'Partager le tracé':'Enregistrer le tracé')),
+   st(1,pom?'Partager le tracé':'Récupérer le tracé',el('button',{type:'button',className:'bt',onclick:()=>envoyer(p)},pom?'Partager le fichier':'Enregistrer le fichier')),
    pom?st(2,'Choisir Garmin Connect',['Touche ',B('Garmin Connect'),' dans la liste, choisis le type de parcours, puis enregistre.'])
    :and?st(2,'L’ouvrir avec Garmin Connect',['Ouvre l’application de fichiers de ton téléphone, puis ',B('Téléchargements'),', et touche le fichier.'],['Choisis ',B('Garmin Connect'),', puis le type de parcours, et enregistre.'])
    :st(2,'L’importer dans Garmin Connect',['Sur le site de Garmin, touche ',B('Importer'),' et choisis le fichier.'],out(SITE,'Ouvrir mes parcours Garmin ↗','bt b')),
