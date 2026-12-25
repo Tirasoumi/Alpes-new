@@ -1,11 +1,13 @@
 // ---------- Vue 3D ----------
 // MapLibre n'est chargé qu'à la première ouverture. La carte 2D reste la référence : la 3D recopie sa position, ses points et ses tracés.
-const DRAPE={fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
+const DRAPE={loin:()=>DRAPE.fond(),fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
-const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'?'?'+Object.values(choix).join('-'):''}`;
+// Hiver : une image de loin, vite prête, reste sous l'image nette pour que la vue ne soit jamais vide en se déplaçant
+const enHiver=()=>Object.keys(PAYS).some(hiverDe);
+const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-'):''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};
- if(k==='fond'&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
+ if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame(()=>{due=0;if(!gl?.getSource('routes'))return;
@@ -15,7 +17,7 @@ let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame
  const shown=pts.filter(p=>!masked.has(keyOf(p))||p.id===cur?.id);if(cur&&!pts.some(p=>p.id===cur.id))shown.push(cur);
  gl.getSource('points').setData(FC(shown.map(p=>ft('Point',[p.lon,p.lat],{id:p.id,name:p.name,color:tint(folderOf(p))}))));
  const m=dot?.getLatLng();gl.getSource('moi').setData(FC(m?[ft('Point',[m.lng,m.lat])]:[]));
- const vis=(l,on)=>gl.setLayoutProperty(l,'visibility',on?'visible':'none');vis('pentes',map.hasLayer(slopes));gl.setPaintProperty('pentes','raster-opacity',slopes.options.opacity);for(const k in NETS)vis(k,netOn(k)&&!vec.has(k));if(gl.kv!==KV){gl.kv=KV;gl.getSource('connus').setData(FC(KR.flatMap(o=>o.lines.map(l=>ft('LineString',l.map(lonlat),{id:o.id,name:o.name,color:KN[o.k]})))))}if(gl.ev!==ENR.v){gl.ev=ENR.v;gl.getSource('enr').setData(FC(ENR.lignes.filter(l=>l.length>1).map(l=>ft('LineString',l.map(lonlat)))))}
+ const vis=(l,on)=>gl.setLayoutProperty(l,'visibility',on?'visible':'none');vis('loin',enHiver());vis('pentes',map.hasLayer(slopes));gl.setPaintProperty('pentes','raster-opacity',slopes.options.opacity);for(const k in NETS)vis(k,netOn(k)&&!vec.has(k));if(gl.kv!==KV){gl.kv=KV;gl.getSource('connus').setData(FC(KR.flatMap(o=>o.lines.map(l=>ft('LineString',l.map(lonlat),{id:o.id,name:o.name,color:KN[o.k]})))))}if(gl.ev!==ENR.v){gl.ev=ENR.v;gl.getSource('enr').setData(FC(ENR.lignes.filter(l=>l.length>1).map(l=>ft('LineString',l.map(lonlat)))))}
  if(gl.sv!==STA.v){gl.sv=STA.v;const co=q=>q.c?.[1]||'#5e7a90';gl.getSource('pistes').setData(FC(STA.P.map(q=>q.a?ft('Polygon',[[...q.lines[0],q.lines[0][0]].map(lonlat)],{n:'',c:co(q),k:'p'+q.id}):ft('MultiLineString',q.lines.map(l=>l.map(lonlat)),{n:q.n,c:co(q),k:'p'+q.id}))));
   gl.getSource('remontees').setData(FC(STA.R.flatMap(q=>[ft('LineString',q.lines[0].map(lonlat),{k:'r'+q.id}),ft('Point',lonlat(q.m),{k:'r'+q.id,n:q.n,i:'r-'+q.k,o:-q.d})])));gl.getSource('stations').setData(FC(STA.S.map(e=>ft('Point',lonlat(e.m),{n:e.n,m:e.m.join(),o:-e.g}))))}
  if(gl.xv!==PISTER.v){gl.xv=PISTER.v;gl.getSource('aski').setData(FC(PISTER.lignes().map(([l,c])=>ft('LineString',l.map(lonlat),{c})).concat(PISTER.bouts.map(([q,c])=>ft('Point',lonlat(q),{c})))))}
@@ -23,11 +25,11 @@ let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame
  gl.setPaintProperty('connus','line-opacity',tracing?.5:.95);gl.setPaintProperty('routes','line-opacity',tracing?.45:1)})};
 const STYLE3=()=>{const ras=(k,max,min=0)=>({type:'raster',tiles:[tile3(k)],tileSize:256,minzoom:min,maxzoom:max}),geo={type:'geojson',data:FC([])},txt=(size,o={})=>({'text-font':['Noto Sans Bold'],'text-size':size,...o}),halo=(c,h)=>({'text-color':c,'text-halo-color':h,'text-halo-width':1.6}),nom=['coalesce',['get','name:fr'],['get','name']];
  return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
- sources:{fond:ras('fond',18),pentes:ras('pentes',16,9),ski:ras('ski',16,9),hiking:ras('hiking',17,7),cycling:ras('cycling',17,7),mtb:ras('mtb',17,7),dem:{type:'raster-dem',tiles:[tile3('dem')],encoding:'terrarium',tileSize:128,maxzoom:17,attribution:'Relief : IGN LiDAR HD, Terrain Tiles'},connus:geo,
+ sources:{fond:ras('fond',18),loin:ras('loin',11,9),pentes:ras('pentes',16,9),ski:ras('ski',16,9),hiking:ras('hiking',17,7),cycling:ras('cycling',17,7),mtb:ras('mtb',17,7),dem:{type:'raster-dem',tiles:[tile3('dem')],encoding:'terrarium',tileSize:128,maxzoom:17,attribution:'Relief : IGN LiDAR HD, Terrain Tiles'},connus:geo,
   noms:{type:'vector',url:'https://tiles.openfreemap.org/planet'},pistes:geo,remontees:geo,stations:geo,abris:geo,enr:geo,aski:geo,routes:geo,trace:geo,etapes:geo,points:geo,moi:geo},
  terrain:{source:'dem',exaggeration:1},
  sky:{'sky-color':'#4f8fd0','horizon-color':'#d5e7f5','fog-color':'#dbe7ef','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.85},
- layers:[{id:'sol',type:'background',paint:{'background-color':'#d3e1ea'}},{id:'fond',type:'raster',source:'fond',paint:{'raster-fade-duration':150}},
+ layers:[{id:'sol',type:'background',paint:{'background-color':'#d3e1ea'}},{id:'loin',type:'raster',source:'loin',layout:{visibility:enHiver()?'visible':'none'},paint:{'raster-fade-duration':0}},{id:'fond',type:'raster',source:'fond',paint:{'raster-fade-duration':150}},
   {id:'pentes',type:'raster',source:'pentes',layout:{visibility:'none'}},...['hiking','cycling','mtb','ski'].map(k=>({id:k,type:'raster',source:k,layout:{visibility:'none'}})),
   {id:'pistes-zone',type:'fill',source:'pistes',minzoom:11,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':['get','c'],'fill-opacity':.2}},
   {id:'pistes-bord',type:'line',source:'pistes',minzoom:11,filter:['!=',['geometry-type'],'Polygon'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':5.5,'line-opacity':.75}},
@@ -77,7 +79,7 @@ const degage=()=>{if(!three||!gl)return;const T=gl.transform,p=T.getCameraLngLat
  if(trop>0&&gl.getPitch()>35){gl.easeTo({pitch:Math.max(35,gl.getPitch()-12),duration:350});gl.once('idle',degage)}};
 const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();
  gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[-6.9,40],[15.4,52]],pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap), Refuges.info'},fadeDuration:150});
- gl.on('load',()=>{if(PHONE)try{gl.setSourceTileLodParams(5,1.8)}catch{}icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());
+ gl.on('load',()=>{if(PHONE)try{gl.setSourceTileLodParams(9.3,1.5)}catch{}icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());
  gl.on('moveend',()=>{if(!three)return;const p=gl.getCenter();lock=true;map.setView([p.lat,p.lng],Math.max(7,Math.min(18,Math.round(gl.getZoom()+1))),{animate:false});lock=false});
  // Toucher : ouvre un point ou un itinéraire, sinon se comporte comme la carte 2D (poser une étape, fermer un panneau)
  gl.on('click',e=>{if(Date.now()-held<700)return;const q=e.point;if(tracing&&!step&&mode!=='free'){const w=wps.find(p=>{const o=gl.project([p[1],p[0]]);return Math.hypot(o.x-q.x,o.y-q.y)<20});if(w)return bubble(bub===w?null:w)}const hit=tracing?[]:gl.queryRenderedFeatures([[q.x-12,q.y-12],[q.x+12,q.y+12]],{layers:['points','routes']});

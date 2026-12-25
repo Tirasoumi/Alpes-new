@@ -101,20 +101,20 @@ const ciel=(s,q)=>{garde(CIEL,400);return once(CIEL,s.id+'/'+q.x+'/'+q.y,async()
  return vu<30?null:100*nu/vu})};
 const trier=async(A,c,fresh)=>{A.sort((a,b)=>rank(a,fresh)-rank(b,fresh));if(!fresh||c.z<11)return A;const[q]=up(c,11),n=2**q.z,lo=lngOf((q.x+.5)/n),la=latOf((q.y+.5)/n);
  // Seules comptent les images qui couvrent le milieu du secteur ; les voisines ne servent qu'à boucher les trous
- const ici=A.filter(s=>{const[x,y]=utm(s.zone,lo,la);return x>s.x&&x<s.x+109800&&y<s.y&&y>s.y-109800}).slice(0,10),N=await Promise.all(ici.map(s=>ciel(s,q).catch(()=>null)));
+ const ici=A.filter(s=>{const[x,y]=utm(s.zone,lo,la);return x>s.x&&x<s.x+109800&&y<s.y&&y>s.y-109800}).slice(0,6),N=await Promise.all(ici.map(s=>ciel(s,q).catch(()=>null)));
  const R=ici.map((s,i)=>({s,r:N[i]===null?1e3+i:N[i]*10+(Date.now()-Date.parse(s.day))/864e5*1.5+s.vide*.02})).sort((a,b)=>a.r-b.r).map(o=>o.s);return[...R,...A.filter(s=>!R.includes(s))]};
 const manteau=async(c,fresh)=>{const n=2**c.z,res=wide(c.z,c.y),m=borne(Math.ceil(530/res),16,80),S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),K=new Float32Array(N),V=new Float32Array(N),R=[0,1,2].map(()=>new Float32Array(N)),W=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map();let miss=false,day='';
  for(const l of await Promise.all((c.z>10?[[.5,.5],[-e,-e],[1+e,-e],[-e,1+e],[1+e,1+e]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),fresh))))for(const s of l)if(!ABIME.has(s.id))all.set(s.id,s);
  const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).then(h=>gau(h,S,30,res)).catch(()=>{miss=true;return null});
  const G=8,st=S/G,late=new Uint8Array(N);let hole=N,tries=0;
- for(const s of await trier([...all.values()],c,fresh)){if(hole<(tries?N*.012:1)||tries>9)break;
+ for(const s of await trier([...all.values()],c,fresh)){if(hole<(tries?N*.012:1)||tries>(fresh?3:9))break;
   const P=[];let lx=9,ly=9,hx=-9,hy=-9;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at((i*st-m)/256,(j*st-m)/256)),a=(x-s.x)/109800,b=(s.y-y)/109800;P.push(a,b);if(a<lx)lx=a;if(a>hx)hx=a;if(b<ly)ly=b;if(b>hy)hy=b}
   if(hx<0||hy<0||lx>=1||ly>=1)continue;const pos=(x,y,o)=>{const u=x/st,v=y/st,i=u|0,j=v|0,p=u-i,q=v-j,z=(j*(G+1)+i)*2+o,w=z+(G+1)*2;return(P[z]*(1-p)+P[z+2]*p)*(1-q)+(P[w]*(1-p)+P[w+2]*p)*q};
   if(tries){let use=false;for(let y=4;y<S&&!use;y+=8)for(let x=4;x<S;x+=8){if(F[y*S+x]>=0)continue;const a=pos(x,y,0),b=pos(x,y,1);if(a>=0&&b>=0&&a<1&&b<1){use=true;break}}if(!use)continue}
   tries++;const T=[],bande=b=>s.g.replace(/B03(\.\w+)$/,b+'$1');
   // Vert au plus fin (10 m), les autres bandes à 20 m : la clarté vient du vert, la couleur des rapports entre bandes
-  try{for(const[u,min]of[[s.g,10],[bande('B11'),20],[bande('B04'),20],[bande('B02'),20],[s.g,20],[bande('SCL'),20]]){const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
-   for(let b=cl(ly*q.w-1)/q.t|0;b<=(cl(hy*q.w+1)/q.t|0);b++)for(let a=cl(lx*q.w-1)/q.t|0;a<=(cl(hx*q.w+1)/q.t|0);a++){const i=b*ch+a;J.push(block(u,lv,i).then(d=>{A[i]=d}))}await Promise.all(J);T.push({w:q.w,W,ch,t:q.t,A})}}catch(e){if(e.message==='tiff')ABIME.add(s.id);else miss=true;continue}
+  try{await Promise.all([[s.g,10],[bande('B11'),20],[bande('B04'),20],[bande('B02'),20],[s.g,20],[bande('SCL'),20]].map(async([u,min],rang)=>{const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
+   for(let b=cl(ly*q.w-1)/q.t|0;b<=(cl(hy*q.w+1)/q.t|0);b++)for(let a=cl(lx*q.w-1)/q.t|0;a<=(cl(hx*q.w+1)/q.t|0);a++){const i=b*ch+a;J.push(block(u,lv,i).then(d=>{A[i]=d}))}await Promise.all(J);T[rang]={w:q.w,W,ch,t:q.t,A}}))}catch(e){if(e.message==='tiff')ABIME.add(s.id);else miss=true;continue}
   const get=({w,W,ch,t,A},u,v)=>{let x=u*w-.5,y=v*w-.5;x=x<0?0:x>W?W:x;y=y<0?0:y>W?W:y;const a=x|0,b=y|0,p=x-a,r=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b,i=(b/t|0)*ch,i1=(b1/t|0)*ch,j=a/t|0,j1=a1/t|0,k=(b%t)*t,k1=(b1%t)*t;return(A[i+j][k+a%t]*(1-p)+A[i+j1][k+a1%t]*p)*(1-r)+(A[i1+j][k1+a%t]*(1-p)+A[i1+j1][k1+a1%t]*p)*r};
   // Classement fourni avec l'image : 8 et 9 sont des nuages. On prend alors une image plus ancienne, où l'endroit est dégagé
   const nuage=({w,W,ch,t,A},u,v)=>{const x=Math.min(W,u*w|0),y=Math.min(W,v*w|0),n=A[(y/t|0)*ch+(x/t|0)][(y%t)*t+x%t];return n===8||n===9};
@@ -173,9 +173,12 @@ const neigeAlpes=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,sig
  return t};
 
 // ---------- Altitudes de la vue 3D : LiDAR HD de l'IGN en France à partir du zoom 14, complété ailleurs par Terrain Tiles ----------
-const bil=async(l,c,signal)=>{const w=40075016.7/2**c.z,m=20037508.343,r=await fetch(`https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=normal&FORMAT=image/x-bil;bits=32&CRS=EPSG:3857&BBOX=${[c.x*w-m,m-(c.y+1)*w,(c.x+1)*w-m,m-c.y*w]}&WIDTH=256&HEIGHT=256`,{signal});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(b.byteLength!==262144)throw new Error('bil');return new Float32Array(b)};
+// Une seule demande à l'IGN sert quatre tuiles voisines
+const BIL=new Map();
+const bil=async(l,c)=>{const q={z:c.z-1,x:c.x>>1,y:c.y>>1};garde(BIL,12);const F=await once(BIL,[l,q.z,q.x,q.y].join('/'),async()=>{const w=40075016.7/2**q.z,m=20037508.343,r=await fetch(`https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=normal&FORMAT=image/x-bil;bits=32&CRS=EPSG:3857&BBOX=${[q.x*w-m,m-(q.y+1)*w,(q.x+1)*w-m,m-q.y*w]}&WIDTH=512&HEIGHT=512`);if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(b.byteLength!==1048576)throw new Error('bil');return new Float32Array(b)});
+ const O=new Float32Array(65536),o=(c.y&1)*256*512+(c.x&1)*256;for(let y=0;y<256;y++)O.set(F.subarray(o+y*512,o+y*512+256),y*256);return O};
 const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),H=zoomed(await terra(q,signal),f,i,j),how=c.z<14?'none':cover(SHAPES.fr,c);let miss=false;
- if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c,signal);let n=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else n++;if(n<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e;miss=true}
+ if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c);if(signal?.aborted)throw new DOMException('','AbortError');let n=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else n++;if(n<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e;miss=true}
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768,e=Math.floor(v);D[k*4]=e>>8;D[k*4+1]=e&255;D[k*4+2]=(v-e)*256;D[k*4+3]=255}g.putImageData(I,0,0);t.miss=miss;return t};
 
 // ---------- Hors sentier : chemin le plus logique sur le relief, du point a au point b, pour chaque pondération [montée, descente] ----------
@@ -205,7 +208,7 @@ const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.in
  if(box&&!t.miss)(async()=>{const type=dem?'image/png':'image/webp',b=t.convertToBlob?await t.convertToBlob({type,quality:.86}):await new Promise(ok=>t.toBlob(ok,type,.86));await box.put(u,new Response(b,{headers:{'content-type':b.type,'x-day':day}}))})().catch(()=>{});
  return{bmp,day}};
 const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.length>MAXT)for(const q of k.slice(0,k.length-MAXT*.75))await b.delete(q);const d=new Date().toISOString().slice(0,10);for(const q of k){const p=new URL(q.url).pathname.split('/');if(p[1]==='neige'&&p[2]!=='hiver'&&p[2]!==d)await b.delete(q)}};
-// En arrière-plan : les dernières tuiles demandées passent d'abord, celles qui ont quitté l'écran sont abandonnées
+// En arrière-plan : l'image de loin d'abord, puis les dernières tuiles demandées, celles qui ont quitté l'écran sont abandonnées
 if(EN_FOND){const wait=[],live=new Map();let on=0;
- const next=()=>{while(on<4&&wait.length){const q=wait.pop();on++;const a=new AbortController();live.set(q.id,a);(q.kind==='hors'?hors(q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
+ const next=()=>{while(on<4&&wait.length){const v=wait.findLastIndex?.(w=>w.kind==='neige'&&w.c.z<12)??-1,q=wait.splice(v,1)[0];on++;const a=new AbortController();live.set(q.id,a);(q.kind==='hors'?hors(q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
  onmessage=e=>{const q=e.data;if(q.stop){const i=wait.findIndex(w=>w.id===q.stop);if(i>=0)wait.splice(i,1);else live.get(q.stop)?.abort()}else if(q.kind==='menage')menage().catch(()=>{});else{wait.push(q);next()}}}
