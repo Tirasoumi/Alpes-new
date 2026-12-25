@@ -2,7 +2,7 @@ name: Appli Android
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'src/**', 'index.html', 'firebase.js', 'confidentialite.html', '.github/workflows/android.yml']
+    paths: ['app/**', 'src/**', 'index.html', 'firebase.js', 'confidentialite.html', 'mentions.html', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write

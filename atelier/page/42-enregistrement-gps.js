@@ -115,7 +115,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n)
   ['Débuter sur Camptocamp','','',()=>guide('c2c'),'livre'],
   ['Comprendre les cotations','','',()=>guide('lire'),'cotations'],
   ['vit','','',()=>rub('vit'),'vitesses']],
- [...(AVIS.modo?[['Modération','',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
+ [...(AVIS.modo?[['Modération','',AVIS.aRelire?N(AVIS.aRelire,'passage')+' à relire':'Rien à relire',()=>AVIS.moderation(),'refuge']]:[]),
   ...(cloud?.donnerAvis?[['Donner mon avis','',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
   ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli','',SUI.aLire?SUI.aLire+' avis à lire':'',()=>SUI.resume(),'suivi']]:[]),
   ['reg','','',()=>rub('reg'),'reglages']]];

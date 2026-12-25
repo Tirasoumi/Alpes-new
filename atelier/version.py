@@ -10,7 +10,7 @@ Les nouveautés montrées avant et après une mise à jour viennent de atelier/n
 import hashlib, json, os, re, sys
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Tout ce que app/www.sh met dans l'APK, sauf native.js qui appartient à l'APK
-FICHIERS = ['index.html', 'firebase.js', 'filtre-photos.js', 'maplibre-gl.js', 'maplibre-gl.css', 'confidentialite.html', 'icon-192.png',
+FICHIERS = ['index.html', 'firebase.js', 'filtre-photos.js', 'maplibre-gl.js', 'maplibre-gl.css', 'confidentialite.html', 'mentions.html', 'icon-192.png',
             'icon-512.png', 'manifest.webmanifest', 'red-hat-text.woff2', 'red-hat-display.woff2']
 # Partie Android minimale pour cette page : à mettre au « niveau » de src/native.js dès que la page a besoin d'une nouveauté Android
 NATIF = 1

@@ -104,7 +104,7 @@ const SOR=(()=>{
  const vu=id=>{const a=AN.get(id);if(!a||!user)return;const o=vus();o.g[id]=Math.max(o.g[id]||0,a.ds.le);store.set('sorties.vues',JSON.stringify(o));pastille()};
  const pastille=()=>{const n=toutes().length;$('fb').classList.toggle('neuf',!!n);n?$('fb').setAttribute('aria-label',n>1?`Profil, ${n} groupes ont une nouvelle sortie`:'Profil, une nouvelle sortie'):$('fb').removeAttribute('aria-label')};
  // Une seule annonce par sortie et par ouverture de l'appli
- let dites=new Set();const annoncer=()=>{pastille();if(document.hidden||!$('vis').hidden||!$('gt').hidden||!$('wel').hidden)return;const a=toutes().filter(a=>!dites.has(a.ds.id)&&!(GR.G?.id===a.g&&!$('gd').hidden)).sort((x,y)=>y.ds.le-x.ds.le)[0];if(!a)return;for(const x of toutes())dites.add(x.ds.id);
+ let dites=new Set();const annoncer=()=>{pastille();if(document.hidden||!$('vis').hidden||!$('gt').hidden||!$('sec').hidden||!$('wel').hidden)return;const a=toutes().filter(a=>!dites.has(a.ds.id)&&!(GR.G?.id===a.g&&!$('gd').hidden)).sort((x,y)=>y.ds.le-x.ds.le)[0];if(!a)return;for(const x of toutes())dites.add(x.ds.id);
   say(`Nouvelle sortie dans « ${a.nom} » : ${a.ds.t}. ${PLUS[a.ds.act]?RES.nomA(a.ds.act)+', ':''}${quand(a.ds.d)}.`,20000,['Voir la sortie',()=>aller(a.g,a.ds.id)])};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(annoncer,600)});
  // Ouvre le groupe, puis la sortie dès qu'il est lu

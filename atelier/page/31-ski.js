@@ -57,7 +57,8 @@ const STA=(()=>{
    if(z>=14)for(const q of P){if(!q.n)continue;const t=Math.min(160,large(q.n,'700 11.5px system-ui'))+16,l=q.lines[0];for(const m of[q.m,l[Math.floor(l.length*.3)],l[Math.floor(l.length*.7)]]){const p=pt(m);if(p.x>10&&p.y>10&&p.x<s.x-10&&p.y<s.y-10&&libre(p.x-t/2,p.y-9,t,18)){icone('p'+q.id+m,m,'spi','<b></b>',t,18,{n:q.n,c:q.c?.[1]||'#5e7a90'});break}}}}
   for(const[k,m]of vues)if(!V.has(k)||m.cl!==V.get(k)[1]){m.remove();vues.delete(k)}
   for(const[k,[m,cl,html,w,h,o]]of V){if(vues.has(k))continue;const q=L.marker(m,{interactive:!!o.f,keyboard:false,zIndexOffset:-400,icon:L.divIcon({className:cl,html,iconSize:[w,h]})}).addTo(gN),e=q.getElement(),b=e.querySelector('b');q.cl=cl;if(b)b.textContent=o.n;if(o.c)e.style.setProperty('--c',o.c);if(o.f)q.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(!tracing)o.f()});vues.set(k,q)}palir()};
- const maj=()=>{clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
+ let credite=false;const OSM='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+ const maj=()=>{if(credite!==netOn('piste')){credite=!credite;map.attributionControl[credite?'addAttribution':'removeAttribution'](OSM)}clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
   const z=map.getZoom();noms();if(z<12&&$('msg').textContent===ATP)say('');
   if(z<9){if($('msg').hidden)say('Zoome sur un massif pour voir ses stations.',4000);return}
   if(z<13){const dire=()=>{if(enSta&&netOn('piste')&&map.getZoom()<12&&$('msg').hidden)say(ATT)};setTimeout(dire,500);setTimeout(dire,5300);chercher().then(()=>{if(z<12)essai=0},()=>{if(map.getZoom()<12)rate()})}if(z<12)return;

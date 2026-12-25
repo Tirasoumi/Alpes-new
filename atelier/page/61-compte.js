@@ -23,7 +23,7 @@ else $('at').textContent='Le compte n’est disponible que sur la version en lig
 
 // Bouton « retour » d'Android : ferme ce qui est ouvert, du plus récent au plus ancien. Renvoie faux s'il n'y a rien à fermer.
 // « Retour » annule le dernier clic : la première couche ouverte se ferme. Rend l'action à faire, ou rien
-const recul=()=>{const vu=i=>!$(i).hidden,hit=i=>()=>$(i).click();if(vu('vis'))return hit('via');if(vu('acl'))return()=>actes(false);
+const recul=()=>{const vu=i=>!$(i).hidden,hit=i=>()=>$(i).click();if(vu('sec'))return null;if(vu('vis'))return hit('via');if(vu('acl'))return()=>actes(false);
  if(vu('mjp'))return hit('mjn');if(bub)return()=>bubble(null);if(vu('gt'))return hit('gtl');if(vu('gd'))return reculer;if(vu('wel'))return hit('wl');if(vu('ig'))return()=>importer(false);if(vu('menu'))return()=>menu(false);
  if(vu('prof'))return vu('prb')?hit('prb'):()=>panel('');if(vu('kl'))return()=>{panel('');document.body.classList.remove('pin')};if(vu('set')||vu('mas'))return()=>{panel('');sheet(null,true)};
  if(document.body.classList.contains('seek')||$('res').textContent)return()=>seek(false);if(cur)return()=>card(null);if(look)return()=>{const H=look.known&&depuis;sheet(null,true);if(H)liste(H)};
@@ -39,5 +39,7 @@ if(GOALS[store.get('priorite')])goal=store.get('priorite');
 try{const o=JSON.parse(store.get('route'));if(o?.wps?.length&&o.segs.length===o.wps.length-1&&o.on){wps=o.wps;segs=o.segs;rid=o.rid||null;act=ACTS[o.act]?o.act:'rando';goal=GOALS[o.but]?o.but:'temps';$('gn').value=o.name||'';dos=o.dos||'';chg=o.chg!==false;tracing=true}}catch{}
 // Appli fermée ou rechargée en plein tracé : on le retrouve ouvert
 if(tracing){trace(true);say('Tracé en cours retrouvé.',4000)}else draw();ENR.retrouver();if(segs.length)run();
+// Une fois par appareil : ce que l'appli ne sait pas, avant de s'en servir. L'augmenter si le texte change vraiment
+if(store.get('averti')!=='1'){$('sec').hidden=false;$('sek').focus({preventScroll:true})}$('sek').onclick=()=>{store.set('averti','1');$('sec').hidden=true};
 MAJ.demarre(); // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
 }</script></body></html>

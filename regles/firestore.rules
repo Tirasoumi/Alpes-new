@@ -103,9 +103,18 @@ service cloud.firestore {
       match /signalements/{u} {
         allow get: if moi() == u;
         allow create: if moi() == u && request.resource.data.keys().hasOnly(['m', 'le']) && request.resource.data.le == request.time
-          && request.resource.data.m in ['obscene', 'insulte', 'faux', 'prive', 'pub']
+          && request.resource.data.m in ['obscene', 'insulte', 'faux', 'prive', 'droits', 'illegal', 'pub']
           && getAfter(ici()).data.n == get(ici()).data.n + 1;
       }
+    }
+
+    // Alertes : chaque signalement prévient le modérateur, seul à les lire. Effacées dès qu'il a décidé
+    match /alertes/{a} {
+      function mien() { return /databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(request.resource.data.p)/signalements/$(moi()); }
+      allow list, delete: if modo();
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['r', 'p', 'nom', 'm', 'le']) && request.resource.data.r is string && request.resource.data.p is string
+        && a == request.resource.data.p + '_' + moi() && request.resource.data.le == request.time && request.resource.data.nom is string && request.resource.data.nom.size() <= 120
+        && exists(mien()) && get(mien()).data.m == request.resource.data.m;
     }
 
     // Contestations : écrites par l'auteur d'un passage masqué, lues par le modérateur
