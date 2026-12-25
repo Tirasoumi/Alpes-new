@@ -1,6 +1,6 @@
 # Charte graphique de GROSSECARTE
 
-Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 décembre 2026 : « reprendre le thème de FATMAP, surtout les couleurs ». Elle remplace la charte rouge (`charte/grossecarte.json`), gardée pour pouvoir y revenir. Couleurs relevées sur les maquettes du designer de FATMAP (2014 à 2020) : cyan `#00b5ea`, bleu canard `#118db1` (assombri en `#0f7b9c` pour le bandeau, sinon le texte blanc y est mal lisible), bleu pétrole `#052732`, cyan pâle, blanc et gris clairs, boutons ronds noirs sur la carte.
+Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 décembre 2026 : « reprendre le thème de FATMAP, surtout les couleurs ». Elle remplace la charte rouge (`charte/grossecarte.json`), gardée pour pouvoir y revenir. Couleurs relevées sur les maquettes du designer de FATMAP (2014 à 2020) : cyan `#00b5ea`, bleu canard `#118db1` (assombri en `#0f7b9c` pour le bandeau, sinon le texte blanc y est mal lisible), bleu pétrole `#052732`, cyan pâle, blanc et gris clairs.
 
 ## Couleurs
 
@@ -8,7 +8,7 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 - **Une seule couleur vive : le cyan** (`#00b5ea`, `--act`), pour l'action principale et ce qui est allumé. Le texte posé dessus est bleu pétrole (`--suract`), jamais blanc : le blanc y est illisible au soleil. Pas de deuxième accent.
 - Le cyan est trop clair pour écrire sur du blanc : les liens et les textes actifs prennent le bleu canard foncé (`--lien`), le bandeau du profil le bleu canard (`--ban`).
 - **Choisi n'est pas action.** Dans un panneau, ce qui est choisi (onglet, activité, réglage) est cyan pâle, avec texte et filet bleu canard. Le cyan plein est gardé pour l'action principale et pour ce qui est allumé sur la carte.
-- **Les boutons ronds de la carte** (zoom, 3D, position) sont presque noirs (`--rond`), de jour comme de nuit.
+- **Les boutons ronds de la carte** (zoom, 3D, position) sont blancs le jour, bleu pétrole la nuit : choix de Thibault le 25 décembre 2026, plutôt que les boutons noirs de FATMAP.
 - Deux exceptions, jamais décoratives : le jaune pâle des messages passagers, et le rouge, réservé à ce qui supprime (`--danger`) et à la flamme du chauffage (`--feu`).
 - Le bouton « + » est toujours cyan plein ; il ne compte pas dans « un seul grand bouton par écran ».
 - Le tracé est le même jour et nuit.
