@@ -22,6 +22,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
 | `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs` et `groupes.mjs` |
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
+| `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `app/` | enveloppe Android (Capacitor) |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
@@ -40,6 +41,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
+| `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
 | `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), ouvertures du jour |
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
@@ -53,6 +55,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 
 - `atelier/fabriquer.sh` fabrique `index.html` et contrôle la syntaxe, la charte et le robot. Il refuse en cas d'écart : corriger la cause, jamais le contrôle.
 - `atelier/tests/lancer.sh` lance tout (15 min) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
+- `.github/workflows/essai-maj.yml` (à lancer à la main) installe l’APK des amis sur un Android simulé, met à jour, ferme et rouvre l’appli. À lancer sur la branche avant de publier un changement de `44-mise-a-jour.js` ou `src/native.js`. `atelier/tests/native-apk82.js` est la partie Android de cet APK, avec son défaut connu.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
 - À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre, chacune avec un titre et une explication simples : titres avant l’installation, explications après, dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
 

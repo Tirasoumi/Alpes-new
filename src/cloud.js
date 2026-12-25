@@ -1,15 +1,16 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
-let auth, db;
+let auth, db, appli;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
 const forget = async () => { await window.Native?.signOut().catch(() => {}); await terminate(db); await clearIndexedDbPersistence(db).catch(() => {}); };
 export const init = (config, onUser) => {
-  const app = initializeApp(config);
+  const app = appli = initializeApp(config);
   auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
   auth.languageCode = 'fr';
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
@@ -23,9 +24,11 @@ export const watch = (kind, next, fail) => onSnapshot(col(kind), { includeMetada
 export const put = (kind, { id, ...data }) => setDoc(doc(col(kind), id), data);
 export const del = (kind, id) => deleteDoc(doc(col(kind), id));
 // Refuse de se déconnecter tant que des changements ne sont pas arrivés sur le serveur
-export const logout = async () => {
+// appareil : l'adresse de cet appareil pour les notifications, à oublier en partant
+export const logout = async appareil => {
   const sent = await Promise.race([waitForPendingWrites(db).then(() => true), new Promise(r => setTimeout(r, 6000, false))]);
   if (!sent) return false;
+  if (appareil) await Promise.race([oublierAppareil(appareil), new Promise(r => setTimeout(r, 6000))]);
   await signOut(auth); await forget(); return true;
 };
 export const remove = async () => {
@@ -107,7 +110,17 @@ export const creerGroupe = async (nom, sejour, pseudo) => {
   await b.commit(); return g;
 };
 // Le groupe derrière un code, ou rien
-export const chercherCode = async c => { const d = await getDoc(code(c)); return d.exists() ? { id: d.data().g, nom: d.data().nom, code: c } : null; };
+// Un code temporaire passé n'est plus lisible : c'est comme s'il n'existait pas
+export const chercherCode = async c => { const d = await getDoc(code(c)).catch(e => { if (e.code === 'permission-denied') return null; throw e; }); return d?.exists() && !(d.data().fin?.toMillis() <= Date.now()) ? { id: d.data().g, nom: d.data().nom, code: c } : null; };
+// Code temporaire, valable jusqu'à fin (en ms). Il ne donne plus rien après, ni si le code du groupe change. Au passage, les invitations passées sont effacées
+const invitations = g => collection(db, 'groupes', g, 'invitations');
+const oterInvitations = L => { const b = writeBatch(db); L.forEach(d => { b.delete(code(d.id)); b.delete(d.ref); }); return b.commit(); };
+export const inviter = async (G, fin) => {
+  const c = nouveauCode(), b = writeBatch(db), f = Timestamp.fromMillis(fin);
+  b.set(code(c), { g: G.id, nom: G.nom, fin: f }); b.set(doc(invitations(G.id), c), { k: G.code, fin: f }); await b.commit();
+  getDocs(query(invitations(G.id), where('fin', '<=', Timestamp.fromMillis(Date.now() - 36e5)), limit(20))).then(s => s.size && oterInvitations(s.docs)).catch(() => {});
+  return c;
+};
 export const rejoindre = async (i, pseudo) => {
   if ((await getDoc(monGroupe(i.id))).exists() && await getDoc(membre(i.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) return;
   const photo = await maPhoto(), b = writeBatch(db);
@@ -142,6 +155,7 @@ export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(d
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
 export const retirer = async (G, u) => { const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
+  const I = (await getDocs(invitations(g))).docs; for (let i = 0; i < I.length; i += 200) await oterInvitations(I.slice(i, i + 200));
   const L = (await getDocs(sorties(g))).docs; for (let i = 0; i < L.length; i += 200) { const e = writeBatch(db); L.slice(i, i + 200).forEach(x => { e.delete(trace(g, x.id)); e.delete(x.ref); }); await e.commit(); }
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
   M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
@@ -222,6 +236,17 @@ export const suivreAnnonces = next => {
   mesGroupes().then(L => { if (!fini) for (const x of L) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
   return () => { fini = true; S.forEach(f => f()); };
 };
+// ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
+const notif = () => doc(col('moi'), 'notif'), adresse = async () => getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
+export const mesAlertes = async () => { const d = await getDoc(notif()); return d.exists() ? { g: d.data().g || [], j: Object.keys(d.data().j || {}) } : { g: [], j: [] }; };
+// L'adresse peut changer : avant, celle d'hier, est alors remplacée
+export const inscrireAppareil = async avant => {
+  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
+};
+export const alerter = (g, oui) => setDoc(notif(), { g: oui ? arrayUnion(g) : arrayRemove(g) }, { merge: true });
+export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await deleteToken(getMessaging(appli)).catch(() => {}); };
+// Demande au script de prévenir le groupe. Envoyé en texte simple : ce serveur ne répond pas aux demandes préalables des navigateurs
+export const envoyerAlerte = async (url, g, s) => (await fetch(url, { method: 'POST', body: JSON.stringify({ jeton: await auth.currentUser.getIdToken(), g, s }), signal: AbortSignal.timeout(30000) })).json();
 // Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
 export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases
