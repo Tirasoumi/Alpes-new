@@ -22,6 +22,18 @@ for i in range(29,-1,-1):
   d=datetime.date.today()-datetime.timedelta(days=i);g={'a-1':3} if i==29 else {'a1':3}
   if d.weekday()>4:g['w-1' if der is None else 'w'+str((d-der).days)]=1;der=d
   n=sum(g.values());J[d.isoformat()]={'g':g,'v':{'a79':3} if i>2 else {'a80':2,'a79':1},'f':{'ref':2,'3d':1} if i<29 else {},'a':{'ski':2} if i<29 else {},'c':{'iti':1,'gro':1} if i==4 else {}}
+def gestes(pg):
+  # De vrais gestes du doigt : faire défiler sur le graphique ne choisit rien, glisser de côté choisit, le retour enlève
+  st=lambda:pg.inner_text('#gdb [role=status]');haut=lambda:pg.evaluate('gd.scrollTop');retour=lambda:pg.evaluate('retour()');c=pg.context.new_cdp_session(pg)
+  def doigt(x0,y0,x1,y1):
+    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x0,'y':y0}]})
+    for i in range(1,13):c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x0+(x1-x0)*i/12,'y':y0+(y1-y0)*i/12}]});pg.wait_for_timeout(16)
+    c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});pg.wait_for_timeout(250)
+  egal('retour enlève la colonne',(retour(),st().startswith('Le plus fort'),pg.is_visible('#gd'),pg.locator('#gdb .fig rect').count()),(True,True,True,0))
+  B=pg.locator('#gdb .fig').bounding_box();x,y=B['x']+B['width']/2,B['y']+B['height']/2;h=haut();doigt(x,y,x+25,y-150);egal('défiler sur le graphique',(haut()>h+60,st().startswith('Le plus fort')),(True,True));pg.evaluate('h=>gd.scrollTop=h',h);pg.wait_for_timeout(200)
+  B=pg.locator('#gdb .fig').bounding_box();y=B['y']+B['height']/2;doigt(x,y,x+90,y+4);a=st();egal('glisser de côté',('appareil' in a and not a.startswith('Le plus fort'),haut()),(True,h))
+  pg.touchscreen.tap(x,y);pg.wait_for_timeout(100);t=st();egal('un appui choisit',t not in('',a) and not t.startswith('Le plus fort'),True);pg.touchscreen.tap(x,y);pg.wait_for_timeout(100);egal('un second appui enlève',st().startswith('Le plus fort'),True)
+  egal('sans choix, retour quitte la page',(retour(),pg.is_visible('#gd')),(True,False));pg.click('#fb') if not pg.is_visible('#pm') else 0;pg.locator('#pm button',has_text='Suivi de l’appli').click();pg.wait_for_timeout(250)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
@@ -60,7 +72,7 @@ with sync_playwright() as p:
     pg.evaluate("J=>{localStorage.zMoi='modo';localStorage.zJ=JSON.stringify(J)}",J);ouvre();pg.click('#fb');dit('menu',pg.inner_text('#pm'),'Suivi de l’appli','1 avis à lire');pg.locator('#pm button',has_text='Suivi de l’appli').scroll_into_view_if_needed();ph('profil');pg.locator('#pm button',has_text='Suivi de l’appli').click();pg.wait_for_timeout(200)
     we=sum('w' in k for v in J.values() for k in v['g'])
     g=pg.evaluate("[...document.querySelectorAll('#gdb .gb b')].map(e=>+e.textContent)");egal('appareils différents, 30 jours',g,[4,4,3,1]);ph('resume');egal('30 colonnes',pg.locator('#gdb .fig path[fill]').count(),30);egal('texte du graphique, 12 px',pg.evaluate("document.querySelector('#gdb .fig').getBoundingClientRect().width===document.querySelector('#gdb .fig').viewBox.baseVal.width"),True);egal('zones suivi',cible(),[]);egal('déborde',pg.evaluate("gdb.scrollWidth-gdb.clientWidth"),0)
-    pg.locator('#gdb .fig').click(position={'x':200,'y':100});ph('lu');dit('colonne touchée',pg.inner_text('#gdb [role=status]'),'appareils' );dit('contributions',gd(),'Itinéraires enregistrés','Groupes créés','Installations Android');pg.evaluate("gd.scrollTop=9999");ph('resume2')
+    pg.locator('#gdb .fig').click(position={'x':200,'y':100});ph('lu');dit('colonne touchée',pg.inner_text('#gdb [role=status]'),'appareils' );gestes(pg);dit('contributions',gd(),'Itinéraires enregistrés','Groupes créés','Installations Android');pg.evaluate("gd.scrollTop=9999");ph('resume2')
     pg.locator('#gdb .sg button',has_text='7 jours').click();pg.wait_for_timeout(200);g=pg.evaluate("[...document.querySelectorAll('#gdb .gb b')].map(e=>+e.textContent)");egal('7 jours',g,[4,0,3,1]);dit('contre avant',gd(),'contre 4 avant');egal('7 colonnes',pg.locator('#gdb .fig path[fill]').count(),7);ph('semaine')
     pg.locator('#gdb .sg button',has_text='12 mois').click();pg.wait_for_timeout(200);egal('12 mois',pg.evaluate("+document.querySelector('#gdb .gb b').textContent"),4);egal('deux ans demandés',pg.evaluate('__de'),DD(-730));ph('annee')
     pg.locator('#gdb .sg button',has_text='30 jours').click();pg.locator('#gdn button',has_text='Fonctions').click();pg.wait_for_timeout(200);nj=87+we-1;dit('fonctions',gd(),'Fiche d’un refuge',f'{round(58/nj*100)} %','Les moins utilisées','Ski de rando',f'{nj} jours');ph('fonctions')
