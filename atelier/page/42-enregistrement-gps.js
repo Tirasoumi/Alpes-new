@@ -95,7 +95,7 @@ const rub=k=>{here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;$(
 $('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null)};
 // Jour, nuit, ou selon le soleil
 const themes=()=>{$('th').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.t===Theme.choix));b.onclick=()=>{Theme.poser(b.dataset.t);themes()}});$('tn').textContent=Theme.choix==='auto'?`Clair le jour, sombre une fois le soleil couché. En ce moment : ${Theme.nuit?'nuit':'jour'}.`:Theme.choix==='nuit'?'Toujours sombre. La carte, elle, garde ses couleurs.':'Toujours clair, même la nuit.';};themes();addEventListener('theme',themes);
-const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=Object.keys(mine).map(k=>ACTS[k].name),L=[
+const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=[...new Set(Object.keys(mine).map(k=>ACTS[k.replace(/-e$/,'')].name))],L=[
  ...(user?[['act',favs().map(nomAct).join(', ')||'Aucune pour l’instant',()=>rub('act'),'activites']]:[]),
  ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
  ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
