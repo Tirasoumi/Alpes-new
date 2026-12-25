@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # Aucun itinéraire de randonnée au long cours : ils viennent avec « À pied »
     egal('pas de GR',C['rando'],0)
     # Avec le calque Refuges.info en plus : une seule icône au même endroit
-    pg.click('#ri');pg.wait_for_timeout(1500);egal('icônes qui se chevauchent',pg.evaluate("(()=>{const A=[...document.querySelectorAll('.crs')].map(e=>e.getBoundingClientRect());return[...document.querySelectorAll('.rif:not(.crs)>i,.rif:not(.crs)>b')].map(e=>e.getBoundingClientRect()).filter(r=>A.some(a=>r.x<a.right+16&&r.right>a.x&&r.y<a.bottom&&r.bottom>a.y)).length})()"),0);ph('deux-calques');pg.click('#ri');pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1500);egal('icônes qui se chevauchent',pg.evaluate("(()=>{const A=[...document.querySelectorAll('.crs')].map(e=>e.getBoundingClientRect());return[...document.querySelectorAll('.rif:not(.crs)>i,.rif:not(.crs)>b')].map(e=>e.getBoundingClientRect()).filter(r=>A.some(a=>r.x<a.right+16&&r.right>a.x&&r.y<a.bottom&&r.bottom>a.y)).length})()"),0);ph('deux-calques');pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(300)
     # Choisir
     pg.locator('#cc [data-c=alpi]').click();pg.wait_for_timeout(400);dit('page du choix',gd(),'Cotation','Dénivelé','Orientation','Voir les 5 courses de la zone');zones('choix');ph('choix')
     G('F').click();G('PD').click();pg.wait_for_timeout(100);dit('F et PD',gd(),'Voir les 3 courses');G('1 000 m').click();dit('dénivelé absent : à part',gd(),'Voir la course de la zone','1 autre course');G('E').click();dit('orientation',gd(),'Voir la course');ph('choisi');G('N').click();G('E').click();dit('rien',gd(),'Aucune course de la zone ne correspond','Voir la carte');G('N').click()

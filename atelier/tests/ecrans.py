@@ -369,12 +369,12 @@ with sync_playwright() as p:
   st('reglages',reg)
   on=lambda k:pg.click(f'[data-k={k}]') if pg.get_attribute(f'[data-k={k}]','aria-pressed')!='true' else 0
   st('fonds',lambda:(pg.click('#op'),pg.wait_for_timeout(700),ph('fonds'),pg.click('#op')))
-  st('pentes',lambda:(pg.click('#sl'),pg.wait_for_timeout(500),ph('pentes')))
-  st('massifs',lambda:(pg.evaluate("document.querySelector('#mb').scrollIntoView({inline:'center'})"),pg.click('#mb'),pg.wait_for_timeout(500),ph('massifs'),pg.click('#mb'),pg.click('#sl')))
+  st('pentes',lambda:(pg.click('#op'),pg.click('#sl'),pg.wait_for_timeout(500),ph('pentes'),pg.click('#op')))
+  st('massifs',lambda:(pg.evaluate("document.querySelector('#mb').scrollIntoView({inline:'center'})"),pg.click('#mb'),pg.wait_for_timeout(500),ph('massifs'),pg.click('#mb'),pg.evaluate("document.querySelector('#sl').click()")))
   st('menu',lambda:(pg.click('#rt'),ph('menu'),pg.click('#mg'),ph('enregistrer'),pg.click('#gdx')))
   st('cherche',lambda:(pg.fill('#q','refuge'),pg.wait_for_timeout(1200),ph('recherche'),pg.click('#qx')))
   def ref():
-    go(45.905,6.878,14);pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.click('#ri');pg.wait_for_timeout(1500);ph('refuges');tap(45.905,6.884);pg.wait_for_timeout(2500);ph('refuge');pg.evaluate("document.querySelector('#kl').scrollTop=380");ph('refuge2');pg.evaluate("document.querySelector('#kl').scrollTop=900");ph('refuge3');pg.click('#kl .cx');pg.click('#ri')
+    go(45.905,6.878,14);pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1500);ph('refuges');tap(45.905,6.884);pg.wait_for_timeout(2500);ph('refuge');pg.evaluate("document.querySelector('#kl').scrollTop=380");ph('refuge2');pg.evaluate("document.querySelector('#kl').scrollTop=900");ph('refuge3');pg.click('#kl .cx');pg.evaluate("document.querySelector('#ri').click()")
   st('refuges',ref)
   def ski():
     go(45.905,6.878,10);on('piste');pg.wait_for_timeout(2000);ph('stations');go(45.906,6.877,14);on('piste');pg.wait_for_timeout(2500);ph('pistes');tap(45.9101,6.8752);pg.wait_for_timeout(1500);pg.focus('.pc');pg.keyboard.press('ArrowRight');ph('piste');pg.click('#kl .cx');pg.wait_for_timeout(300)
