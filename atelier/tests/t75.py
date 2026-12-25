@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.locator('#kl button',has_text='Mon horaire').click();dit('départ sans refuge',gd(),'Du refuge ou de la voiture');egal('aucun refuge','Refuge :' in gd(),False);pg.click('#gdx');pg.wait_for_timeout(300)
     cime();pg.locator('#kl .rs button',has_text='Sommet S').click();pg.wait_for_timeout(400);egal('sans tracé : rien d’inventé',[TRA(),AUT()>2],[0,True]);dit('refuge de la course',kl(),'Personne n’a encore dessiné le tracé','Départ : Refuge des Cosmiques','Sorties (3)');pg.locator('#kl .rs button',has_text='Départ : ').click();pg.wait_for_timeout(400);dit('vers le refuge',kl(),'Voir la fiche du refuge')
     def Z(n,k):
-      for _ in range(n):pg.click('#z'+k[0]);pg.wait_for_timeout(450)
+      for _ in range(n):pg.evaluate(f"z{k[0]}.click()");pg.wait_for_timeout(450)
     # De loin, les sommets attendent
     pg.click('#kl .cx');Z(4,'out');pg.wait_for_timeout(700);egal('de loin',[x for x in MK() if x.startswith('Aiguille')],[]);Z(4,'in');pg.wait_for_timeout(700)
     # En traçant, les refuges s'effacent ; en 3D, ils restent. Le relief factice est fait de falaises impossibles : le cadrage du tracé en 3D se regarde avec le vrai relief

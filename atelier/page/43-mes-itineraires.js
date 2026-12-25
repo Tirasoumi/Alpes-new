@@ -11,7 +11,7 @@ const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv'
  $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` ${ACTS[k].velo&&e.hs?`Hors descente : distance ${clock(e.hd)}, montée ${clock(e.hz)}, le plus long plus la moitié de l’autre. Descente ${clock(e.hs)}.`:`Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`}`:'Altitudes absentes : ni profil ni temps estimé. ';
  if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
  const G=gpsDe(p);if(G){gros([nk.format(G.d/1000),'km'],[nf.format(G.u),'m de montée'],[ENR.duree(G.dur),'au total']);$('sj').textContent=`${nomAct(p.act)} · D− ${nf.format(G.n)} m · ${folderOf(p)?.name||'Sans dossier'}`;$('sgo').hidden=true;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
- trails();profile(p);$('sgr').hidden=$('sgo').hidden;$('sv').scrollTop=0;TIV.mettre();if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
+ trails();profile(p);$('sgr').hidden=$('sgo').hidden;$('sv').scrollTop=0;TIV.mettre();if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,innerWidth<800?135:80],paddingBottomRight:[30,$('sv').offsetHeight+25],maxZoom:15})};
 $('sn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
 // Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte

@@ -8,9 +8,8 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 - **Une seule couleur vive : le cyan** (`#00b5ea`, `--act`), pour l'action principale et ce qui est allumé. Le texte posé dessus est bleu pétrole (`--suract`), jamais blanc : le blanc y est illisible au soleil. Pas de deuxième accent.
 - Le cyan est trop clair pour écrire sur du blanc : les liens et les textes actifs prennent le bleu canard foncé (`--lien`), le bandeau du profil le bleu canard (`--ban`).
 - **Choisi n'est pas action.** Dans un panneau, ce qui est choisi (onglet, activité, réglage) est cyan pâle, avec texte et filet bleu canard. Le cyan plein est gardé pour l'action principale et pour ce qui est allumé sur la carte.
-- **Les boutons ronds de la carte** (zoom, 3D, position) sont blancs le jour, bleu pétrole la nuit : choix de Thibault le 25 décembre 2026, plutôt que les boutons noirs de FATMAP.
-- Deux exceptions, jamais décoratives : le jaune pâle des messages passagers, et le rouge, réservé à ce qui supprime (`--danger`) et à la flamme du chauffage (`--feu`).
-- Le bouton « + » est toujours cyan plein ; il ne compte pas dans « un seul grand bouton par écran ».
+- **Les outils de la carte** (fond de carte, massifs, zoom, 3D, position) sont blancs le jour, bleu pétrole la nuit : choix de Thibault le 25 décembre 2026, plutôt que les boutons noirs de FATMAP.
+- Une exception, jamais décorative : le rouge, réservé à ce qui supprime (`--danger`) et à la flamme du chauffage (`--feu`).
 - Le tracé est le même jour et nuit.
 - **À toi ou à la carte.** Ce qui appartient à l'utilisateur (tracé, enregistrement, itinéraires et points enregistrés, dossiers) est d'une couleur claire bordée de sombre (`--bord`). Les pistes et les itinéraires connus sont foncés, bordés de blanc. Un dossier ne reprend jamais une couleur de piste.
 - **Les repères de la carte** (refuges, sommets et départs de courses, voies, cascades) sont foncés, bordés de blanc, comme les pistes : bleu canard foncé (`--repere`). Le filet de leur étiquette suit le thème (`--lien`) : le même bleu le jour, plus clair la nuit. Une cabane non gardée est bleu pétrole (`--bord`), un gîte gris bleu (`--gite`). Le rond d'un refuge gardé est aussi plus gros. Seule exception : fermé ou détruit, le repère est pâle. Jamais en cyan : ce serait un point de l'utilisateur.
@@ -19,8 +18,18 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 
 ## Formes et écrans
 
-- Arrondis d'avant : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
-- Le profil est vivant : bandeau de montagnes, chiffres du compte, menus groupés avec une tuile cyan pâle par ligne. Une page grise ou plate a déjà été refusée (« trop fade »).
+- **Style « Relief »**, choisi par Thibault le 25 décembre 2026 parmi dix, puis ses huit améliorations :
+  1. **Carte dégagée** : la recherche et le portrait en haut, une seule pastille « Activités » avec son menu, les outils dans une colonne à droite, et en bas une barre de quatre : Explorer, Tracer, Enregistrer, Profil. Un nombre sur « Fond de carte » dit combien de calques sont allumés.
+  2. **Fiche en trois hauteurs** (réduite, moitié, plein écran) : le nom, trois grands chiffres et « Démarrer » d'abord, les détails ensuite.
+  3. **Fond de carte** : trois grandes images, les calques en interrupteurs, le choix pays par pays replié.
+  4. **Enregistrement** : l'altitude en très grand, une grande « Pause ». Bouger la carte le réduit. Une altitude inconnue est dite, jamais remplacée.
+  5. **Profil** : la photo aérienne de la dernière sortie en haut, puis quatre grandes tuiles.
+  6. **Sauvegardes en images** : une petite carte par itinéraire, un œil pour le montrer ou le cacher.
+  7. **Un tracé à la fois** : l'itinéraire ouvert ressort, départ et arrivée marqués ; les autres pâlissent.
+  8. **Messages discrets** : une ou deux lignes aux couleurs du thème, au-dessus de la barre, qu'un doigt écarte.
+- Une fiche collée au bas de l'écran a ses deux coins du haut arrondis à 22. Les traits de 3 et 5 ne servent qu'aux tracés des petites cartes.
+- Autres arrondis : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
+- Le profil est vivant : photo de la dernière sortie (bandeau de montagnes tant qu'il n'y en a pas), chiffres du compte, grandes tuiles. Une page grise ou plate a déjà été refusée (« trop fade »).
 
 ## Jour et nuit
 
@@ -32,7 +41,7 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 ## Icônes : deux familles, chacune à sa place
 
 - **Pleines** (`AD('nom')`, `i-…`) pour la montagne : activités, sommets, refuges, remontées, équipements, et les boutons posés sur la carte. Deux tons de bleu pétrole, dessinées entre 4 et 44 sur une grille de 48 : rien ne dépasse.
-- **Au trait** (`AD('nom','t')`, `t-…`) pour les menus : profil, réglages, barre du bas, bouton « + », recherche. Trait de 2 sur une grille de 24, d'une seule couleur.
+- **Au trait** (`AD('nom','t')`, `t-…`) pour les menus : profil, réglages, barre du bas, recherche. Trait de 2 sur une grille de 24, d'une seule couleur.
 - Le cyan dans une icône pleine porte un sens (tracé, position, fenêtre d'un refuge gardé), jamais une décoration.
 - Un symbole simple (étoile, roue) est d'un seul ton et bien centré. Un objet réel est dessiné d'après un objet réel (piolet, skis, chaussure).
 - Sources : `atelier/icones/dessins.py` (pleines) et `trait.json` (au trait). La planche `charte/icones.svg` est fabriquée.
