@@ -24,7 +24,7 @@ Z0={'P':{'s1':so('lea','Lea_randos',DD(-40),'o',{'co':1,'ter':['reg','nei'],'ho'
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
-    M.clear();M['r']='ok'
+    M.clear();M['r']='ok';C.clear()
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',locale='fr-FR',permissions=['clipboard-read','clipboard-write']);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK+"delete navigator.__proto__.share;");pg.route(re.compile('^https'),rt3);pg.goto('http://localhost:8124/index.html')
     pg.evaluate("([d,t])=>{localStorage.clear();localStorage.zC=JSON.stringify(d);localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['alpi','ski']}}})}",[Z0,TH]);pg.reload();pg.wait_for_timeout(1500)
     if pg.is_visible('#gd'):pg.fill('#ap','Thib');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(500)
