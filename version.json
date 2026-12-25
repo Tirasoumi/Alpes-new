@@ -1,13 +1,13 @@
 {
- "version": 80,
+ "version": 81,
  "natif": 1,
  "fichiers": {
-  "index.html": "45c9cc1bda2a8dac6153c00c9d538c03b16dfe5193d376f1ed0badb17020f494",
-  "firebase.js": "1c38f7d85655742ae8c71e0b125dece2efb6f2e4bdc296c2052c358931abdae3",
+  "index.html": "29dd6a78949f954b0feea6185b6a6370f3210d610b5ef06d0cd556f978491e31",
+  "firebase.js": "4466736157c76a67d2a040cac76da4fc2e6ee4a79f87ca12df6dff025adfa945",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "cbfa9e0ef399853f36a47efb63d54b2c5cb04a8e59852e55c7aa77f97becf154",
+  "confidentialite.html": "d760b697151bea79b95588e41a51e5b4bcda0ff83c8f7315d2014030d853e9af",
   "icon-192.png": "dfe91dae401bd9ff908ae0ada6717a5d3e34f971c3f00e83929fdc8a44d88151",
   "icon-512.png": "5e08466906f6034cf7d447a70428cf9cd88a45b4d138f5eee29173b6564669d1",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -15,6 +15,17 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 81,
+   "t": [
+    "Donne ton avis",
+    "Un compteur d’utilisation, que tu peux couper"
+   ],
+   "d": [
+    "Dans ton profil, « Donner mon avis » : une idée, un problème ou un merci. La réponse s’affiche au même endroit.",
+    "L’appli compte les fonctions utilisées, sans nom ni position, pour savoir quoi améliorer. Pour refuser : Profil, Réglages, Compter mon utilisation."
+   ]
+  },
   {
    "v": 80,
    "t": [
@@ -131,26 +142,15 @@
     "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés.",
     "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."
    ]
-  },
-  {
-   "v": 71,
-   "t": [
-    "Le classement de ton groupe, avec les trophées du jour et tes séjours passés",
-    "Un message t’annonce chaque nouvelle version et ce qu’elle apporte"
-   ],
-   "d": [
-    "Seules les sorties enregistrées au GPS comptent. Le groupe voit tes chiffres, jamais tes tracés.",
-    "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "aeceab80398e5b1ac66199f75b6f72395a1e43be",
-  "firebase.js": "91df5de42ec7e4371e783b10f272a18071dcd292",
+  "index.html": "98a98be809912e4b19cbc4621102f8e7f4e8ae1e",
+  "firebase.js": "b4321d692ee8c639f9c849a485303388328f3607",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "3f1550509ff8024824ea078be69a8ac58a4b49e4",
+  "confidentialite.html": "b82e1a447cb31faf6f87c12ce12ba99554f44b76",
   "icon-192.png": "a8a9912f55802eed5f61867fd3a23eeb7baac34c",
   "icon-512.png": "cb699704f0818aa48c0ec9da804567a60979eabf",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",
