@@ -20,19 +20,24 @@ with sync_playwright() as p:
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,device_scale_factor=2);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2)
     N=[0]
-    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t63-{TH}-{N[0]:02d}-{n}.png')
+    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t65-{TH}-{N[0]:02d}-{n}.png')
     def neuf(cas):
       CAS['v']=cas;pg.goto('http://localhost:8124/index.html');pg.evaluate("([t,d])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zD=d;localStorage['alpes.connus']='[\"vtt\"]'}",[TH,json.dumps({'points':{},'routes':{},'folders':{},'prefs':{'profil':{'acts':['vtt'],'maj':1}}})])
       pg.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))");pg.reload();pg.wait_for_timeout(2500)
       if pg.is_visible('#gd'):pg.evaluate('window.retour()');pg.wait_for_timeout(300)
-    neuf('oui');ph('carte');pg.mouse.click(195,400);pg.wait_for_timeout(500)
+    # Les tracés arrivent quand la copie est lue : on retouche la carte jusqu'à les trouver
+    def croise():
+      for _ in range(12):
+        pg.mouse.click(195,400);pg.wait_for_timeout(700)
+        if pg.is_visible('#kl'):return
+    neuf('oui');ph('carte');croise()
     dit('liste au croisement',pg.inner_text('#kl'),'2 itinéraires passent ici','Petit col <b>du Test</b>','montée M2, descente V3','Mont commun');ph('liste')
     pg.locator('#kl .kb',has_text='Petit col').click();pg.wait_for_timeout(1500);sv=lambda:pg.inner_text('#sv')
     dit('fiche',sv(),'Itinéraire VTT décrit sur Camptocamp','M2, roulant','V3, technique','E2, modérée','120 m de montée','Belle boucle en balcon.','Remarques','Beaucoup de troupeaux.','CC BY-SA 3.0','VTT');egal('texte replié','FIN DU TEXTE' in sv(),False);ph('fiche')
     egal('liens',pg.evaluate("[...document.querySelectorAll('#sq a')].map(a=>a.href).filter(h=>/=1700709|routes.1700709/.test(h)).length"),2)
     pg.evaluate("document.querySelector('#sq').scrollIntoView()");ph('texte');egal('bouton assez haut',pg.evaluate("[...document.querySelectorAll('#sq button')].every(b=>b.offsetHeight>=44)"),True);pg.locator('#sq button',has_text='Lire la suite').click();egal('texte entier','FIN DU TEXTE' in sv(),True);egal('rien ne déborde',pg.evaluate("sv.scrollWidth-sv.clientWidth"),0)
     pg.locator('#sy').click();pg.wait_for_timeout(500);R=json.loads(pg.evaluate("JSON.stringify(Object.values(JSON.parse(localStorage.zD).routes))"));egal('gardé dans mes itinéraires',[len(R),R[0]['act'],'FIN DU TEXTE' in R[0]['info']],[1,'vtt',True])
-    neuf('oui');pg.mouse.click(195,400);pg.wait_for_timeout(500);pg.locator('#kl .kb',has_text='Mont commun').click();pg.wait_for_timeout(1000);dit('fiche commune',sv(),'Fiche commune avec : ski de rando','ébauche','V2, facile');pg.evaluate("document.querySelector('#sq').scrollIntoView()");ph('commune');egal('pas de montée inventée','M2' in sv(),False)
+    neuf('oui');croise();pg.locator('#kl .kb',has_text='Mont commun').click();pg.wait_for_timeout(1000);dit('fiche commune',sv(),'Fiche commune avec : ski de rando','ébauche','V2, facile');pg.evaluate("document.querySelector('#sq').scrollIntoView()");ph('commune');egal('pas de montée inventée','M2' in sv(),False)
     for cas in('sans','panne'):neuf(cas);pg.mouse.click(195,400);pg.wait_for_timeout(400);egal('copie '+cas+' : rien',pg.is_visible('#sv') or pg.is_visible('#kl'),False)
     c.close()
   b.close()

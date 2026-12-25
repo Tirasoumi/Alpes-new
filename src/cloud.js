@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence } from 'firebase/firestore';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs'];
 let auth, db;
@@ -98,11 +98,12 @@ const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'group
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => LETTRES[v % 32]).join('');
 const fiche = (pseudo, photo, c) => ({ a: pseudo, code: c, le: serverTimestamp(), ...(photo ? { p: Bytes.fromUint8Array(photo) } : {}) });
 export const maPhoto = async () => { const d = await getDoc(doc(col('moi'), 'photo')); return d.exists() ? d.data().b.toUint8Array() : null; };
-export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res }));
+export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res, tout: d.data().tout }));
+// sejour : rien pour un groupe à l'année
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
-  b.set(groupe(g), { nom, u, code: c, sj: [sejour], vit: true, n: 1, le: serverTimestamp() });
-  b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true });
+  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', n: 1, le: serverTimestamp() });
+  b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true, tout: true });
   await b.commit(); return g;
 };
 // Le groupe derrière un code, ou rien
@@ -110,34 +111,53 @@ export const chercherCode = async c => { const d = await getDoc(code(c)); return
 export const rejoindre = async (i, pseudo) => {
   if ((await getDoc(monGroupe(i.id))).exists() && await getDoc(membre(i.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) return;
   const photo = await maPhoto(), b = writeBatch(db);
-  b.set(membre(i.id, auth.currentUser.uid), fiche(pseudo, photo, i.code)); b.update(groupe(i.id), { n: increment(1) }); b.set(monGroupe(i.id), { nom: i.nom, res: true });
+  b.set(membre(i.id, auth.currentUser.uid), fiche(pseudo, photo, i.code)); b.update(groupe(i.id), { n: increment(1) }); b.set(monGroupe(i.id), { nom: i.nom, res: true, tout: true });
   await b.commit();
+};
+// Au-delà, un groupe est une communauté : ses membres sont relus une fois par jour au plus, et les positions ne se partagent plus (regles/firestore.rules)
+export const GRAND = 20;
+const enMembre = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { u: d.id, a: v.a, p: v.p ? v.p.toUint8Array() : null, le: v.le?.toMillis?.() || 0 }; };
+// Les membres d'une communauté : gardés sur l'appareil tant que leur nombre ne change pas, pour ménager le quota gratuit
+const lireMembres = async (g, n) => {
+  const k = 'alpes.membres.' + g; let vu = null; try { vu = JSON.parse(localStorage.getItem(k)); } catch { /* illisible : on relit */ }
+  if (vu && vu.n === n && Date.now() - vu.t < 864e5) { const s = await getDocsFromCache(membres(g)).catch(() => null); if (s?.size === n) return s.docs.map(enMembre); }
+  const s = await getDocs(membres(g)); try { localStorage.setItem(k, JSON.stringify({ n, t: Date.now() })); } catch { /* plein : on relira */ } return s.docs.map(enMembre);
 };
 // Écoute un groupe tant que sa page est ouverte. perdu : on n'en fait plus partie, ou il n'existe plus
 export const suivreGroupe = (g, next, perdu, fail) => {
-  let G = null, M = null; const dire = () => G && M && next({ ...G, id: g, moi: auth.currentUser?.uid, membres: M }), non = e => e.code === 'permission-denied' ? perdu() : fail(e);
-  const S = [onSnapshot(groupe(g), d => { if (!d.exists()) return d.metadata.fromCache ? null : perdu(); G = d.data(); dire(); }, non),
-    onSnapshot(membres(g), s => { M = s.docs.map(d => { const v = d.data({ serverTimestamps: 'estimate' }); return { u: d.id, a: v.a, p: v.p ? v.p.toUint8Array() : null, le: v.le?.toMillis?.() || 0 }; }).sort((a, b) => a.le - b.le); dire(); }, non)];
-  return () => S.forEach(f => f());
+  let G = null, M = null, vifs = null, lu = 0, quand = 0, att = 0, fini = false; const non = e => fini ? null : e.code === 'permission-denied' ? perdu() : fail(e);
+  const dire = () => !fini && G && M && next({ ...G, ad: G.ad || [], pr: G.pr || 'tous', id: g, moi: auth.currentUser?.uid, membres: M.slice().sort((a, b) => a.le - b.le) });
+  const relire = () => { att = 0; lu = G.n; quand = Date.now(); lireMembres(g, G.n).then(v => { M = v; dire(); }, non); };
+  const S = [onSnapshot(groupe(g), d => {
+    if (!d.exists()) return d.metadata.fromCache ? null : perdu(); G = d.data();
+    if (!vifs && G.n <= GRAND) { vifs = onSnapshot(membres(g), s => { M = s.docs.map(enMembre); dire(); }, non); S.push(vifs); }
+    else if (!vifs && lu !== G.n && !att) { if (!lu) relire(); else att = setTimeout(relire, Math.max(0, quand + 60000 - Date.now())); }
+    dire();
+  }, non)];
+  return () => { fini = true; clearTimeout(att); S.forEach(f => f()); };
 };
 export const oublierGroupe = g => deleteDoc(monGroupe(g));
 export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }, { merge: true }); } return b.commit(); };
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
-export const retirer = async (G, u) => { const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+export const retirer = async (G, u) => { const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
+  const L = (await getDocs(sorties(g))).docs; for (let i = 0; i < L.length; i += 200) { const e = writeBatch(db); L.slice(i, i + 200).forEach(x => { e.delete(trace(g, x.id)); e.delete(x.ref); }); await e.commit(); }
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
   M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
 };
-// Le créateur qui part passe la main au plus ancien membre ; seul, il emporte le groupe
+// Le créateur qui part passe la main à un administrateur, sinon au plus ancien membre ; seul, il emporte le groupe
 export const quitter = async g => {
   const u = auth.currentUser.uid; let d; try { d = await getDoc(groupe(g)); } catch (e) { if (e.code !== 'permission-denied') throw e; }
   if (!d?.exists()) return oublierGroupe(g);
-  const b = writeBatch(db), v = { n: increment(-1) };
+  // Mes réponses aux sorties à venir partent avec moi
+  for (const x of (await getDocs(query(sorties(g), where('d', '>=', jourLocal())))).docs) if (u in x.data().rep) await updateDoc(x.ref, { ['rep.' + u]: deleteField() });
+  const b = writeBatch(db), v = { n: increment(-1) }, ad = d.data().ad || [], place = m => (ad.includes(m.id) ? 0 : 1);
+  if (ad.includes(u)) v.ad = ad.filter(x => x !== u);
   if (d.data().u === u) {
-    const suite = (await getDocs(membres(g))).docs.filter(m => m.id !== u).sort((x, y) => x.data().le.toMillis() - y.data().le.toMillis())[0];
+    const suite = (await getDocs(membres(g))).docs.filter(m => m.id !== u).sort((x, y) => place(x) - place(y) || x.data().le.toMillis() - y.data().le.toMillis())[0];
     if (!suite) return supprimerGroupe(g);
-    v.u = suite.id;
+    v.u = suite.id; if (ad.includes(suite.id)) v.ad = ad.filter(x => x !== suite.id);
   }
   b.update(groupe(g), v); b.delete(membre(g, u)); b.delete(position(g, u)); b.delete(resultat(g, u)); b.delete(monGroupe(g)); await b.commit();
 };
@@ -169,13 +189,39 @@ export const suivrePositions = (g, U, next) => {
   }));
   U.forEach(u => ecouter(u, 0)); return () => { fini = true; S.forEach(f => f()); };
 };
-// ----- Résultats de ski, une feuille par membre : j par jour, s et a nombre de pistes par séjour et par saison -----
+// ----- Résultats, une feuille par membre : j par jour de ski de piste, x par activité puis par jour, s et a nombre de pistes par séjour et par saison -----
 const resultat = (g, u) => doc(db, 'groupes', g, 'resultats', u);
 export const unGroupe = async g => { const d = await getDoc(groupe(g)); return d.exists() ? { ...d.data(), id: g } : null; };
 export const poserResultats = (g, f) => setDoc(resultat(g, auth.currentUser.uid), { ...f, le: serverTimestamp() });
 export const resultats = async g => (await getDocs(collection(db, 'groupes', g, 'resultats'))).docs.map(d => ({ ...d.data(), u: d.id }));
 // Compter ou non dans un groupe ; arrêter efface la feuille
-export const compterMoi = (g, oui) => { const b = writeBatch(db); b.update(monGroupe(g), { res: oui }); if (!oui) b.delete(resultat(g, auth.currentUser.uid)); return b.commit(); };
+export const compterMoi = (g, oui) => { const b = writeBatch(db); b.update(monGroupe(g), { res: oui, tout: oui }); if (!oui) b.delete(resultat(g, auth.currentUser.uid)); return b.commit(); };
+// Compter aussi les activités autres que le ski
+export const compterTout = (g, oui) => updateDoc(monGroupe(g), { tout: oui });
+// ----- Sorties proposées à un groupe -----
+const sorties = g => collection(db, 'groupes', g, 'sorties'), trace = (g, s) => doc(sorties(g), s, 'plus', 'trace'), jourLocal = () => new Date().toLocaleDateString('sv');
+const lireSortie = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0, maj: v.maj?.toMillis?.() || 0 }; };
+export const suivreSorties = (g, next, fail) => onSnapshot(query(sorties(g), where('d', '>=', jourLocal()), orderBy('d'), limit(30)), s => next(s.docs.map(lireSortie)), fail);
+export const sortiesPassees = async g => (await getDocs(query(sorties(g), where('d', '<', jourLocal()), orderBy('d', 'desc'), limit(20)))).docs.map(lireSortie);
+export const uneSortie = async (g, s) => { const d = await getDoc(doc(sorties(g), s)); return d.exists() ? lireSortie(d) : null; };
+// v : ce que l'organisateur a écrit. id : rien pour une nouvelle sortie, qui est alors annoncée au groupe. tr : texte du tracé, null pour l'enlever, rien pour ne pas y toucher
+export const ecrireSortie = async (g, id, v, tr) => {
+  const u = auth.currentUser.uid, ref = id ? doc(sorties(g), id) : doc(sorties(g)), b = writeBatch(db);
+  if (id) b.update(ref, { ...v, maj: serverTimestamp() });
+  else { b.set(ref, { ...v, u, le: serverTimestamp(), maj: serverTimestamp(), et: 'ok', rep: { [u]: 'oui' } }); b.update(groupe(g), { ds: { id: ref.id, act: v.act, d: v.d, t: v.t, u, le: serverTimestamp() } }); }
+  if (tr) b.set(trace(g, ref.id), { g: tr }); else if (tr === null && id) b.delete(trace(g, ref.id));
+  await b.commit(); return ref.id;
+};
+export const repondre = (g, s, r) => updateDoc(doc(sorties(g), s), { ['rep.' + auth.currentUser.uid]: r });
+export const annulerSortie = (g, s, et) => updateDoc(doc(sorties(g), s), { et, maj: serverTimestamp() });
+export const effacerSortie = (g, s) => { const b = writeBatch(db); b.delete(trace(g, s)); b.delete(doc(sorties(g), s)); return b.commit(); };
+export const traceSortie = async (g, s) => { const d = await getDoc(trace(g, s)); return d.exists() ? d.data().g : null; };
+// Prévient quand une sortie est proposée dans un de mes groupes, tant que l'appli est ouverte. next({ g, nom, ds })
+export const suivreAnnonces = next => {
+  let fini = false; const S = [];
+  mesGroupes().then(L => { if (!fini) for (const x of L) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
+  return () => { fini = true; S.forEach(f => f()); };
+};
 // Ce qu'il faut à la partie Android pour envoyer la position téléphone verrouillé
 export const passe = () => ({ cle: auth.app.options.apiKey, projet: auth.app.options.projectId, jeton: auth.currentUser.refreshToken, u: auth.currentUser.uid });
 // QR code d'un texte : un tracé SVG et son côté, en cases

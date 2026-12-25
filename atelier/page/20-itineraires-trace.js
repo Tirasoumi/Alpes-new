@@ -274,7 +274,7 @@ const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https:/
 const NET={rando:['hiking'],trail:['hiking'],alpi:['hiking'],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 // Tracés touchables, avec leur nom : ils remplacent les images dès qu'ils sont chargés (zoom 12)
-const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';
+const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';
 map.createPane('kn').style.cssText='z-index:380;pointer-events:none';const kc=L.canvas({pane:'kn',padding:.3}),gKn=L.layerGroup().addTo(map);map.getPane('kn').style.zIndex=380;
 const M6=6378137,fromM=([x,y])=>[Math.atan(Math.sinh(y/M6))*180/Math.PI,x/M6*180/Math.PI],toM=([la,lo])=>[lo*Math.PI/180*M6,Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*M6].map(Math.round),flip=l=>l.map(p=>[p[1],p[0]]);
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
