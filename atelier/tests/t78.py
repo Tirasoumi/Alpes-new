@@ -50,7 +50,7 @@ with sync_playwright() as p:
     egal('verrouillé : suivi jamais coupé, un seul à la fois',pg.evaluate('[__min,__W.size]'),[1,1]);[(pg.evaluate(envoi,q),pg.wait_for_timeout(80),pg.clock.run_for(5000)) for q in((45.4990,6.6704),(45.4979,6.67))];egal('verrouillé : arrivée affichée',pg.evaluate("[...__W.values()].map(w=>w[0].backgroundTitle)"),['Tu es arrivé']);pg.evaluate('window.setTimeout=()=>0');pg.clock.set_system_time(pg.evaluate('Date.now()+61000')/1000);pg.evaluate(envoi,(45.4979,6.67));pg.wait_for_timeout(100);egal('verrouillé : puis plus rien',pg.evaluate('__W.size'),0)
     cache(False);pg.evaluate("()=>{delete window.Native;delete window.Capacitor}");va(45.4999,6.6802);ouvre(bulletin(),False)
     # Le bouton du + suit le choix « ski » sous la recherche
-    pg.click('#kl .cx') if pg.is_visible('#kl .cx') else 0;pg.click('#rt');egal('ski choisi : dans le +',pg.is_visible('#ms'),True);pg.click('#rt');puce=pg.locator('#chips [data-k=piste]');puce.click();pg.wait_for_timeout(300);pg.click('#rt');egal('ski pas choisi : absent du +',pg.is_visible('#ms'),False);pg.click('#rt');puce.click();pg.wait_for_timeout(600)
+    pg.click('#kl .cx') if pg.is_visible('#kl .cx') else 0;pg.click('#rt');egal('ski choisi : dans le +',pg.is_visible('#ms'),True);pg.click('#rt');puce=pg.locator('#chips [data-k=piste]');puce.evaluate("e=>e.click()");pg.wait_for_timeout(300);pg.click('#rt');egal('ski pas choisi : absent du +',pg.is_visible('#ms'),False);pg.click('#rt');puce.evaluate("e=>e.click()");pg.wait_for_timeout(600)
     # Fiche d'une piste : un toucher lance le guidage jusqu'à son départ, sans aperçu
     M['b']=bulletin();va(45.4999,6.6802)
     def fiche(la,lo):

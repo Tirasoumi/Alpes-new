@@ -25,7 +25,7 @@ with sync_playwright() as p:
       if pg.locator('#kl:not([hidden]) .cx').count():pg.click('#kl .cx');pg.wait_for_timeout(200)
       pg.locator(f'.crs[aria-label^="{sommet}"]').dispatch_event('click');pg.wait_for_timeout(300);pg.locator('#kl .rs button',has_text=t).click();pg.wait_for_timeout(600)
     def zones(n):egal('zones à toucher : '+n,pg.evaluate("[...document.querySelectorAll('#kl .tps :is(a,button)')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde : '+n,pg.evaluate("kl.scrollWidth-kl.clientWidth"),0)
-    if pg.locator('#chips [data-k=alpi][aria-pressed=true]').count()==0:pg.click('#chips [data-k=alpi]')
+    if pg.locator('#chips [data-k=alpi][aria-pressed=true]').count()==0:pg.evaluate("document.querySelector('#chips [data-k=alpi]').click()")
     pg.wait_for_timeout(900);ouvre('Refuge','Sommet S par le col')
     k=pg.inner_text(B);dit('le livre récent d’abord',k,'Cette course est dans 4 topos, d’après Camptocamp','Voies normales','S. Auteur, Éditions Auteur','Édition 2017','Voir en librairie','Site du topo','Voir les 3 autres topos','ne gagne rien sur les ventes','CC BY-SA');egal('un seul livre montré',pg.locator(B+' .tp').count(),1);egal('liens',liens(),['https://www.librairiesindependantes.com/product/9782918970101','https://exemple.fr/topo','https://www.camptocamp.org/books/2']);egal('ouverts à part',pg.locator(B+' a').evaluate_all("e=>e.every(x=>x.target==='_blank'&&x.rel==='noopener')"),True);zones('un livre')
     pg.locator(B).scroll_into_view_if_needed();pg.wait_for_timeout(200);pg.screenshot(path=f'{OUT}/t80-{TH}-1.png')

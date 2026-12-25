@@ -1,16 +1,17 @@
 // ---------- Mes itinéraires ----------
 const r6=v=>Math.round(v*1e6)/1e6;
 // Fiche d'itinéraire. p : itinéraire enregistré ; sheet(null) : celui en cours de création ; close : ferme la fiche
-const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){spotAt(null);PR=null;if(was)trails();return}
+const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
  if(p){panel('');if(cur)card(null);document.body.classList.add('pin')}
  const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
  fiche(p);
  carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
- $('si').textContent=e?`${nk.format(p.km||0)} km · ≈ ${clock(e.h)}`:`${nk.format(p.km||0)} km`;$('sj').textContent=(e?`D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m · `:'')+ACTS[k].name;
+ const gros=(...L)=>$('si').replaceChildren(...L.map(([v,t])=>el('span',{},el('b',{},v),' ',el('small',{},t))));
+ gros([nk.format(p.km||0),'km'],...(e?[[nf.format(e.u),'m de montée'],[clock(e.h),'estimées']]:[]));$('sj').textContent=ACTS[k].name+(e?` · D− ${nf.format(e.n)} m`:'')+(w?'':` · ${folderOf(p)?.name||'Sans dossier'}`);$('sgo').hidden=!!w;
  $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` ${ACTS[k].velo&&e.hs?`Hors descente : distance ${clock(e.hd)}, montée ${clock(e.hz)}, le plus long plus la moitié de l’autre. Descente ${clock(e.hs)}.`:`Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`}`:'Altitudes absentes : ni profil ni temps estimé. ';
  if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
- const G=gpsDe(p);if(G){$('si').textContent=`${nk.format(G.d/1000)} km · ${ENR.duree(G.dur)}`;$('sj').textContent=`D+ ${nf.format(G.u)} m · D− ${nf.format(G.n)} m · ${nomAct(p.act)}`;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
- trails();profile(p);$('sv').scrollTop=0;if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
+ const G=gpsDe(p);if(G){gros([nk.format(G.d/1000),'km'],[nf.format(G.u),'m de montée'],[ENR.duree(G.dur),'au total']);$('sj').textContent=`${nomAct(p.act)} · D− ${nf.format(G.n)} m · ${folderOf(p)?.name||'Sans dossier'}`;$('sgo').hidden=true;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
+ trails();profile(p);$('sgr').hidden=$('sgo').hidden;$('sv').scrollTop=0;TIV.mettre();if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
 $('sn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
 // Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte
@@ -37,7 +38,7 @@ const near=e=>{const P=PR;if(!P)return;const b=$('pr').getBoundingClientRect(),d
 $('pr').addEventListener('pointerdown',e=>{try{$('pr').setPointerCapture(e.pointerId)}catch{}near(e)});$('pr').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')near(e)});
 $('pr').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!k||!PR)return;e.preventDefault();scrub((PR.i<0?0:PR.i)+k*Math.max(1,Math.round(PR.t.length/60)))});
 $('ptl').querySelector('i').style.background=PENTE.fond;$('ptc').onchange=()=>{PENTE.poser($('ptc').checked);draw();trails();if(look)profile(look)};
-$('sc').onclick=()=>sheet(null,true);
+$('sc').onclick=()=>sheet(null,true);$('sgo').onclick=()=>ENR.partir(look);
 $('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false})}:{})}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim().replace(/\s+/g,' ')||p.name,dossier:d,maj:Date.now()}))return;
  if(masked.has(d))mask(d,false);document.activeElement?.blur();sheet(null,true);lists();say(w?'Ajouté à tes itinéraires.':'Itinéraire enregistré.',3000)};
 // Enregistre le tracé avec le nom et le dossier choisis au départ, puis quitte l'édition

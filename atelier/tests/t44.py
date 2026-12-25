@@ -192,15 +192,15 @@ with sync_playwright() as p:
   vu=lambda *i:[k for k in i if pg.is_visible('#'+k)]
   go(45.905,6.88)
   pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=ski]');pg.click('[data-w=rando]');pg.click('#wo');pg.wait_for_timeout(400);pg.click('#cb')
-  pg.click('[data-k=ski]');pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);print('SKI',Fi());shot('k1')
+  pg.evaluate("document.querySelector('[data-k=ski]').click()");pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);print('SKI',Fi());shot('k1')
   print('photo');pg.click('#sy');pg.wait_for_timeout(600);print(Rt(),pg.evaluate("Object.values(JSON.parse(localStorage.zD).routes)[0].info?.length"))
-  pg.evaluate("window.retour()");pg.wait_for_timeout(300);pg.click('[data-k=ski]');pg.click('[data-k=rando]');pg.wait_for_timeout(1500)
+  pg.evaluate("window.retour()");pg.wait_for_timeout(300);pg.evaluate("document.querySelector('[data-k=ski]').click()");pg.evaluate("document.querySelector('[data-k=rando]').click()");pg.wait_for_timeout(1500)
   tap(45.92,6.855);pg.wait_for_timeout(1500);print('LISTE',pg.inner_text('#kl').replace('\n',' / '));shot('k2')
   pg.click('#kl .kb >> nth=0');pg.wait_for_timeout(2500);print('A',Fi());shot('k3');pg.evaluate("document.querySelector('#sv').scrollTop=9999");pg.wait_for_timeout(200);shot('k4')
   print('retour',pg.evaluate("window.retour()"),vu('kl','sv'));pg.click('#kl .kb >> nth=1');pg.wait_for_timeout(2500);print('B',Fi())
   pg.evaluate("window.retour()");pg.click('#kl .kb >> nth=2');pg.wait_for_timeout(2500);print('C',Fi());print(pg.evaluate("[window.retour(),window.retour(),window.retour()]"),vu('kl','sv'))
   # journal sur l'itinéraire enregistré
-  pg.click('[data-k=rando]');pg.wait_for_timeout(500);tap(45.905,6.89) if False else None;pg.click('#fb');pg.wait_for_timeout(400);shot('j0');print('PROFIL',pg.inner_text('#prof')[:900].replace('\n',' / '))
+  pg.evaluate("document.querySelector('[data-k=rando]').click()");pg.wait_for_timeout(500);tap(45.905,6.89) if False else None;pg.click('#fb');pg.wait_for_timeout(400);shot('j0');print('PROFIL',pg.inner_text('#prof')[:900].replace('\n',' / '))
   pg.locator('#prof button',has_text='Mes sauvegardes').first.click();pg.wait_for_timeout(400);pg.locator('#fo .seg button').nth(1).click();pg.locator('#fo .pt1').first.click();pg.wait_for_timeout(1200);print('FICHE',vu('sv','jb'),pg.inner_text('#jb'),'|',Fi()[:300]);shot('j1')
   pg.click('#jn');pg.wait_for_timeout(400);shot('j2');print('form',pg.inner_text('#gdh'),pg.locator('#gdb .bt').is_disabled(),pg.inner_text('#gdb').replace('\n',' / '))
   pg.locator('#gdb .et button',has_text='Bonnes').click();pg.locator('#gdb .tg button',has_text='Poudreuse').click();pg.locator('#gdb .tg button',has_text='Plaques').click();pg.fill('#jz','1650');pg.fill('#jw','Corniche au col <b>x</b>, contourner à gauche');shot('j3');pg.click('#gdb .bt');pg.wait_for_timeout(500)

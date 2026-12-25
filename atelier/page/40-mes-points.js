@@ -29,6 +29,8 @@ const gPins=L.layerGroup().addTo(map);
 const TINTS={noir:'#00b5ea',rouge:'#ff7db8',bleu:'#93a8ff',vert:'#4fe0b0',orange:'#ffc233',violet:'#dc9dff'},TINOM={noir:'Cyan',rouge:'Rose',bleu:'Lavande',vert:'Menthe',orange:'Jaune',violet:'Lilas'};
 let masked=new Set();try{const o=JSON.parse(store.get('masques'));if(Array.isArray(o))masked=new Set(o)}catch{}
 const mask=(id,off)=>{off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
+// Un itinéraire se cache seul, ou avec son dossier
+const cache=p=>masked.has(keyOf(p))||masked.has(p.id);
 const folderOf=p=>folders.find(f=>f.id===p.dossier);
 const keyOf=p=>folderOf(p)?.id||'';
 const tint=f=>TINTS[f?.color]||TINTS.noir;
@@ -40,11 +42,11 @@ const stats=p=>`${nk.format(p.km||0)} km${p.up!=null?` · D+ ${nf.format(p.up)} 
 let look=null; // itinéraire dont la fiche est ouverte
 // L'itinéraire ouvert passe au-dessus des autres : ses couleurs restent visibles sur un tronçon commun
 const dessus=l=>[...l].sort((a,b)=>(a.id===look?.id)-(b.id===look?.id));
-const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of dessus(look?.known?[...routes,look]:routes)){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
-  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,K=p.id===look?.id&&PENTE.morceaux(lineOf(p)),o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+3,opacity:.9}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
-  const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;
+const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of dessus(look?.known?[...routes,look]:routes)){if(cache(p)&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
+  const c=p.known?KN[p.known.k]:tint(folderOf(p)),sel=p.id===look?.id,w=sel?6:4,f=look&&!sel?.5:1,K=sel&&PENTE.morceaux(lineOf(p)),o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+3,opacity:.9*f}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w,opacity:f}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
+  const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;if(sel){t.className='sel';for(const[q,x]of[[l[0],'#fff'],[l[l.length-1],c]])L.circleMarker(q,{pane:'saved',interactive:false,radius:7,color:teint('--bord'),weight:3,fillColor:x,fillOpacity:1}).addTo(gSaved)}else if(look)t.className='pale';
   L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
-  L.marker(l[l.length>>1],{interactive:false,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
+  L.marker(l[l.length>>1],{interactive:false,zIndexOffset:sel?900:0,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
 const pins=()=>{trails();gPins.clearLayers();const show=pts.filter(p=>!masked.has(keyOf(p))||p.id===cur?.id);if(cur&&!pts.some(p=>p.id===cur.id))show.push(cur);
  for(const p of show){const m=L.marker([p.lat,p.lon],{keyboard:false,zIndexOffset:-200,icon:L.divIcon({className:'pt',html:PIN(tint(folderOf(p))),iconSize:[40,40],iconAnchor:[20,39]})}).addTo(gPins);
   if(p.name){const t=document.createElement('span');t.textContent=p.name;m.getElement().append(t)}
@@ -59,6 +61,11 @@ let dn=0;const dater=async()=>{const ici=paysDe(),on=(ici?hiverDe(ici):unis())&&
  if(me===dn)$('info').textContent=t};
 for(const[i,f]of[['n1',false],['n2',true]])$(i).onclick=()=>{const k=f?'recente':'neige';if(!Object.keys(PAYS).some(c=>hiverDe(c)&&choix[c]!==k))return;for(const c in PAYS)if(hiverDe(c))choix[c]=k;fond('date');say(f?'Enneigement vu par satellite ces dernières semaines, posé sur les photos aériennes d’été.':'Enneigement vu par satellite entre février et avril, posé sur les photos aériennes d’été. Ce n’est pas l’enneigement du jour.',5000)};
 const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
+// Petite photo aérienne avec le tracé, faite des mêmes images que la carte
+const vignette=(p,W,H,marge=10)=>{const b=el('span',{className:'vgn','aria-hidden':'true'}),l=lineOf(p);b.style.width=typeof W==='number'?W+'px':'100%';b.style.height=H+'px';const w=typeof W==='number'?W:Math.min(innerWidth,560);if(l.length<2)return b;const N=l.map(q=>norm([q[1],q[0]])),X=N.map(q=>q[0]),Y=N.map(q=>q[1]);let x0=1,x1=0,y0=1,y1=0;for(let i=0;i<X.length;i++){x0=Math.min(x0,X[i]);x1=Math.max(x1,X[i]);y0=Math.min(y0,Y[i]);y1=Math.max(y1,Y[i])}const cx=(x0+x1)/2,cy=(y0+y1)/2,c=Object.keys(PAYS).find(k=>inside(SHAPES[k],cx,cy))||'it',S=PAYS[c].o.sat,z=Math.max(7,Math.min(S.max,15,Math.floor(Math.log2(Math.min((w-2*marge)/Math.max(x1-x0,1e-7),(H-2*marge)/Math.max(y1-y0,1e-7))/256)))),n=256*2**z,ox=cx*n-w/2,oy=cy*n-H/2;
+ for(let x=Math.floor(ox/256);x*256<ox+w;x++)for(let y=Math.floor(oy/256);y*256<oy+H;y++){const i=el('img',{alt:'',loading:'lazy',decoding:'async'});i.style.left=x*256-ox+'px';i.style.top=y*256-oy+'px';i.onerror=()=>i.remove();i.src=S.url({z,x,y});b.append(i)}
+ const s=Math.ceil(N.length/200),d='M'+N.filter((_,i)=>i%s===0||i===N.length-1).map(q=>(q[0]*n-ox).toFixed(1)+' '+(q[1]*n-oy).toFixed(1)).join('L'),t=el('span');t.innerHTML=`<svg width="${w}" height="${H}" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="var(--bord)" stroke-width="5"/><path d="${d}" stroke-width="3"/></svg>`;t.firstChild.lastChild.setAttribute('stroke',tint(folderOf(p)));b.append(t.firstChild);return b};
+let filtre=null;
 let tab='d',openF=null; // dossier ouvert dans le panneau : null = la liste, '' = « Sans dossier »
 const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&act.type==='text')return; // ne coupe pas une saisie
  const top=$('prof').scrollTop,inF=id=>pts.filter(p=>keyOf(p)===id),inR=id=>routes.filter(p=>keyOf(p)===id).sort((a,b)=>a.name.localeCompare(b.name,'fr'));if(openF&&!folders.some(f=>f.id===openF))openF=null;
@@ -66,11 +73,13 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
  const head=[el('div',{className:'seg tabs',role:'group','aria-label':'Contenu'},...[['d','Dossiers'],['i',`Itinéraires (${routes.length})`],['p',`Points (${pts.length})`]].map(([k,n])=>el('button',{type:'button','aria-pressed':String(tab===k),onclick:()=>{tab=k;$('prof').scrollTop=0;shelf()}},n)))];
  const row=(p,sub,go)=>el('li',{},dot(folderOf(p)),el('button',{type:'button',className:'pt1',onclick:go},p.name||'Sans nom',el('small',{},sub+' · '+(folderOf(p)?.name||'Sans dossier'))));
  if(openF===null&&tab==='i'){const L=[...routes].sort((a,b)=>(b.maj||0)-(a.maj||0));
-  B.replaceChildren(...head,L.length?el('ul',{},...L.map(p=>row(p,stats(p),()=>sheet(p,false,true)))):el('p',{},'Aucun itinéraire enregistré. Crée le premier avec le bouton + de la carte.'))}
+  if(filtre!==null&&!L.some(p=>keyOf(p)===filtre))filtre=null;const F=[...new Set(L.map(keyOf))],V=L.filter(p=>filtre===null||keyOf(p)===filtre);
+  B.replaceChildren(...head,...(F.length>1?[el('div',{className:'fil',role:'group','aria-label':'Dossier'},...[[null,'Tous'],...F.map(k=>[k,folders.find(f=>f.id===k)?.name||'Sans dossier'])].map(([k,n])=>el('button',{type:'button','aria-pressed':String(filtre===k),onclick:()=>{filtre=k;shelf()}},n)))]:[]),L.length?el('ul',{className:'cts'},...V.map(p=>{const v=!cache(p),o=el('button',{type:'button',className:'oe','aria-label':(v?'Cacher de la carte : ':'Montrer sur la carte : ')+p.name,'aria-pressed':String(v),onclick:()=>{if(v)mask(p.id,true);else{if(masked.has(keyOf(p))){for(const q of routes)if(q.id!==p.id&&keyOf(q)===keyOf(p))mask(q.id,true);mask(keyOf(p),false)}mask(p.id,false)}pins();shelf()}});o.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z${v?'':'M4 4l16 16'}"/></svg>`;
+   return el('li',{},vignette(p,104,104),el('button',{type:'button',className:'pt1',onclick:()=>sheet(p,false,true)},p.name||'Sans nom',el('small',{},stats(p)),el('small',{className:'ds'},dot(folderOf(p)),folderOf(p)?.name||'Sans dossier')),o)})):el('p',{},'Aucun itinéraire enregistré. Crée le premier avec le bouton « Tracer ».'))}
  else if(openF===null&&tab==='p'){const L=[...pts].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
   B.replaceChildren(...head,L.length?el('ul',{},...L.map(p=>row(p,p.alt!=null?nf.format(p.alt)+' m':'Altitude inconnue',()=>{map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}))):el('p',{},'Aucun point enregistré. Maintiens le doigt sur la carte pour en créer un.'))}
  else if(openF===null){const rows=[...folders];if(inF('').length||inR('').length||!folders.length)rows.push({id:'',name:'Sans dossier'});
-  const all=off=>{for(const f of[...folders,{id:''}])mask(f.id,off);pins();shelf()};
+  const all=off=>{if(!off)routes.forEach(p=>mask(p.id,false));for(const f of[...folders,{id:''}])mask(f.id,off);pins();shelf()};
   const inp=el('input',{type:'text',placeholder:'Nouveau dossier','aria-label':'Nom du nouveau dossier',maxLength:40,autocomplete:'off'});
   B.replaceChildren(...head,
    el('ul',{},...rows.map(f=>el('li',{},el('label',{className:'f'},el('input',{type:'checkbox',checked:!masked.has(f.id),onchange:e=>{mask(f.id,!e.target.checked);pins()}}),dot(f),el('span',{className:'nm'},f.name),el('span',{className:'ct'},String(inF(f.id).length+inR(f.id).length))),
@@ -84,12 +93,12 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
     if(folders.some(x=>x.id!==f.id&&flat(x.name)===flat(v))){inp.value=f.name;say('Un autre dossier porte déjà ce nom.',4000);return}setTimeout(()=>edit({name:v}))}});
   B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name)),
    ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':TINOM[k],'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
-   el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);pins();
+   el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);ways.forEach(p=>mask(p.id,false));pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
    some?el('ul',{},...ways.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);sheet(p,false,true)}},p.name,el('small',{},stats(p))))),...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Dossier vide. Choisis-le en enregistrant un itinéraire ou un point.'),
    ...(some?[el('button',{type:'button',className:'wide',onclick:()=>gpx(name,list,ways.map(tk))},'Exporter ce dossier (GPX)')]:[]),
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  $('prof').scrollTop=top};
-$('fb').onclick=()=>{say('');openF=null;card(null);sheet(null,true);panel('fo');rub(null);shelf()};
+$('fb').onclick=$('pav').onclick=()=>{say('');openF=null;card(null);sheet(null,true);panel('fo');rub(null);shelf()};
 // Rubriques du profil. null : le menu
