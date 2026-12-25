@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v79
+- Vérifié pour la version : v81
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `86598b0c402c`
 
@@ -113,7 +113,9 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v81 : avis des utilisateurs, compteur et suivi de l'utilisation : pas concerné.
 - v80 : fiches d'alpinisme, d'escalade et de cascade qui coulissent sur téléphone : pas concerné.
+- v80 : ordre des voies sans cotation dans les listes d’escalade : pas concerné.
 - v79 : guidage à ski téléphone verrouillé, point de rendez-vous qui s'enlève : pas concerné.
 - v79 : barre sous la recherche, pentes et refuges dans « Fond de carte », repères foncés : pas concerné.
 - v79 : tracé des courses d'alpinisme sur la carte : **concerné**. Le champ `t` s'ajoute dans `courses/`, même format. Au premier passage, seules les fiches qui ont un tracé sont relues (environ 2 000). Lancer la partie « courses » après la publication ; avant, la fiche s'ouvre sans tracé.

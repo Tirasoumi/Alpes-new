@@ -2,7 +2,7 @@
 const FIREBASE={apiKey:'AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI',authDomain:'alpes-topo.firebaseapp.com',projectId:'alpes-topo',storageBucket:'alpes-topo.firebasestorage.app',messagingSenderId:'241111335372',appId:'1:241111335372:web:8a34b3687856581fb89d69'};
 let stops=[];
 const pour=async k=>{for(const p of[...local[k]]){if(!local[k].includes(p))continue;const q=remote[k].find(x=>x.id===p.id);if(!q||(p.maj||0)>(q.maj||0))await cloud.put(k,p);writeLocal(k,local[k].filter(x=>x.id!==p.id))}};
-const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();NOTIF.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];remote.seances=[];
+const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();NOTIF.compte();SUI.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];remote.seances=[];
  $('in').disabled=false;$('ao').hidden=!!u;$('ai').hidden=!u;
  if(!u){$('at').textContent='Pour choisir tes activités et retrouver tes points et itinéraires sur tous tes appareils.';$('wel').hidden=true;return lists()}
  const n=local.points.length+local.routes.length+local.seances.length;

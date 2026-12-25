@@ -92,7 +92,7 @@ const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));cons
  gl.on('touchmove',e=>{if(wait3&&Math.hypot(e.point.x-from.x,e.point.y-from.y)>9)stop()});for(const t of['touchend','touchcancel'])gl.on(t,()=>{stop();if(held>Date.now())held=Date.now()});
  gl.on('contextmenu',e=>{if(!tracing&&Date.now()-held>900&&e.originalEvent.pointerType!=='touch'&&!wait3)newPin(L.latLng(e.lngLat.lat,e.lngLat.lng))})};
 map.on('moveend',()=>{if(three&&gl&&!lock){const c=map.getCenter();gl.easeTo({center:[c.lng,c.lat],zoom:map.getZoom()-1,duration:600})}});
-const view3D=async on=>{if(on===three)return;
+const view3D=async on=>{if(on===three)return;if(on)MESURE.vu('3d');
  if(on){say('Chargement de la 3D…');try{await lib3()}catch{return say('La vue 3D n’a pas pu se charger. Vérifie le réseau.',6000)}
   if(tracing&&mode==='free')setMode('snap');$('gl').hidden=false;three=true;
   try{if(!gl)start3();else{const c=map.getCenter();gl.resize();gl.jumpTo({center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70});gl.once('idle',degage)}}catch(e){three=false;gl=null;$('gl').hidden=true;$('gl').textContent='';return say('La vue 3D ne marche pas sur cet appareil (WebGL indisponible).',7000)}
@@ -107,7 +107,7 @@ const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.6
 for(const[t,a,b]of[['Alpes françaises',0,12],['Pyrénées',19,25],['Corse',25,28],['Vosges, Jura, Massif central',28,34],['Suisse',12,15],['Italie et Slovénie',15,19]]){const h=document.createElement('h3'),d=document.createElement('div');h.textContent=t;d.append(...M.slice(a,b).map(([n,la,lo])=>{const x=document.createElement('button');x.type='button';x.textContent=n;x.onclick=()=>{panel('');map.setView([la,lo],12)};return x}));$('mas').append(h,d)}
 $('mas').prepend(Object.assign(document.createElement('h2'),{textContent:'Aller à un massif'}));
 let dot;$('me').onclick=()=>{if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);
- ENR.suivre();say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{const q=[p.coords.latitude,p.coords.longitude];
+ MESURE.vu('pos');ENR.suivre();say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{const q=[p.coords.latitude,p.coords.longitude];
   if(!ZONE.contains(q))return say('Ta position est hors de la zone couverte : France, Alpes suisses et italiennes.',5000);say('');dot?.remove();dot=L.marker(q,{icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);mirror();map.setView(q,15)},
   ()=>say(window.Native?'Position refusée ou introuvable. Vérifie que la localisation est activée et autorisée pour GROSSECARTE.':'Position refusée ou bloquée. Ouverte comme simple fichier, l’appli n’y a pas toujours accès.',7000),{enableHighAccuracy:true,timeout:15000})};
 // Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (Italie), interrogés ensemble
@@ -126,7 +126,7 @@ const asked=new Map();let turnQ=0,wt=0;
 const ranked=(got,k,end)=>{const out=[];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15),v])}})});
  return out.sort((x,y)=>x[0]-y[0]).map(v=>v[1])};
 // `full` : recherche validée. Sinon ce sont des suggestions pendant la frappe.
-const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');
+const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');MESURE.vu('rech');
  const item=(n,sub,go)=>{const b=document.createElement('button'),m=document.createElement('small');b.type='button';b.textContent=n;m.textContent=sub;b.append(m);b.onclick=()=>{turnQ++;clearTimeout(wt);seek(false);$('q').value=n;go()};return b};
  const own=k.length>1?nearby(k).map(v=>item(v[1],v[2],v[3])):[],note=t=>{const p=document.createElement('p');p.textContent=t;return p};
  if(own.length||full||!R.querySelector('button'))R.replaceChildren(...own,...(full||k.length>2?[note('Recherche…')]:[]));if(!full&&k.length<3)return;

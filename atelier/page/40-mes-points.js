@@ -15,7 +15,7 @@ let after=null;
 const gate=(k,go,why)=>{after=go||null;$('gtp').textContent=`Sans compte, tu peux garder ${FREE.routes} itinéraires et ${FREE.points} points sur cet appareil. ${why||`Tu as atteint la limite de ${k==='routes'?'3 itinéraires':'9 points'}.`}`;$('gte').hidden=true;$('gto').disabled=false;say('');$('gt').hidden=false;$('gt').scrollTop=0;$('gto').focus({preventScroll:true});return false};
 $('gtl').onclick=()=>{after=null;$('gt').hidden=true};
 $('gto').onclick=()=>{const no=t=>{$('gte').textContent=t;$('gte').hidden=!t;$('gto').disabled=false};if(!cloud)return no('Connexion impossible pour l’instant. Vérifie le réseau, puis réessaie.');no('');$('gto').disabled=true;cloud.login().then(()=>$('gto').disabled=false,e=>no(authText(e)))};
-const saveItem=(k,p)=>{if(full(k)&&!local[k].some(x=>x.id===p.id))return gate(k);if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
+const saveItem=(k,p)=>{if(full(k)&&!local[k].some(x=>x.id===p.id))return gate(k);if((k==='routes'?!p.gps:k==='points')&&!(user?remote:local)[k].some(x=>x.id===p.id))MESURE.plus(k==='routes'?'iti':'pts');if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
  if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré. Exporte-le en GPX.',7000);return false}
  remote[k]=[...remote[k].filter(x=>x.id!==p.id),p];cloud.put(k,p).catch(cloudFail);lists();return true};
 const dropItem=(k,id)=>{if(local[k].some(x=>x.id===id)&&!writeLocal(k,local[k].filter(x=>x.id!==id)))return false;

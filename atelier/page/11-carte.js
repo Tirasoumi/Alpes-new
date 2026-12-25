@@ -23,7 +23,7 @@ layers();what();
 
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
-$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();if(on)say('Pentes : couche IGN, France uniquement.',4000)};
+$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();if(on)MESURE.vu('pen');if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 // Le chiffre sur le bouton : ce qui est posé par-dessus la carte, pentes et refuges
 const compte=()=>{const n=['sl','ri'].filter(k=>$(k).getAttribute('aria-pressed')==='true').length;$('opn').textContent=n;$('opn').hidden=!n;$('op').setAttribute('aria-label',n?`Fond de carte, ${n} par-dessus`:'Fond de carte')};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
@@ -37,7 +37,7 @@ const ETE={ete:'Satellite été',hiver:'Satellite hiver'},PARTOUT={ete:['Photo',
  $('ft').append(...Object.entries(PARTOUT).map(([g,[t,k]])=>{const b=D('button',{type:'button',onclick:()=>{for(const c in PAYS)choix[c]=PAYS[c].o[k]?k:'sat';fond(true)}},vue('fr',k),D('span',{textContent:t}));b.dataset.g=g;return b}));
  $('fpl').onclick=()=>{const o=$('fc').hidden;$('fc').hidden=!o;$('fpl').setAttribute('aria-expanded',o);if(o)$('fpl').scrollIntoView({block:'start'})};
  $('fc').append(...Object.keys(PAYS).map(c=>D('section',{},D('h3',{textContent:PAYS[c].nom}),groupe(c,'Cartes','carte'),D('div',{className:'fs'},...Object.entries(ETE).map(([g,t])=>PARTOUT_A(c,g)?groupe(c,c==='fr'&&g==='hiver'?t+' (Alpes)':t,g):'')))))}
-const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===choix[b.dataset.c]));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',Object.keys(PAYS).every(c=>fondDe(c).g===b.dataset.g||!PARTOUT_A(c,b.dataset.g))));if(!on)return;store.set('fonds',JSON.stringify(choix));redo();if(on!=='date'&&hiverDe('fr')&&!neigeIci())say('Le satellite hiver couvre seulement les Alpes. Ici, tu vois les photos aériennes d’été.',6000)};
+const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===choix[b.dataset.c]));document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',Object.keys(PAYS).every(c=>fondDe(c).g===b.dataset.g||!PARTOUT_A(c,b.dataset.g))));if(!on)return;if(Object.keys(PAYS).some(c=>fondDe(c).g!=='carte'))MESURE.vu('sat');store.set('fonds',JSON.stringify(choix));redo();if(on!=='date'&&hiverDe('fr')&&!neigeIci())say('Le satellite hiver couvre seulement les Alpes. Ici, tu vois les photos aériennes d’été.',6000)};
 const redo=()=>{layers();what();if(gl)gl.getSource('fond')?.setTiles([tile3('fond')])};fond();
 let auPanneau=null;const panel=n=>{auPanneau?.();actes(false);document.body.classList.remove('skv');$('kl').hidden=true;$('kl').classList.remove('long','haut');$('set').hidden=n!=='set';$('mas').hidden=n!=='mas';$('mb').setAttribute('aria-expanded',n==='mas');$('op').setAttribute('aria-expanded',n==='set');$('prof').hidden=n!=='fo';$(n==='fo'?'fb':'cb').setAttribute('aria-current','page');$(n==='fo'?'cb':'fb').removeAttribute('aria-current');if(n)seek(false);document.body.classList.toggle('save',n==='fo')};
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};

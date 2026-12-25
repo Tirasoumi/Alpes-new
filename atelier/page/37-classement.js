@@ -43,7 +43,7 @@ const RES=(()=>{
   X.piste=lis(x.j,CLES,MAX,q=>q.k&&q.n&&q.b);for(const a of Object.keys(ORD))X[a]=lis(x.x?.[a],CLEX,MAXX,q=>q.b);return{u:x.u,X,s:c(x.s),a:c(x.a)}};
  const lire=async g=>{const L=await cloud.resultats(g);R={g,L:L.map(propre),t:Date.now()}};
  // À l'ouverture d'un groupe : mes derniers résultats partent, puis ceux de tous sont lus. Dans une communauté, on ne les lit qu'en ouvrant le classement, une fois toutes les dix minutes au plus
- const ouvrir=async(g,plus)=>{if(!cloud?.resultats)return;if(R.g!==g){R={g,L:null,t:0};choix.k=choix.act=''}choix.per='';try{if(!FL.has(g))for(const x of await cloud.mesGroupes())FL.set(x.id,x);await envoyer(true);if(!plus)await lire(g)}catch{if(R.g===g&&!R.L)R.rate=true}GR.redire()};
+ const ouvrir=async(g,plus)=>{MESURE.vu('cla');if(!cloud?.resultats)return;if(R.g!==g){R={g,L:null,t:0};choix.k=choix.act=''}choix.per='';try{if(!FL.has(g))for(const x of await cloud.mesGroupes())FL.set(x.id,x);await envoyer(true);if(!plus)await lire(g)}catch{if(R.g===g&&!R.L)R.rate=true}GR.redire()};
  const charger=async g=>{if(!cloud?.resultats||R.g===g&&R.L&&Date.now()-R.t<6e5)return;try{await lire(g)}catch{if(R.g===g&&!R.L)R.rate=true}GR.redire()};
  const de=per=>d=>per.t==='j'?d===per.d:per.t==='s'?d>=per.d&&d<=per.f:per.t==='m'?d.startsWith(per.m):per.civ?+d.slice(0,4)===per.a:annee(d)===per.a;
  const MAXI=['v','l','h'],SOMME=['k','n','b','a','r','u','w'],MINI=['t5','t10','t20','t50'];
