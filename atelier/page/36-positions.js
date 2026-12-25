@@ -25,7 +25,7 @@ const POS=(()=>{
   const reseau=navigator.onLine!==false;if(m!=='')say(m||(reseau?'Partage coupé. Ta position est effacée du groupe.':'Partage coupé. Ta position sera effacée du groupe au retour du réseau.'),5000);
   await Promise.resolve(encours).catch(()=>{});const p=C()?.effacerPosition(s.g).catch(()=>{});await Promise.race([p,new Promise(f=>setTimeout(f,4000))])};
  const phrase=()=>natif()?'Tu peux verrouiller ton téléphone : une notification reste affichée tant que tu partages.':window.Native?'Garde l’appli ouverte à l’écran : cette version s’arrête d’envoyer quand le téléphone se verrouille.':'Garde cette page ouverte : dans un navigateur, l’envoi s’arrête quand l’écran s’éteint.';
- const lancer=async(g,nom)=>{if(await demarrer(g,nom))say(phrase(),7000);return!!S};
+ const lancer=async(g,nom)=>{if(await demarrer(g,nom))MESURE.vu('par'),say(phrase(),7000);return!!S};
  // La première fois, on dit d'abord ce que le groupe verra. fait : ce qu'on montre ensuite
  const partager=(g,nom,fait)=>{if(store.get('partage.lu')==='1')return lancer(g,nom).then(fait);
   const ouvert=!$('gd').hidden;page(`groupe ${g} partager`,()=>partager(g,nom,fait));GR.taire();const p=t=>el('li',{},t),b=el('button',{type:'button',className:'bt',onclick:async()=>{b.disabled=true;const ok=await demarrer(g,nom);b.disabled=false;if(!ok)return;store.set('partage.lu','1');ouvert?reculer():close();fait?.()}},`Partager jusqu’à ${heure(finDe())}`);

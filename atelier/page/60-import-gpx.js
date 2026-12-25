@@ -10,7 +10,7 @@ const readGpx=(text,file)=>{const x=new DOMParser().parseFromString(text,'applic
  ways.forEach((w,i)=>{w.name=w.name||base+(ways.length>1?' '+(i+1):'')||'Tracé importé'});
  const marks=all(x,'wpt').map(e=>({p:at(e),name:kid(e,'name').slice(0,80),note:(kid(e,'desc')||kid(e,'cmt')).slice(0,1000)})).filter(w=>w.p);
  return{ways,marks}};
-const importer=on=>{$('ig').hidden=!on;document.body.classList.toggle('imp',on);if(!on)gpxIn=null};
+const importer=on=>{if(on)MESURE.vu('gpx');$('ig').hidden=!on;document.body.classList.toggle('imp',on);if(!on)gpxIn=null};
 $('ik').append(...Object.entries(ACTS).map(([k,v])=>new Option(v.name,k)));
 $('mi').onclick=()=>{menu(false);if(full('routes'))return gate('routes');$('gi').value='';$('gi').click()};
 $('gi').onchange=async()=>{const f=$('gi').files[0];if(!f)return;let g;

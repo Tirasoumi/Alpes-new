@@ -2,7 +2,7 @@
 const r6=v=>Math.round(v*1e6)/1e6;
 // Fiche d'itinéraire. p : itinéraire enregistré ; sheet(null) : celui en cours de création ; close : ferme la fiche
 const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){spotAt(null);PR=null;if(was)trails();return}
- if(p){panel('');if(cur)card(null);document.body.classList.add('pin')}
+ if(p){if(p.known)MESURE.vu('con');panel('');if(cur)card(null);document.body.classList.add('pin')}
  const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
  fiche(p);
  carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}

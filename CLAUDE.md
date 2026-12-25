@@ -20,7 +20,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/calc.js` | calculs partagés, y compris en arrière-plan |
 | `src/partage.js` | code commun à l'appli et au robot |
 | `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
-| `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs` et `groupes.mjs` |
+| `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs`, `groupes.mjs` et `mesures.mjs` |
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
@@ -33,6 +33,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | --- | --- |
 | `00`, `01-style.css`, `02-corps.html` | thème jour et nuit, styles, structure de la page |
 | `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
+| `13` | compter l’utilisation : annonce, message quotidien, refus. Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
 | `32`, `34` | refuges ; onglet Communauté (passages publiés, règlement, filtres, modération) |
@@ -51,6 +52,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
+| `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp, avalanche |
 | `60`, `61` | import GPX, compte |
 

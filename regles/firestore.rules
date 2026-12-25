@@ -119,6 +119,43 @@ service cloud.firestore {
         && get(/databases/$(base)/documents/refuges/$(request.resource.data.r)/passages/$(p)).data.retire == false;
     }
 
+    // ----- Suivi de l'utilisation, pour l'administrateur (un modérateur). Aucun compte, aucun lieu, aucune heure -----
+    // Un petit message par appareil et par jour d'utilisation, déposé même sans compte. p : « a » appli Android, « w » site. v : version. e : jours depuis la visite d'avant, -1 la première fois
+    // f : fonctions ouvertes. a : activités ouvertes. c : nombre de choses créées
+    match /mesures/{j} {
+      // Le total d'un jour, fait par la page de l'administrateur, qui efface alors les messages
+      allow read, write: if modo();
+      match /envois/{i} {
+        function nb(c, k) { return c.get(k, 0) is int && c.get(k, 0) >= 0 && c.get(k, 0) <= 200; }
+        allow create: if j.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && timestamp.date(int(j[0:4]), int(j[5:7]), int(j[8:10])) <= request.time + duration.value(1, 'd')
+          && timestamp.date(int(j[0:4]), int(j[5:7]), int(j[8:10])) >= request.time - duration.value(2, 'd')
+          && request.resource.data.keys().hasOnly(['p', 'v', 'e', 'f', 'a', 'c']) && request.resource.data.keys().hasAll(['p', 'v', 'e', 'f', 'a', 'c'])
+          && request.resource.data.p in ['a', 'w'] && request.resource.data.v is int && request.resource.data.v >= 0 && request.resource.data.v <= 9999
+          && request.resource.data.e is int && request.resource.data.e >= -1 && request.resource.data.e != 0 && request.resource.data.e <= 400
+          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'gro', 'sor', 'par', 'cla'])
+          && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt'])
+          && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro'])
+          && nb(request.resource.data.c, 'cpt') && nb(request.resource.data.c, 'iti') && nb(request.resource.data.c, 'pts') && nb(request.resource.data.c, 'gps') && nb(request.resource.data.c, 'ref') && nb(request.resource.data.c, 'sor') && nb(request.resource.data.c, 'gro');
+      }
+    }
+    // « resource != null » : un message déjà compté ne peut pas l'être une seconde fois, tout l'envoi est alors refusé
+    match /{chemin=**}/envois/{i} {
+      allow read: if modo();
+      allow delete: if modo() && resource != null;
+    }
+
+    // Avis des utilisateurs, vingt au plus par compte. Lus par leur auteur et par l'administrateur, qui répond (r) et classe (et)
+    match /avis/{i} {
+      allow read: if modo() || request.auth != null && resource.data.u == moi();
+      allow create: if request.auth != null && !exists(/databases/$(base)/documents/bloques/$(request.auth.uid)) && i.matches('^' + moi() + '_1?[0-9]$')
+        && request.resource.data.keys().hasOnly(['u', 'a', 'ty', 't', 'v', 'p', 'le', 'et', 'r']) && request.resource.data.u == moi() && request.resource.data.a == get(profil(moi())).data.pseudo
+        && request.resource.data.ty in ['idee', 'pb', 'merci'] && request.resource.data.t is string && request.resource.data.t.size() >= 3 && request.resource.data.t.size() <= 1000
+        && request.resource.data.v is int && request.resource.data.p in ['a', 'w'] && request.resource.data.le == request.time && request.resource.data.et == 'lire' && request.resource.data.r == '';
+      allow update: if modo() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['et', 'r']) && request.resource.data.et in ['lire', 'clos']
+        && request.resource.data.r is string && request.resource.data.r.size() <= 1000;
+      allow delete: if modo() || request.auth != null && resource.data.u == moi();
+    }
+
     // ----- Groupes et communautés. Un groupe n'est lisible que par ses membres ; retiré ou parti, on ne lit plus rien -----
     // n : nombre de membres, 100 au plus. code : pour entrer. sj : séjours, le dernier est le séjour en cours ; vide pour un groupe à l'année. vit : vitesses et chronos montrés
     // tp : « temp », rangé dans les archives après son séjour, ou « perm ». arc : archivé pour tous, on lit encore mais rien ne s'y ajoute
