@@ -27,7 +27,7 @@ const recul=()=>{const vu=i=>!$(i).hidden,hit=i=>()=>$(i).click();if(vu('vis'))r
  if(vu('mjp'))return hit('mjn');if(bub)return()=>bubble(null);if(vu('gt'))return hit('gtl');if(vu('gd'))return reculer;if(vu('wel'))return hit('wl');if(vu('ig'))return()=>importer(false);if(vu('menu'))return()=>menu(false);
  if(vu('prof'))return vu('prb')?hit('prb'):()=>panel('');if(vu('kl'))return()=>{panel('');document.body.classList.remove('pin')};if(vu('set')||vu('mas'))return()=>{panel('');sheet(null,true)};
  if(document.body.classList.contains('seek')||$('res').textContent)return()=>seek(false);if(cur)return()=>card(null);if(look)return()=>{const H=look.known&&depuis;sheet(null,true);if(H)liste(H)};
- if(tracing)return hit(step===2?'rb':step?'rq':'rx');if(three)return()=>view3D(false);if(vu('rdb'))return hit('rdr');return null};
+ if(tracing)return hit(step===2?'rb':step?'rq':'rx');if(three)return()=>view3D(false);if(vu('rdb')){const o=document.querySelector('.gmb.lieu .ote:not([hidden])');return o?()=>o.previousSibling.click():hit('rdr')}return null};
 window.retour=()=>{const f=recul();if(!f)return false;f();return true};
 // Dans un navigateur, le bouton retour du téléphone suit l'historique de la page : on y tient une entrée par couche ouverte.
 // Elles sont posées au moment d'un toucher, sinon Chrome les ignore.
