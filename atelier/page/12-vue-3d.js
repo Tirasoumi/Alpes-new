@@ -9,8 +9,8 @@ const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame(()=>{due=0;if(!gl?.getSource('routes'))return;
- gl.getSource('routes').setData(FC((look?.known?[...routes,look]:routes).filter(p=>!(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)).map(p=>ft('LineString',lineOf(p).map(lonlat),{id:p.id,name:p.name,color:p.known?KN[p.known.k]:tint(folderOf(p)),b:p.known?'#ffffff':teint('--bord'),w:p.id===look?.id?6:4})).filter(f=>f.geometry.coordinates.length>1)));
- gl.getSource('trace').setData(FC(segs.map((v,i)=>ft('LineString',(v.pts||v.raw||[wps[i],wps[i+1]]).map(lonlat),{wait:!v.pts||!!v.off}))));
+ gl.getSource('routes').setData(FC(dessus(look?.known?[...routes,look]:routes).filter(p=>!(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)).flatMap(p=>(p.id===look?.id&&PENTE.morceaux(lineOf(p))?.map(x=>[...x,'#ffffff'])||[[p.known?KN[p.known.k]:tint(folderOf(p)),lineOf(p),p.known?'#ffffff':teint('--bord')]]).map(([color,l,b])=>ft('LineString',l.map(lonlat),{id:p.id,name:p.name,color,b,w:p.id===look?.id?6:4}))).filter(f=>f.geometry.coordinates.length>1)));
+ gl.getSource('trace').setData(FC(segs.flatMap((v,i)=>(v.pts&&!v.off&&PENTE.morceaux(v.pts)||[[null,v.pts||v.raw||[wps[i],wps[i+1]]]]).map(([c,l])=>ft('LineString',l.map(lonlat),{wait:!v.pts||!!v.off,...(c?{c}:{})})))));
  gl.getSource('etapes').setData(FC(tracing||wps.length===1?wps.map((p,i)=>ft('Point',lonlat(p),{role:role(i)})):[]));
  const shown=pts.filter(p=>!masked.has(keyOf(p))||p.id===cur?.id);if(cur&&!pts.some(p=>p.id===cur.id))shown.push(cur);
  gl.getSource('points').setData(FC(shown.map(p=>ft('Point',[p.lon,p.lat],{id:p.id,name:p.name,color:tint(folderOf(p))}))));
@@ -40,8 +40,8 @@ const STYLE3=()=>{const ras=(k,max,min=0)=>({type:'raster',tiles:[tile3(k)],tile
   {id:'routes',type:'line',source:'routes',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','color'],'line-width':['get','w']}},
   {id:'enr-bord',type:'line',source:'enr',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':teint('--bord'),'line-width':7,'line-opacity':.9}},{id:'enr',type:'line',source:'enr',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':teint('--carte'),'line-width':4}},
   {id:'aski-bord',type:'line',source:'aski',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':10,'line-opacity':.95}},{id:'aski',type:'line',source:'aski',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':6}},
-  {id:'trace-bord',type:'line',source:'trace',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':teint('--bord'),'line-width':8,'line-opacity':.9}},
-  {id:'trace',type:'line',source:'trace',filter:['!',['get','wait']],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':teint('--carte'),'line-width':5}},
+  {id:'trace-bord',type:'line',source:'trace',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['case',['has','c'],'#fff',teint('--bord')],'line-width':8,'line-opacity':.9}},
+  {id:'trace',type:'line',source:'trace',filter:['!',['get','wait']],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['coalesce',['get','c'],teint('--carte')],'line-width':5}},
   {id:'trace-hs',type:'line',source:'trace',filter:['get','wait'],layout:{'line-join':'round'},paint:{'line-color':teint('--carte'),'line-width':5,'line-dasharray':[2,1.4]}},
   // Un rond placé entre deux lignes ferait dessiner le relief deux fois par image : il passe après toutes les lignes
   {id:'aski-bouts',type:'circle',source:'aski',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':6,'circle-color':['get','c'],'circle-stroke-width':3,'circle-stroke-color':['case',['==',['get','c'],'#fff'],'#0c1a28','#fff']}},
@@ -66,7 +66,7 @@ const icons=()=>{const lit=(...v)=>Object.fromEntries('LSOMGN'.split('').map((x,
  for(const[k,[,d]]of Object.entries(MONTE))case3('r-'+k,28,d);for(const[k,[,,d]]of Object.entries(ABRI)){case3('abri'+k,30,d);case3('abri'+k+'x',30,d,E)}case3('station',28,'ski');case3('refuge',22,'refuge');
  ic('sommet',14,13,g=>{g.beginPath();g.moveTo(7,1.5);g.lineTo(13,11.5);g.lineTo(1,11.5);g.closePath();g.fillStyle='#ffffff';g.strokeStyle='#0c1a28';g.lineWidth=1.6;g.fill();g.stroke()});
  for(const c of Object.values(TINTS))ic('pin'+c,28,36,g=>{g.beginPath();g.moveTo(14,34);g.bezierCurveTo(8,25,3,20,3,13);g.arc(14,13,11,Math.PI,0);g.bezierCurveTo(25,20,20,25,14,34);g.fillStyle=c;g.strokeStyle=teint('--bord');g.lineWidth=2;g.fill();g.stroke();g.beginPath();g.arc(14,13,4,0,7);g.fillStyle=teint('--bord');g.fill()})};
-addEventListener('theme',()=>{if(typeof draw==='function')draw();REF.refaire();if(gl?.hasImage?.('first')){icons();const c=teint('--carte');for(const k of['trace','trace-hs','enr'])gl.setPaintProperty(k,'line-color',c);gl.setPaintProperty('etapes','circle-color',['match',['get','role'],'first','#0c1a28','last','#fff',c])}});
+addEventListener('theme',()=>{if(typeof draw==='function')draw();REF.refaire();if(gl?.hasImage?.('first')){icons();const c=teint('--carte');for(const k of['trace','trace-hs','enr'])gl.setPaintProperty(k,'line-color',k==='trace'?['coalesce',['get','c'],c]:c);gl.setPaintProperty('etapes','circle-color',['match',['get','role'],'first','#0c1a28','last','#fff',c])}});
 const turn=()=>{$('cp').hidden=!three;$('cp').firstElementChild.style.transform=`rotate(${-gl.getBearing()}deg)`};
 const PHONE=matchMedia('(pointer:coarse)').matches;
 // Finesse de la 3D : baisse toute seule sur un téléphone qui peine

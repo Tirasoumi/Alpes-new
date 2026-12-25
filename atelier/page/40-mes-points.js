@@ -38,8 +38,10 @@ const gSaved=L.layerGroup().addTo(map),lines=new Map();
 const lineOf=p=>{const k=p.id+'|'+p.maj;if(!lines.has(k)){let o=[];try{for(const v of JSON.parse(p.data).segs)for(const q of v.pts){const l=o[o.length-1];if(!l||l[0]!==q[0]||l[1]!==q[1])o.push(q)}}catch{o=[]}lines.set(k,o)}return lines.get(k)};
 const stats=p=>`${nk.format(p.km||0)} km${p.up!=null?` · D+ ${nf.format(p.up)} m`:''}${p.act==='piste'||ACTS[p.act]?' · '+nomAct(p.act):''}`;
 let look=null; // itinéraire dont la fiche est ouverte
-const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of look?.known?[...routes,look]:routes){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
-  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known?'#fff':teint('--bord'),weight:w+3,opacity:.9}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);
+// L'itinéraire ouvert passe au-dessus des autres : ses couleurs restent visibles sur un tronçon commun
+const dessus=l=>[...l].sort((a,b)=>(a.id===look?.id)-(b.id===look?.id));
+const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of dessus(look?.known?[...routes,look]:routes)){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
+  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,K=p.id===look?.id&&PENTE.morceaux(lineOf(p)),o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+3,opacity:.9}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
   const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;
   L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
   L.marker(l[l.length>>1],{interactive:false,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};

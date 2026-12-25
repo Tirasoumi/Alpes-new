@@ -1,0 +1,29 @@
+# Essai de la mise à jour sur un vrai Android simulé, avec l'APK déjà donné aux amis. Ne fabrique aucun APK.
+name: Essai mise à jour Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: essai-maj, cancel-in-progress: true }
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Accès au processeur virtuel
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: curl -fsSL --retry 5 --retry-all-errors -o /tmp/a.apk https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.apk && sha256sum /tmp/a.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 atelier/essai-android/essai.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: essai-maj, path: /tmp/r }

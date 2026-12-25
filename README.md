@@ -22,18 +22,20 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Retour : le bouton retour du téléphone annule le dernier clic, dans l'appli comme dans le navigateur.
 - Activités préférées, demandées à la première connexion et modifiables dans le profil : elles s'affichent sous la recherche avec leurs itinéraires connus (Waymarked Trails, IGN, swisstopo).
 - Priorité au choix : meilleur temps, plus court ou moins de dénivelé positif. L'appli compare plusieurs tracés et garde le meilleur ; le temps affiché est une estimation.
-- Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse.
+- Fiche d'itinéraire : profil altimétrique à parcourir du doigt, temps estimé et hypothèses de vitesse, pente en couleur sur le tracé (option). Vélo sans moteur ou électrique, descente comptée à part en VTT, tronçons « Par la route » en VTT.
 - Vitesses par activité réglables dans le profil (à plat, montée, descente), valeurs de base par défaut.
 - Sans compte : 3 itinéraires et 9 points au plus, sur l'appareil. Au-delà, un écran propose la connexion Google.
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
 - Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
+- Itinéraires VTT décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0) : tracé, cotations, description et remarques dans la fiche ; lien vers les sorties, qui ne sont pas copiées.
 - Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
 - Fiche d'un refuge en deux onglets : « Infos », et « Communauté », où toute personne connectée publie son passage (équipement vu, avis, quatre photos). Règlement accepté à la première publication, mots et photos filtrés sur l'appareil (NSFWJS, licence MIT), passage masqué après trois signalements, contestation relue par un modérateur.
 - Groupes d'amis (Profil, « Mes groupes ») : cent personnes au plus, pour un séjour ou à l'année, invitation par lien, QR code ou code à taper, renouvelable. Les membres y voient le pseudo et la photo de chacun. Le créateur nomme jusqu'à dix administrateurs.
-- Sorties proposées à un groupe : activité, date, heure, rendez-vous sur la carte, itinéraire, ce qu'il faut prendre. Chacun répond « je viens », « peut-être » ou « non ». L'annonce paraît à l'ouverture de l'appli ; il n'y a pas encore de notification appli fermée.
+- Sorties proposées à un groupe : activité, date, heure, rendez-vous sur la carte, itinéraire, ce qu'il faut prendre. Chacun répond « je viens », « peut-être » ou « non ». L'annonce paraît à l'ouverture de l'appli. Qui le veut reçoit aussi une notification page fermée, groupe par groupe (navigateur Android ou ordinateur, iPhone avec la page sur l'écran d'accueil ; pas encore dans l'appli Android).
+- L'envoi des notifications est fait par `notifications/Code.js`, un script Google Apps Script recopié à la main dans le compte du propriétaire du projet Firebase. Il ne contient aucune clé.
 - Position partagée avec un groupe : éteinte par défaut, un seul groupe à la fois, de vingt personnes au plus, arrêt automatique à 17 h 30. Dernière position seulement, jamais de trajet. Dans un navigateur, la page doit rester ouverte ; téléphone verrouillé, il faut l'appli Android. Ce n'est pas un outil de secours.
 - Classement d'un groupe, propre à chaque activité (aucun en alpinisme) : aujourd'hui, séjour ou mois, saison ou année, trophées du jour, séjours passés. Des chiffres seulement, tirés des sorties enregistrées au GPS ; jamais de tracé. Chacun peut ne pas compter, et le créateur ou un administrateur peut cacher vitesses et chronos.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils. À la création, on choisit un pseudo, le même partout (groupes, avis sur les refuges), et une photo facultative vue des seuls membres de ses groupes ; les deux se changent dans Profil.
@@ -69,7 +71,7 @@ Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/chart
 
 ## Robot des données
 
-Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges et courses (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
+Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires VTT (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
 
 ## Modifier l'appli
 
