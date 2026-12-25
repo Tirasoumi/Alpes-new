@@ -1,5 +1,5 @@
 # Topos papier : bloc commun posé dans la fiche d'une course. Livre en librairie, livre étranger, livre épuisé, aucun topo, copie sans topos, panne
-import os,sys,time
+import os,sys
 ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t63.py')).read().split('\nwith sync_playwright')[0])
 LIV={'1':{'t':'Vieux guide <i>x</i>','a':'A. Ancien','e':'Édition','y':1974,'n':240,'i':'9782207252321','l':'fr'},'2':{'t':'Voies normales','a':'S. Auteur','e':'Éditions Auteur','y':2017,'i':'9782918970101','u':'https://exemple.fr/topo'},'3':{'t':'Granito','a':'M. Rossi','e':'M. Rossi','y':2020,'n':464,'i':'9788896634899','l':'it,de'},'4':{'t':'Topo perdu','y':2021,'x':1}}
 TO={101:{'r':{'501':[1,2,3,4,99]},'l':LIV},106:{'r':{'506':[3]},'l':{'3':LIV['3']}}}
@@ -9,9 +9,10 @@ def rt4(r):
   if '/donnees/topos/' in u:
     C['topos']+=1
     if M.get('livres')=='down':return r.abort()
-    if M.get('lent'):time.sleep(1.5)
+    if 'lent' in M:M['lent']=r;return
     return r.fulfill(json=TO.get(int(u.split('/')[-1][:-5]),{'r':{},'l':{}}),headers=H)
   return rt3(r)
+def rt4_fin(r):r.fulfill(json=TO[101],headers=H)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
@@ -33,7 +34,7 @@ with sync_playwright() as p:
     ouvre('Aiguille du Tour','Arête de la Table');k=pg.inner_text(B);dit('un seul topo',k,'est dans un topo','M. Rossi\n');egal('pas d’autre',pg.locator(B+' button').count(),0)
     egal('en haut de la fiche',pg.evaluate("document.querySelector('#kl .vol').firstElementChild.className"),'tps')
     # Topos lents : ce qu'on lit déjà ne bouge pas
-    pg.evaluate("caches.delete('grossecarte-copie-1')");M['lent']=1;ouvre('Refuge','Sommet S par le col');egal('pas encore là',pg.is_visible(B),False);pg.evaluate("kl.scrollTop=200");y=pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top");pg.wait_for_selector(B+' .tp');egal('la lecture ne saute pas',abs(pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top")-y)<2,True);M.pop('lent')
+    pg.evaluate("caches.delete('grossecarte-copie-1')");M['lent']=None;ouvre('Refuge','Sommet S par le col');egal('pas encore là',pg.is_visible(B),False);pg.evaluate("kl.scrollTop=200");y=pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top");rt4_fin(M.pop('lent'));pg.wait_for_selector(B+' .tp');egal('la lecture ne saute pas',abs(pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top")-y)<2,True)
     M['livres']='down';pg.evaluate("caches.delete('grossecarte-copie-1')");ouvre('Refuge','Sommet S par le col');egal('panne : rien, la fiche reste',[pg.is_visible(B),'Aiguille du Tour' in kl()],[False,True])
     M['sans2']=1;C['topos']=0;pg.reload();pg.wait_for_timeout(1800);ouvre('Refuge','Sommet S par le col');egal('robot pas encore passé',[pg.is_visible(B),C['topos']],[False,0]);c.close()
   b.close()
