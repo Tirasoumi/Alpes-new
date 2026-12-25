@@ -37,7 +37,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
 | `32`, `34` | refuges ; onglet Communauté (passages publiés, règlement, filtres, modération) |
 | `33` | calques et activités |
-| `35` | groupes d'amis : créer, inviter, rejoindre, gérer, quitter |
+| `35` | groupes d'amis : créer (temporaire ou permanent), personnaliser (photo, description, activités), archiver, inviter, rejoindre, gérer, quitter |
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) ni en cascade de glace |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
