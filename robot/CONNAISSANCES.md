@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v73
+- Vérifié pour la version : v74
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `03dfeb7074dc`
+- Empreinte de `src/partage.js` : `798a692e1382`
 
 ## La règle
 
@@ -22,13 +22,22 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 
 | Fichier | Contenu | Source | Licence |
 | --- | --- | --- | --- |
-| `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'un seul extrait) | | |
-| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extrait « Alpes » de Geofabrik | ODbL 1.0 |
-| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extrait « Alpes » de Geofabrik | ODbL 1.0 |
+| `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'extraits complets) | | |
+| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
+| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations) | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
 Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sorties, ni aux points des utilisateurs.
+
+## Les ouvertures des pistes (robot à part)
+
+`.github/workflows/ouvertures.yml` lance `robot/ouvertures.mjs` de décembre à avril, toutes les 10 min en journée et une fois par heure le soir. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
+
+- Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (24 décembre 2026). Si la station s'y oppose : arrêter le robot (onglet Actions) et effacer la branche `ouvertures`.
+- Bulletin illisible ou trop court : rien n'est écrit, la copie d'avant reste avec son heure. Au-delà de 90 min en journée, l'appli ne s'en sert plus et dit « ouvertures inconnues ».
+- L'appli relie les noms du bulletin à ceux d'OpenStreetMap (`etatDe`, dans `39-itineraire-ski.js`). Un nom non reconnu reste « état inconnu », jamais « ouvert ».
+- Autre station : l'ajouter dans `STATIONS` du robot et dans celui de `39-itineraire-ski.js`, avec sa zone, après avoir comparé les noms.
 
 ## Comment l'appli s'en sert
 
@@ -38,7 +47,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## S'il y a un souci
 
-- L'extrait d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
+- Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges déjà connus sont gardés.
 - GitHub met en pause un programme mensuel si le dépôt ne bouge plus pendant 60 jours. Il suffit de le relancer dans l'onglet Actions.
 - L'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». Effacer la branche `donnees` retire la copie.
@@ -49,7 +58,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | --- | --- | --- |
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
-| `download.geofabrik.de` | extrait mensuel d'OpenStreetMap (2,2 Go, trié avec osmium) | lu par le robot seulement |
+| `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges et courses | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
@@ -71,8 +80,18 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 | `tirasoumi.github.io` | adresse du site, écrite dans les liens d’invitation aux groupes ; rien n’y est lu | non concerné : les groupes sont des données de comptes (Firestore) |
 
+## Relancer une seule partie
+
+Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pistes, 10 min) ou `c2c` (refuges et courses, une heure ou plus). Geofabrik refuse parfois les machines de GitHub : le robot essaie deux adresses, trois fois, et garde la copie précédente s'il échoue. Il suffit alors de relancer `ski`.
+
+## Zone couverte
+
+Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la France entière avec la Corse, les Alpes suisses et italiennes. Côté espagnol et en Andorre, la carte s'affiche mais les pistes ne sont pas copiées : les extraits lus s'arrêtent à la France et aux Alpes.
+
 ## Journal
 
+- v74 : « Aller à ski » : les pistes viennent de la copie mensuelle, format inchangé ; un robot à part recopie les ouvertures de La Plagne (voir plus haut).
+- v74, toute la France : **concerné**. Zone élargie, deuxième extrait « France », objets communs aux deux extraits comptés une fois. Même format. Données déjà copiées le 24 décembre 2026.
 - v73 : sorties proposées à un groupe, rôles, classements par activité : pas concerné, ce sont des données de comptes (Firestore).
 - v72 : pseudo et photo de profil choisis à la création du compte, les mêmes partout : pas concerné, ce sont des données de comptes (Firestore).
 - v71 : classement des groupes (résultats de ski par jour, trophées, séjours passés) : les pistes suivies se cherchent sur l’appareil dans la copie du robot, sans rien lui demander de plus. Format inchangé. Appli Android : popup qui annonce chaque nouvelle version, pas concerné.

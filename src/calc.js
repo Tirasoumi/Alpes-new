@@ -21,6 +21,8 @@ const cover=(rs,c)=>{let m=COV.get(rs);if(!m)COV.set(rs,m=new Map());const k=c.z
 const clip=(g,rs,c)=>{const n=2**c.z;g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip('evenodd')};
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
+// Le satellite d'hiver ne couvre que les Alpes (choix de Thibault) : sud, ouest, nord, est
+const ALPES=[43.45,4.9,47.65,14],[AX0,AY1]=norm([ALPES[1],ALPES[0]]),[AX1,AY0]=norm([ALPES[3],ALPES[2]]),auxAlpes=(x,y)=>x>=AX0&&x<=AX1&&y>=AY0&&y<=AY1;
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
 // Assemble une tuile à partir des cartes nationales, chacune découpée à sa frontière
 const assemble=async(list,c,signal,Z=256)=>{const T=list.map(v=>({v,rs:SHAPES[v[0]]})).map(o=>({...o,how:o.rs?cover(o.rs,c):'full'})).filter(o=>o.how!=='none');
@@ -97,8 +99,10 @@ const CIEL=new Map(),SCL=u=>u.replace(/B03(\.\w+)$/,'SCL$1');
 const ciel=(s,q)=>{garde(CIEL,400);return once(CIEL,s.id+'/'+q.x+'/'+q.y,async()=>{const n=2**q.z,L=await tif(SCL(s.g));let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=330)lv++;const{w,t}=L[lv],ch=Math.ceil(w/t);let nu=0,vu=0;
  for(let j=0;j<24;j++)for(let i=0;i<24;i++){const[x,y]=utm(s.zone,lngOf((q.x+(i+.5)/24)/n),latOf((q.y+(j+.5)/24)/n)),a=Math.floor((x-s.x)/109800*w),b=Math.floor((s.y-y)/109800*w);if(a<0||b<0||a>=w||b>=w)continue;const v=(await block(SCL(s.g),lv,(b/t|0)*ch+(a/t|0)))[(b%t)*t+a%t];if(!v)continue;vu++;if(v===8||v===9)nu++}
  return vu<30?null:100*nu/vu})};
-const trier=async(A,c,fresh)=>{A.sort((a,b)=>rank(a,fresh)-rank(b,fresh));if(!fresh||c.z<11)return A;const[q]=up(c,11),T=A.slice(0,10),N=await Promise.all(T.map(s=>ciel(s,q).catch(()=>null)));
- const R=T.map((s,i)=>({s,r:N[i]===null?1e3+i:N[i]*3+(Date.now()-Date.parse(s.day))/864e5*1.5+s.vide*.02}));return[...R.sort((a,b)=>a.r-b.r).map(o=>o.s),...A.slice(10)]};
+const trier=async(A,c,fresh)=>{A.sort((a,b)=>rank(a,fresh)-rank(b,fresh));if(!fresh||c.z<11)return A;const[q]=up(c,11),n=2**q.z,lo=lngOf((q.x+.5)/n),la=latOf((q.y+.5)/n);
+ // Seules comptent les images qui couvrent le milieu du secteur ; les voisines ne servent qu'à boucher les trous
+ const ici=A.filter(s=>{const[x,y]=utm(s.zone,lo,la);return x>s.x&&x<s.x+109800&&y<s.y&&y>s.y-109800}).slice(0,10),N=await Promise.all(ici.map(s=>ciel(s,q).catch(()=>null)));
+ const R=ici.map((s,i)=>({s,r:N[i]===null?1e3+i:N[i]*10+(Date.now()-Date.parse(s.day))/864e5*1.5+s.vide*.02})).sort((a,b)=>a.r-b.r).map(o=>o.s);return[...R,...A.filter(s=>!R.includes(s))]};
 const manteau=async(c,fresh)=>{const n=2**c.z,res=wide(c.z,c.y),m=borne(Math.ceil(530/res),16,80),S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),K=new Float32Array(N),V=new Float32Array(N),R=[0,1,2].map(()=>new Float32Array(N)),W=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map();let miss=false,day='';
  for(const l of await Promise.all((c.z>10?[[.5,.5],[-e,-e],[1+e,-e],[-e,1+e],[1+e,1+e]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),fresh))))for(const s of l)if(!ABIME.has(s.id))all.set(s.id,s);
  const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).then(h=>gau(h,S,30,res)).catch(()=>{miss=true;return null});
@@ -139,7 +143,14 @@ const bl=(G,w,X,V)=>{const a=X|0,b=V|0,p=X-a,r=V-b,k=b*w+a;return(G[k]*(1-p)+G[k
 // Neige ou sol en un point de la photo : clarté du mélange. h : écart à la clarté moyenne mo des environs, v : variance, p : part enneigée
 const meler=(y,mo,v,p)=>{const h=y-mo,q=borne(p,.003,.997),plein=doux(.78,.97,p); // neige continue : la photo d'été ne doit presque plus y passer
  let al=doux(.02,.08,p)/(1+Math.exp(-(h/Math.sqrt(v+6e-4)+.59*Math.log(q/(1-q)))/.6));al+=(1-al)*plein;return[al*.93*(1+.35*borne(h/(mo+.12),-.4,.25)*(1-plein))+(1-al)*(.04+.62*y),al]};
-const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
+// Photos d'été sur toute la tuile, au même nombre de pixels que la neige
+const ete=async(c,n,signal)=>{const Z=256*n,d=Math.log2(n),[t,g]=sheet256(Z);t.day='';await Promise.all(Array.from({length:n*n},(_,k)=>{const i=k%n,j=k/n|0;return assemble([...SOL,['es',EOX[1],14]],{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()})}));return t};
+const neige=async(c,o,signal)=>{if(c.z<9)return fetchTile(EOX[1](c),signal);
+ const k=2**c.z,x0=c.x/k,x1=(c.x+1)/k,y0=c.y/k,y1=(c.y+1)/k;if(x1<=AX0||x0>=AX1||y1<=AY0||y0>=AY1)return ete(c,o.n,signal);
+ if(x0>=AX0&&x1<=AX1&&y0>=AY0&&y1<=AY1)return neigeAlpes(c,o,signal);
+ // Tuile à cheval sur la limite : neige du côté des Alpes, photo d'été de l'autre
+ const[e,s]=await Promise.all([ete(c,o.n,signal),neigeAlpes(c,o,signal)]),g=e.getContext('2d'),Z=e.width,X=v=>(v-x0)*k*Z,Y=v=>(v-y0)*k*Z;g.save();g.beginPath();g.rect(X(AX0),Y(AY0),X(AX1)-X(AX0),Y(AY1)-Y(AY0));g.clip();g.drawImage(s,0,0,Z,Z);g.restore();e.day=s.day;e.miss=!!e.miss||!!s.miss;return e};
+const neigeAlpes=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});
  const n=o.n,Z=256*n,seul=c.z<11||['fr','ch','it'].every(p=>cover(SHAPES[p],c)==='none'),[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
  const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(SOL,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
  const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,rm=res*Z/Nm,Rm=Math.max(1,Math.round(22/rm)),mm=4*Rm+4;
@@ -187,7 +198,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-10',MAXT=1500;
+const TUILES='grossecarte-tuiles-11',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';

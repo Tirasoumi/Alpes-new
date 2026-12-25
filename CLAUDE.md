@@ -41,6 +41,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
+| `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), ouvertures du jour |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |
@@ -51,7 +52,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 - `atelier/fabriquer.sh` fabrique `index.html` et contrôle la syntaxe, la charte et le robot. Il refuse en cas d'écart : corriger la cause, jamais le contrôle.
 - `atelier/tests/lancer.sh` lance tout (15 min) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
-- À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre lignes simples, montrées aux utilisateurs dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
+- À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre, chacune avec un titre et une explication simples : titres avant l’installation, explications après, dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
 
 ## Travailler à plusieurs fils
 

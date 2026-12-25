@@ -27,7 +27,8 @@ const HIVERS={neige:{n:'Plein hiver',g:'hiver',fresh:false},recente:{n:'Récent'
 const PAYS={
  fr:{nom:'France',ou:[4252,2916],o:{topo:{...MAPS.fr,n:'IGN 1/25 000',g:'carte',dit:z=>z>=14?'IGN 1/25 000':z>=13?'IGN 1/100 000':z>=11?'IGN 1/250 000':'IGN, vue d’ensemble'},clair:{max:18,credit:'© IGN',url:wmts(G+'PLANIGNV2','png',0),n:'Plan IGN',g:'carte'},otm:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.fr,n:'Photo IGN',g:'ete',dit:()=>'Photo aérienne IGN'},...HIVERS}},
  ch:{nom:'Suisse',ou:[4271,2914],o:{topo:{...MAPS.ch,n:'swisstopo',g:'carte',dit:z=>z>=14?'swisstopo 1/25 000':'swisstopo, vue d’ensemble'},clair:{max:16,credit:'© swisstopo',url:swiss('ch.swisstopo.pixelkarte-farbe-winter'),n:'Carte d’hiver',g:'carte'},otm:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.ch,n:'Swissimage',g:'ete',dit:()=>'Photo aérienne swisstopo'},...HIVERS}},
- it:{nom:'Italie',ou:[4269,2916],o:{topo:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.it,n:'Sentinel-2',g:'ete',dit:()=>'Satellite Sentinel-2'},...HIVERS}}};
+ it:{nom:'Italie',ou:[4269,2916],o:{topo:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.it,n:'Sentinel-2',g:'ete',dit:()=>'Satellite Sentinel-2'},...HIVERS}},
+ es:{nom:'Espagne et Andorre',ou:[4097,3017],o:{topo:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.it,n:'Sentinel-2',g:'ete',dit:()=>'Satellite Sentinel-2'}}}};
 // ---------- Calculs en arrière-plan ----------
 // Deux ou trois fils ; les tuiles voisines vont au même fil, qui garde en mémoire les images sources.
 let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return POOL=[];
@@ -42,8 +43,8 @@ const neigeO=fresh=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=
 const neigeT=(c,signal,fresh)=>{const k=dayKey(c,fresh);return calc('neige',c,neigeO(fresh),signal).then(r=>{if(DAYS.size>900)DAYS.clear();DAYS.set(k,r.day);return r.bmp})};
 
 // Choix de chaque pays. Reprend l'ancien réglage, commun aux trois
-const choix={fr:'topo',ch:'topo',it:'topo'};{let o=null;try{o=JSON.parse(store.get('fonds'))}catch{}if(!o){const k=store.get('fond')==='sat'?'sat':store.get('carte'),v={sat:'sat',neige:store.get('neige')==='recente'?'recente':'neige',relief:'neige',hiver:'clair',otm:'otm'}[k]||'topo';o={fr:v,ch:v,it:v}}for(const c in PAYS)if(PAYS[c].o[o?.[c]])choix[c]=o[c]}
-const fondDe=c=>PAYS[c].o[choix[c]],hiverDe=c=>fondDe(c).g==='hiver',unis=()=>hiverDe('fr')&&choix.fr===choix.ch&&choix.ch===choix.it; // même hiver partout : une seule couche, sans découpe
+const choix={fr:'topo',ch:'topo',it:'topo',es:'topo'};{let o=null;try{o=JSON.parse(store.get('fonds'))}catch{}if(!o){const k=store.get('fond')==='sat'?'sat':store.get('carte'),v={sat:'sat',neige:store.get('neige')==='recente'?'recente':'neige',relief:'neige',hiver:'clair',otm:'otm'}[k]||'topo';o={fr:v,ch:v,it:v,es:v}}for(const c in PAYS)if(PAYS[c].o[o?.[c]])choix[c]=o[c];if(!PAYS.es.o[o?.es]&&PAYS.fr.o[choix.fr].g!=='carte')choix.es='sat'}
+const fondDe=c=>PAYS[c].o[choix[c]],hiverDe=c=>fondDe(c).g==='hiver',unis=()=>hiverDe('fr')&&choix.fr===choix.ch&&choix.ch===choix.it&&choix.es==='sat'; // même hiver partout : une seule couche, sans découpe
 const peint=f=>f.g==='hiver'?(c,g)=>neigeT(c,g,f.fresh):undefined,NEIGE={max:17,credit:'Copernicus Sentinel-2, IGN, swisstopo'};
 const topo=c=>`https://${'abc'[(c.x+c.y)%3]}.tile.opentopomap.org/${c.z}/${c.x}/${c.y}.png`;
 
@@ -57,7 +58,7 @@ const Clipped=L.GridLayer.extend({
  const img=new Image(),t=how==='full'?img:document.createElement('canvas');img.decoding='async';img.alt='';
  const lent=o.url(c).startsWith('https://data.geopf.fr/')&&setTimeout(()=>{const j=new Image();j.onload=()=>{if(!img.naturalWidth&&!img.secours)img.src=j.src};j.src=o.url(c)+'&essai=2'},1500); // tuile IGN qui traîne : on la redemande
  img.onload=()=>{clearTimeout(lent);if(t!==img){t.width=t.height=256;const g=t.getContext('2d');clip(g,rs,c);g.drawImage(img,0,0,256,256)}if(o.shape==='fr'&&!o.quiet&&!img.secours&&bad){bad=0;say('')}done(null,t)};
- img.onerror=()=>{if(o.quiet||o.shape==='it'||img.secours){if(t===img)img.removeAttribute('src');return done(new Error('tuile'),t)}
+ img.onerror=()=>{if(o.quiet||o.shape==='it'||o.shape==='es'||img.secours){if(t===img)img.removeAttribute('src');return done(new Error('tuile'),t)}
   clearTimeout(lent);img.secours=true;img.src=topo(c); // carte nationale en panne : OpenTopoMap en secours
   if(o.shape==='fr'&&++bad===6)say(navigator.onLine===false?'Pas de réseau : les cartes ne peuvent pas se charger.':'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.')};
  img.src=o.url(c);return t}});
