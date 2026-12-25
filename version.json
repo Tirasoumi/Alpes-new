@@ -2,7 +2,7 @@
  "version": 74,
  "natif": 1,
  "fichiers": {
-  "index.html": "d3eddd0cc417940b0c931fcc07df3dbb5e3981bd7d5c8781a98c461d8deb3bfe",
+  "index.html": "9cb28069391703810322c445e7594dc1a2473750a014696f9a3a00c829917eec",
   "firebase.js": "a017d770c00efe46508f46cf499c3dfd61fdc7fa42a82093304b433df93bc124",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -19,8 +19,15 @@
    "v": 74,
    "t": [
     "Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur",
-    "Choisis : le plus rapide, max de bleues, de rouges, de noires ou de descente",
-    "À La Plagne, le trajet évite ce que la station annonce fermé"
+    "À La Plagne, le trajet évite ce que la station annonce fermé",
+    "Toute la France sur la carte, Corse comprise",
+    "Les nouveautés expliquées après chaque mise à jour"
+   ],
+   "d": [
+    "Bouton +, puis « Aller à ski par les pistes ». Choisis le plus rapide, le plus de descente ou le plus d’une couleur.",
+    "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place.",
+    "Pistes et refuges aussi dans les Pyrénées, les Vosges, le Jura et le Massif central. Le satellite d’hiver reste réservé aux Alpes.",
+    "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."
    ]
   },
   {
@@ -29,6 +36,11 @@
     "Propose une sortie à ton groupe : activité, date, rendez-vous, matériel",
     "Groupes jusqu’à 100 personnes, avec des administrateurs",
     "Un classement pour chaque activité, sauf l’alpinisme"
+   ],
+   "d": [
+    "Chacun répond « je viens », « peut-être » ou « non ». Tes amis voient l’annonce en ouvrant l’appli : il n’y a pas encore de notification.",
+    "Celui qui a créé le groupe nomme des administrateurs, qui l’aident à le gérer.",
+    "Les chiffres viennent des sorties enregistrées au GPS. Tu peux choisir de ne pas compter dans le classement."
    ]
   },
   {
@@ -36,13 +48,21 @@
    "t": [
     "Un seul pseudo, le même dans tes groupes et sur les refuges",
     "Une photo de profil, vue seulement par les membres de tes groupes"
+   ],
+   "d": [
+    "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés.",
+    "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."
    ]
   },
   {
    "v": 71,
    "t": [
     "Le classement de ton groupe, avec les trophées du jour et tes séjours passés",
-    "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"
+    "Un message t’annonce chaque nouvelle version et ce qu’elle apporte"
+   ],
+   "d": [
+    "Seules les sorties enregistrées au GPS comptent. Le groupe voit tes chiffres, jamais tes tracés.",
+    "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."
    ]
   },
   {
@@ -50,18 +70,28 @@
    "t": [
     "Des groupes d’amis : crée le tien et invite avec un lien ou un QR code",
     "Partage ta position avec ton groupe, sur la carte"
+   ],
+   "d": [
+    "Tout se passe dans Profil, puis Mes groupes. Seuls les membres voient qui en fait partie.",
+    "Le partage reste éteint tant que tu ne l’allumes pas, et s’arrête tout seul. Le groupe voit ta dernière position, jamais ton trajet."
    ]
   },
   {
    "v": 69,
    "t": [
     "Un bouton dans les réglages pour mettre à jour l’appli Android"
+   ],
+   "d": [
+    "Il est dans Profil, puis Réglages. Si une nouvelle version ne démarre pas, celle d’avant revient."
    ]
   },
   {
    "v": 68,
    "t": [
     "Refuges : lis et publie des passages, avec photos et équipements"
+   ],
+   "d": [
+    "Touche un refuge sur la carte, puis l’onglet Communauté. Tu y vois ce que les autres ont trouvé sur place."
    ]
   }
  ]
