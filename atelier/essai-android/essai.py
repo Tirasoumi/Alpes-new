@@ -23,7 +23,8 @@ def ouvre(): sh(f'am start -W -n {P}/.MainActivity'); time.sleep(14)
 def version(n):
     if not any('Mettre à jour' in t for t, _ in noeuds()): touche('Profil'); time.sleep(2); touche('Réglages', glisse=True); time.sleep(2)
     dit('VERSION', n, [t for t, _ in noeuds() if 'ersion' in t or 'mise à jour' in t]); photo(n)
-S.run(['adb', 'root']); time.sleep(4); S.run(['adb', 'wait-for-device']); S.run(['adb', 'install', '-g', '/tmp/a.apk'], check=True)
+S.run(['adb', 'root']); time.sleep(4); S.run(['adb', 'wait-for-device']); sh('settings put global hide_error_dialogs 1'); time.sleep(30) # le téléphone simulé finit de démarrer
+S.run(['adb', 'install', '-g', '/tmp/a.apk'], check=True)
 dit(sh('dumpsys webviewupdate | grep -i current'), sh(f'dumpsys package {P} | grep -i versionCode')); sh('logcat -c')
 ouvre(); photo('ouverture'); dit([t for t, _ in noeuds() if t][:40]); 
 version('depart')
