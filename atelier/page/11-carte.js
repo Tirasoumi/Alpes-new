@@ -43,7 +43,7 @@ let auPanneau=null;const panel=n=>{auPanneau?.();actes(false);document.body.clas
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=$('opx').onclick=()=>panel('');
 // Les activités : une seule pastille, son menu montre ou cache les itinéraires de chacune
-const actes=o=>{$('acl').hidden=!o;$('apl').setAttribute('aria-expanded',o)};$('apl').onclick=()=>{const o=$('acl').hidden;panel('');actes(o)};
+let toutes=false;const actes=o=>{if(o&&$('acl').hidden){toutes=!favs().length;if(toutes)say('');menuActs()}$('acl').hidden=!o;$('apl').setAttribute('aria-expanded',o)};$('apl').onclick=()=>{const o=$('acl').hidden;panel('');actes(o)};
 for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
 let shut=false,klSeul=false;map.on('click',()=>{if(document.body.classList.contains('iso')){shut=true;klSeul=false;return}klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
