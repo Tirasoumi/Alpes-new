@@ -100,5 +100,5 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  $('prof').scrollTop=top};
-$('fb').onclick=$('pav').onclick=()=>{say('');openF=null;card(null);sheet(null,true);panel('fo');rub(null);shelf()};
+$('fb').onclick=()=>{say('');openF=null;card(null);sheet(null,true);panel('fo');rub(null);shelf()};
 // Rubriques du profil. null : le menu

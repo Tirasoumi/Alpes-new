@@ -14,7 +14,7 @@ const slopes=new Clipped({pane:'slope',shape:'fr',quiet:true,url:wmts(G+'SLOPES.
 const paysDe=()=>{const p=map.getCenter(),x=norm([p.lng,p.lat]);return Object.keys(PAYS).find(c=>inside(SHAPES[c],...x))||''};
 // Le satellite d'hiver ne couvre que les Alpes : ailleurs, le même fond montre les photos aériennes d'été
 const neigeIci=()=>{const p=map.getCenter();return map.getZoom()<9||auxAlpes(...norm([p.lng,p.lat]))};
-const what=()=>{const c=paysDe(),f=c&&fondDe(c),s=!c?unis()?'Satellite Sentinel-2':'Hors zone':f.dit?f.dit(map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':'Photo aérienne IGN':f.n;
+const what=()=>{const c=paysDe(),f=c&&fondDe(c),s=!c?unis()?'Satellite Sentinel-2':'Hors zone':f.dit?f.dit(three&&f.relief?14:map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':'Photo aérienne IGN':f.n;
  $('info').textContent=s;Promise.resolve().then(()=>dater())};
 // Coordonnées du point blanc au centre, et longueur que représente la petite barre (64 pixels au plus)
 const aim=()=>{const p=map.getCenter(),m=64*40075016.7*Math.cos(p.lat*Math.PI/180)/256/2**map.getZoom(),u=10**Math.floor(Math.log10(m)),d=[5,2,1].find(v=>v*u<=m)*u;$('gps').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);$('ed').textContent=d>=1000?d/1000+' km':d+' m';$('ec').style.width=64*d/m+'px'};map.on('move zoom',aim);aim();
@@ -43,7 +43,7 @@ let auPanneau=null;const panel=n=>{auPanneau?.();actes(false);document.body.clas
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=$('opx').onclick=()=>panel('');
 // Les activités : une seule pastille, son menu montre ou cache les itinéraires de chacune
-const actes=o=>{$('acl').hidden=!o;$('apl').setAttribute('aria-expanded',o)};$('apl').onclick=()=>{const o=$('acl').hidden;panel('');actes(o)};
+let toutes=false;const actes=o=>{if(o&&$('acl').hidden){toutes=!favs().length;if(toutes)say('');menuActs()}$('acl').hidden=!o;$('apl').setAttribute('aria-expanded',o)};$('apl').onclick=()=>{const o=$('acl').hidden;panel('');actes(o)};
 for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
 let shut=false,klSeul=false;map.on('click',()=>{if(document.body.classList.contains('iso')){shut=true;klSeul=false;return}klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};

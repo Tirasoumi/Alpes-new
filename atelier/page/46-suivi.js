@@ -11,15 +11,18 @@ const SUI=(()=>{
  // dit : message à montrer une fois la page relue, car la redessiner l'efface
  let per=30,LU={},ici='',dit='';const lire=async()=>{const n=per===365?730:60,c=LU[n]||LU[730];if(c&&Date.now()-c.t<3e5)return c;const r=await cloud.lireMesures(il(n),il(2),il(VIEUX));return LU[n]={...r,t:Date.now()}};
  // ----- Dessins -----
- // Le dessin prend la largeur du bloc : 1 unité = 1 pixel, le texte reste à 12 px. Le doigt glisse sur le graphique, la colonne lue est entourée
- const colonnes=(L,p)=>{const H=150,g=30,h=Math.max(...L.map(x=>x.n),1),pas=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(v=>h/v<=4)||1e4,m=Math.max(h,pas),y=v=>10+(H-10)*(1-v/m),cle=L.length>12?7:L.length>7?2:1,e=el('div');let W=0,b=0,lu=-1;
+ // Le dessin prend la largeur du bloc : 1 unité = 1 pixel, le texte reste à 12 px. La colonne lue est entourée. oter : de quoi enlever ce choix, pour le bouton retour
+ let oter=null;const colonnes=(L,p)=>{const H=150,g=30,h=Math.max(...L.map(x=>x.n),1),pas=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(v=>h/v<=4)||1e4,m=Math.max(h,pas),y=v=>10+(H-10)*(1-v/m),cle=L.length>12?7:L.length>7?2:1,e=el('div');let W=0,b=0,lu=-1;
   const dessiner=()=>{b=(W-g)/L.length;const l=Math.min(24,b-2);let s='';
    for(let v=0;v<=m;v+=pas)s+=`<path d="M${g} ${y(v)}H${W}" stroke="var(--line)"/><text x="${g-6}" y="${y(v)+4}" text-anchor="end" class="g">${nf.format(v)}</text>`;
    if(lu>=0)s+=`<rect x="${g+lu*b}" y="1" width="${b}" height="${H-1}" rx="4" fill="var(--teinte)" stroke="var(--lien)"/>`;
    L.forEach((o,i)=>{const x=g+i*b+(b-l)/2,t=y(o.n),r=Math.min(3,H-t,l/2),fin=i===L.length-1&&cle===7;if(o.n)s+=`<path d="M${x} ${H}V${t+r}q0-${r} ${r}-${r}h${l-2*r}q${r} 0 ${r} ${r}V${H}z" fill="var(--lien)"/>`;if((L.length-1-i)%cle===0&&!(cle===7&&i<2))s+=`<text x="${fin?W:x+l/2}" y="${H+18}" text-anchor="${fin?'end':'middle'}" class="g">${o.c}</text>`});
    e.innerHTML=`<svg class="fig sgl" viewBox="0 0 ${W} ${H+24}" role="img" aria-label="${L.map(o=>`${o.t} : ${o.n}`).join(', ')}">${s}</svg>`};
-  const lire=q=>{const i=Math.max(0,Math.min(L.length-1,Math.floor((q.clientX-e.getBoundingClientRect().left-g)/b)));if(i===lu)return;lu=i;dessiner();p.textContent=`${maj1(L[i].t)} : ${N(L[i].n)}`};
-  e.className='sgl';e.onpointerdown=lire;e.onpointermove=q=>{if(q.buttons||q.pointerType==='touch')lire(q)};
+  // Un appui choisit une colonne, un second l'enlève, le retour d'Android aussi. Pour glisser d'une colonne à l'autre, le doigt doit partir de côté : vers le haut ou le bas, la page défile
+  const dit0=p.textContent,choisir=i=>{if(i===lu)return;lu=i;dessiner();p.textContent=i<0?dit0:`${maj1(L[i].t)} : ${N(L[i].n)}`;oter=i<0?null:()=>e.isConnected?()=>choisir(-1):null},ou=q=>Math.max(0,Math.min(L.length-1,Math.floor((q.clientX-e.getBoundingClientRect().left-g)/b)));let d=null,glisse=false;
+  e.className='sgl';e.onpointerdown=q=>{d=[q.clientX,q.clientY];glisse=false};e.onpointercancel=()=>{d=null};
+  e.onpointermove=q=>{if(!d||q.pointerType==='mouse'&&!q.buttons)return;const x=Math.abs(q.clientX-d[0]),y=Math.abs(q.clientY-d[1]);if(!glisse&&y>10&&y>=x)d=null;else if(glisse||x>12&&x>2*y){glisse=true;choisir(ou(q))}};
+  e.onclick=q=>{if(glisse)return void(glisse=false);const i=ou(q);choisir(i===lu?-1:i)};
   new ResizeObserver(()=>{const w=Math.round(e.clientWidth);if(w&&w!==W){W=w;dessiner()}}).observe(e);return e};
  const N=n=>`${nf.format(n)} ${n>1?'appareils':'appareil'}`,barres=(L,n,max)=>el('div',{className:'sba'},...L.map(([t,v])=>el('div',{},el('span',{},t),el('b',{},Math.round(v/n*100)+' %'),...(v?[el('i',{style:`width:${v/max*100}%`})]:[])))),maj1=t=>t[0].toUpperCase()+t.slice(1),dl=L=>el('dl',{},...L.flatMap(([a,b])=>[el('dt',{},a),el('dd',{},String(b))]));
  // ----- Pages de l'administrateur -----
@@ -30,7 +33,7 @@ const SUI=(()=>{
  const resume=()=>ouvrir('resume',resume,lire,r=>{const J=r.J,de=il(per-1),a=il(0),R=compter(J,de,a);if(!R.tot)return rien();const debut=Object.keys(J).sort()[0],avant=debut<=il(2*per-1)?compter(J,il(2*per-1),il(per)).tot:null,big=(v,t)=>el('div',{},el('b',{},nf.format(v)),el('small',{},t));
   let L;if(per<365)L=Array.from({length:per},(_,i)=>{const j=il(per-1-i);return{n:dujour(J[j]),t:le(j,{weekday:'long',day:'numeric',month:'long'}),c:le(j,per===7?{weekday:'short'}:{day:'numeric',month:'short'})}});
   else L=Array.from({length:12},(_,i)=>{const d=new Date();d.setHours(12);d.setDate(1);d.setMonth(d.getMonth()-11+i);const p=iso(d),f=new Date(d);f.setMonth(f.getMonth()+1);f.setDate(0);return{n:compter(J,p,iso(f)).tot,t:le(p,{month:'long',year:'numeric'}),c:le(p,{month:'short'}).slice(0,5)}});
-  const h=L.reduce((x,o)=>o.n>x.n?o:x),p=el('p',{className:'so',role:'status'},`Le plus fort : ${h.n}, ${per<365?'le ':'en '}${h.t}. Glisse le doigt sur le graphique pour lire un chiffre.`),V={};for(const[j,T]of Object.entries(J))if(j>=il(6))for(const[k,n]of Object.entries(T.v||{}))if(k[0]==='a')V[k.slice(1)]=(V[k.slice(1)]||0)+n;const nv=Object.values(V).reduce((x,y)=>x+y,0);
+  const h=L.reduce((x,o)=>o.n>x.n?o:x),p=el('p',{className:'so',role:'status'},`Le plus fort : ${h.n}, ${per<365?'le ':'en '}${h.t}. Touche une colonne pour lire son chiffre.`),V={};for(const[j,T]of Object.entries(J))if(j>=il(6))for(const[k,n]of Object.entries(T.v||{}))if(k[0]==='a')V[k.slice(1)]=(V[k.slice(1)]||0)+n;const nv=Object.values(V).reduce((x,y)=>x+y,0);
   return[...plein(r),el('section',{},...titre('Qui s’en sert',`Appareils qui ont ouvert l’appli au moins une fois${debut>de?`, depuis le ${le(debut)}`:''}`),el('div',{className:'gb'},big(R.tot,`${R.tot>1?'appareils':'appareil'}${avant===null?'':`, contre ${nf.format(avant)} avant`}`),big(R.neuf,R.neuf>1?'nouveaux appareils':'nouvel appareil'),big(R.u.a,'sur l’appli Android'),big(R.u.w,'sur le site'))),
    el('section',{},el('h2',{},per<365?'Appareils par jour':'Appareils par mois'),p,colonnes(L,p)),
    el('section',{},...titre('Ce qu’ils ont fait','Envoyé à la visite suivante de chacun'),dl([['Installations Android',nf.format(R.inst)],...Object.entries(FAIT).map(([k,t])=>[t,nf.format(R.c[k]||0)])])),
@@ -62,4 +65,4 @@ const SUI=(()=>{
  // ----- Au changement de compte : une réponse à lire ? Et, pour l'administrateur, combien d'avis -----
  const compte=()=>{RECUS=null;LU={};aLire=0;reponse=false;B={ty:'idee',t:''};const u=user;if(!u||!cloud?.mesAvis||store.get('avis.moi')!==u.uid)return;cloud.mesAvis().then(L=>{if(user!==u)return;let V=[];try{V=JSON.parse(store.get('avis.lu')||'[]')}catch{}reponse=L.some(a=>a.r&&!V.includes(a.id+a.r.length));if(reponse)rows()},()=>{})};
  const nbALire=()=>{const u=user;if(!cloud?.avisALire)return;cloud.avisALire().then(n=>{if(user!==u)return;aLire=n;rows()},()=>{})};
- return{resume,donner,reglage,compte,compter:nbALire,calcul:compter,get aLire(){return aLire},get reponse(){return reponse}}})();
+ return{get oter(){return oter?.()||null},resume,donner,reglage,compte,compter:nbALire,calcul:compter,get aLire(){return aLire},get reponse(){return reponse}}})();

@@ -2,7 +2,7 @@
 
 Carte topographique de toute la France (Corse comprise) et des Alpes suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap en Italie et du côté espagnol des Pyrénées.
 
-- Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
+- Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement. En 3D, le 1/25 000 reste affiché jusqu’à l’horizon (France et Suisse).
 - Pentes IGN (France uniquement, dans « Fond de carte »), recherche de lieux, position GPS.
 - Activité demandée pour chaque itinéraire (à pied, trail, alpinisme, cascade de glace, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
 - Tracé libre : si le réseau de l'activité ne mène pas au point, l'appli prend les sentiers d'été, puis calcule un passage sur le relief (tirets). Un itinéraire connu écarté est proposé, pas imposé. Le mode « Hors sentier » force le calcul sur le relief ; il ignore barres, crevasses et torrents.
