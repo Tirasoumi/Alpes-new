@@ -1,14 +1,14 @@
 {
- "version": 83,
+ "version": 84,
  "natif": 1,
  "fichiers": {
-  "index.html": "68aafbf8d0f487350dad0a83a35e4416c3f3979116e2ab77ef37e98a18e2369a",
-  "firebase.js": "42c60947fbaa124e402e2c677abaaaad107efb4cb5d9e76ff77adc5f6d941d44",
+  "index.html": "a72d74380f8197bde6309274dfbb53333cd3abc754eb102109cde2339ea76abd",
+  "firebase.js": "c80c1e4ee754b87c4a2e589ffeb47af8abe92456070850ffa7a24a46eb9db93c",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "04f99f14889e9824ab38674860196c82e385e7e7ee1e3b24d5aa88008551e0aa",
-  "mentions.html": "d88d9feb4c70671f8b82773feb8814284d0fcc2ea5ca9773442e1f52bd4275d1",
+  "confidentialite.html": "73c69a2fb83fb8b0e454bd59bea397bc9e07f0c3964dd712adf4aa72eaf22178",
+  "mentions.html": "70ed9f0ad962f8d7458b26faf6a448d79152464dbb44515c7bcb2cef59b18441",
   "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
   "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -16,6 +16,15 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 84,
+   "t": [
+    "Tes challenges de groupe"
+   ],
+   "d": [
+    "Le créateur du groupe choisit ce que le classement compare. Dans un nouveau groupe, rien n’est comparé avant son choix."
+   ]
+  },
   {
    "v": 83,
    "t": [
@@ -134,31 +143,16 @@
     "Le lien invite aussi à rejoindre le groupe, sept jours au plus et jamais après le jour de la sortie.",
     "Touche un itinéraire VTT pour le lire. En traçant : « Par la route » et « Montrer la pente ». Vélo électrique : Profil, Mes vitesses."
    ]
-  },
-  {
-   "v": 74,
-   "t": [
-    "Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur",
-    "À La Plagne, le trajet évite ce que la station annonce fermé",
-    "Toute la France sur la carte, Corse comprise",
-    "Les nouveautés expliquées après chaque mise à jour"
-   ],
-   "d": [
-    "Bouton +, puis « Aller à ski par les pistes ». Choisis le plus rapide, le plus de descente ou le plus d’une couleur.",
-    "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place.",
-    "Pistes et refuges aussi dans les Pyrénées, les Vosges, le Jura et le Massif central. Le satellite d’hiver reste réservé aux Alpes.",
-    "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "14e74b899b0c343b71209410843d1462589ffa5d",
-  "firebase.js": "78ad4b0a1b1193f590598c9ea97b72ebea8e29dd",
+  "index.html": "35ee6fd0af4cf4b699eb573aa905e92ba9f940bf",
+  "firebase.js": "c29924bf208f06c421b86d2092551a3d0098f34a",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "f3dc0db3d8995632f070e1a6a22e67ef797952ee",
-  "mentions.html": "371f35e3df835a7da56aa976c26cb4856e5e446f",
+  "confidentialite.html": "160843d05755920d7f54c9330ee122a0ab306cd3",
+  "mentions.html": "89fdd660fcc508abc34e2417f5b5c9fa984b2071",
   "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
   "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",
