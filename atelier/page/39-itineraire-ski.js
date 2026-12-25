@@ -147,9 +147,11 @@ const PISTER=(()=>{
  const libre=()=>{if(G?.suivi){G.suivi=false;afficher()}};map.on('dragstart',libre);
  const dire=(t,ms=20000)=>{if(!G)return;G.mot=t;const g=G;clearTimeout(g.dt);if(ms)g.dt=setTimeout(()=>{if(G===g){g.mot='';afficher()}},ms);afficher()};
  // Où en est-on ? Le point du trajet le plus proche, sans sauter plus loin que ce que permet le temps passé
- const situer=(q,t)=>{const g=G,loin=g.avant?1/0:g.p+100+18*Math.max(1,(t-g.t1)/1000),pres=g.avant?-1:g.p-150;let m=null;g.Q.forEach((s,i)=>{if(s.d+s.e<pres||s.d>loin)return;const[k,d]=projeter(q,s.a,s.b),n=d+(g.avant?s.d*.002:Math.abs(s.d+k*s.e-g.p)*.02);if(!m||n<m.n)m={n,d,i,k,p:s.d+k*s.e}});return m};
+ const situer=(q,t,partout)=>{const g=G,loin=g.avant||partout?1/0:g.p+100+18*Math.max(1,(t-g.t1)/1000),pres=g.avant||partout?-1:g.p-150;let m=null;g.Q.forEach((s,i)=>{if(s.d+s.e<pres||s.d>loin)return;const[k,d]=projeter(q,s.a,s.b),n=d+(g.avant?s.d*.002:Math.abs(s.d+k*s.e-g.p)*.02);if(!m||n<m.n)m={n,d,i,k,p:s.d+k*s.e}});return m};
  const recu=(q,acc,t)=>{const g=G;if(!g)return;if(acc>100){g.flou=true;return afficher()}const premier=!g.vu;g.vu=Date.now();g.q=q;if(dot)dot.setLatLng(q);else dot=L.marker(q,{interactive:false,icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);mirror();
-  const m=situer(q,t),pres=m&&m.d<=Math.max(LOIN,Math.min(acc,60)+40);
+  const tol=Math.max(LOIN,Math.min(acc,60)+40);let m=situer(q,t);
+  // Au réveil de l'écran, le téléphone peut redonner d'abord l'ancienne position : pendant une minute, puis avant tout nouveau calcul, on cherche sur le trajet entier
+  if(!(m&&m.d<=tol)&&(Date.now()<(g.reveil||0)||g.hors>=2)){const n=situer(q,t,true);if(n&&n.d<=tol)m=n}const pres=m&&m.d<=tol;
   g.loin=m?.d;if(pres){if(g.fixe){g.fixe=false;g.mot=''}g.avant=false;g.hors=0;g.i=m.i;g.f=m.k;g.p=m.p;g.t1=t}else if(g.avant&&m){g.ecart=m.d;g.i=m.i;g.f=m.k;g.p=m.p}
   // Trois positions de suite loin du trajet, sur 10 secondes au moins : on recalcule d'ici
   else if(!g.hors){g.hors=1;g.th=t}else if(++g.hors>=3&&t-g.th>=10000&&Date.now()>(g.pas||0)){g.hors=0;reprendre('Tu as quitté le trajet. En voici un nouveau.');return}
@@ -162,11 +164,13 @@ const PISTER=(()=>{
  // Toutes les 5 minutes, les ouvertures sont relues : une étape à venir fermée, ou qui le sera avant d'y arriver, demande un autre trajet
  const relire=async()=>{const g=G,S=B&&STATIONS.find(s=>dans(s,A.q)||dans(s,B.q));if(!g||!S||document.hidden||g.occupe||Date.now()-g.lu<6e4)return;g.lu=Date.now();const o=await lireDirect(S);if(G!==g||!o||g.occupe)return;O=o;const m=mode(o),d=new Date(),h=d.getHours()*60+d.getMinutes(),i0=g.Q[g.i],t0=i0.t+i0.z*g.f;
   for(const s of T.X){if(s.x.x==='m'||s.k<i0.k||s.k===i0.k&&!i0.saut&&(s.x.x==='p'||i0.e*g.f>40))continue;const e=etatDe(o,m,s.x.w,s.x.x),q=g.Q.find(z=>z.a===s.l[0]),tard=m==='direct'&&e.fin!=null&&q&&h+(q.t-t0)/60>e.fin;if(e.e!=='f'&&!tard||g.dits.has(s.x))continue;g.dits.add(s.x);const n=nomDe(s.x);return reprendre(`${n} ${e.e==='f'?'est annoncé comme fermé par la station':'ferme avant ton passage'}. Voici un autre trajet.`)}};
- const veiller=async()=>{const g=G;if(!g||document.hidden)return;let w=null;try{w=await navigator.wakeLock?.request('screen')}catch{}if(G!==g)return void w?.release?.();g.verrou=w;if(!g.dit){g.dit=true;dire('Regarde l’écran à l’arrêt. '+(w?'Il reste allumé : verrouillé, le guidage s’arrête.':'Garde-le allumé : s’il s’éteint, le guidage s’arrête.'),12000)}};
- document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){veiller();relire();afficher()}});
+ const veiller=async()=>{const g=G;if(!g||document.hidden)return;let w=null;try{w=await navigator.wakeLock?.request('screen')}catch{}if(G!==g)return void w?.release?.();g.verrou=w;if(!g.dit){g.dit=true;dire('Regarde l’écran à l’arrêt. '+(w?'Il reste allumé : verrouillé, le guidage se met en pause.':'Garde-le allumé : s’il s’éteint, le guidage se met en pause.'),12000)}};
+ document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){G.reveil=Date.now()+6e4;ecouter(G);veiller();relire();afficher();suivre()}});
+ // Relancé à chaque retour sur la page : après un écran verrouillé, certains téléphones ne donnent plus la position
+ const ecouter=g=>{if(g.id!=null)navigator.geolocation.clearWatch(g.id);g.id=navigator.geolocation.watchPosition(p=>{if(G===g)recu([p.coords.latitude,p.coords.longitude],p.coords.accuracy??50,Date.now())},e=>{if(G===g&&e.code===1){arreter();montrer();say('Le guidage a besoin de ta position. Autorise-la, puis recommence.',7000)}},{enableHighAccuracy:true,maximumAge:0,timeout:30000})};
  const partir=()=>{if(!T)return;if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);arreter();ouvert=court=false;panel('');document.body.classList.remove('pin','skv');
   batir();const g=G={suivi:true,mot:'',dits:new Set(),lu:Date.now()};placer(g);store.set('ski.guide',JSON.stringify({B,t:Date.now()}));ecran.hidden=false;document.body.classList.add('gui');afficher();cadrer();
-  g.id=navigator.geolocation.watchPosition(p=>{if(G===g)recu([p.coords.latitude,p.coords.longitude],p.coords.accuracy??50,Date.now())},e=>{if(G===g&&e.code===1){arreter();montrer();say('Le guidage a besoin de ta position. Autorise-la, puis recommence.',7000)}},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  ecouter(g);
   g.tic=setInterval(()=>{if(G!==g)return;if(!document.hidden)afficher();if(Date.now()-g.lu>=3e5)relire()},5000);veiller()};
  const arreter=()=>{if(!G)return;const g=G;G=null;navigator.geolocation.clearWatch(g.id);clearInterval(g.tic);clearTimeout(g.dt);g.verrou?.release?.();store.set('ski.guide','');ecran.hidden=true;document.body.classList.remove('gui')};
  // Page rechargée pendant un guidage de moins de 3 heures : on propose de le reprendre
