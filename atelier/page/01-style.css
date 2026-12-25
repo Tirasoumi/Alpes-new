@@ -211,4 +211,9 @@ body:has(#set:not([hidden])) #msg#msg{top:auto;bottom:calc(16px + var(--safe-are
 #gcl .mq{width:84px;display:grid;justify-items:center;align-content:center;gap:4px;padding:8px 4px;font-weight:600}#gcl .mq svg{width:20px;height:20px}
 /* Alpinisme : le tracé d'une course, seul sur la carte tant que sa fiche est ouverte */
 body.iso :is(.leaflet-kn-pane,.leaflet-saved-pane,.leaflet-aski-pane,.leaflet-shadow-pane,#chips,#nd),body.iso .leaflet-marker-pane>:not(.me),body.iso #gl .maplibregl-marker:not(.crk){display:none!important}
-.crk{pointer-events:none;cursor:default}#kl .vts{margin:0 6px 4px;font-size:13px;color:var(--soft)}#kl.mini>:not(.cx,.sd,.vtr,.vts){display:none}
+.crk{pointer-events:none;cursor:default}#kl .vts{margin:0 6px 4px;font-size:13px;color:var(--soft)}
+/* Fiche qui coulisse, sur téléphone : réduite, à moitié, en plein écran */
+#kl#kl.tir{overscroll-behavior:contain;touch-action:pan-x}#kl#kl.tir.plein{touch-action:pan-x pan-y}#kl#kl.tir.doux{transition:max-height .24s ease-out}#kl.tir:is(.bas,.glisse){overflow:hidden}body:has(#kl.plein:not([hidden])) :is(#top,#chips){visibility:hidden}
+.tpo{position:sticky;top:0;z-index:2;justify-self:stretch;height:44px;margin:-10px 0 -34px;padding:0;border:0;background:linear-gradient(var(--bg) 18px,transparent 0);pointer-events:none}.tpo:before,.tpo:after{content:'';position:absolute;left:50%;transform:translateX(-50%)}.tpo:before{top:6px;width:40px;height:5px;border-radius:3px;background:var(--soft)}.tpo:after{top:0;width:96px;height:44px;pointer-events:auto;touch-action:none;cursor:pointer}#kl#kl.tir .cx{z-index:3}
+#kl.tir .sd{touch-action:none;padding-top:6px}#kl .tbr{display:none;margin:0 6px;font-size:14px;color:var(--ink)}#kl.bas .tbr{display:block}#kl.bas .vts{display:none}#kl.bas>:not(.tpo,.cx,.sd,.tbr){visibility:hidden}
+@media(prefers-reduced-motion:reduce){#kl#kl.tir.doux{transition:none}}
