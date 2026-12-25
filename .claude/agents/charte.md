@@ -14,8 +14,8 @@ Tu es le gardien de la charte graphique de GROSSECARTE. Tu relis une modificatio
 ## Ce que tu vérifies
 
 1. Lance `python3 outils/charte.py <page>` et reprends chaque écart. Un écart est bloquant.
-2. Icônes nouvelles ou modifiées : grille de 48, dessin entre 4 et 44, pleines en deux tons de bleu nuit pour la montagne, au trait de 2 sur une grille de 24 pour les menus, lisibles à 24 px, nom accessible, rouge seulement s'il porte un sens. Le ton clair d'une icône garde un contraste de 3 sur son fond.
-3. Une seule couleur vive dans toute l'interface, le rouge. Aucune couleur imposée (pistes, avalanche) utilisée comme décor.
+2. Icônes nouvelles ou modifiées : grille de 48, dessin entre 4 et 44, pleines en deux tons de bleu pétrole pour la montagne, au trait de 2 sur une grille de 24 pour les menus, lisibles à 24 px, nom accessible, cyan seulement s'il porte un sens. Le ton clair d'une icône garde un contraste de 3 sur son fond.
+3. Une seule couleur vive dans toute l'interface, le cyan ; le rouge est réservé à ce qui supprime et à la flamme du chauffage. Ce qui appartient à l'utilisateur sur la carte est clair bordé de sombre, les pistes et itinéraires connus foncés bordés de blanc. Aucune couleur imposée (pistes, avalanche) utilisée comme décor.
 4. Zones à toucher : 44 px au moins. Calcule-les depuis le CSS, ne les devine pas.
 5. Jour et nuit : regarde chaque écran dans les deux versions, aucune couleur d'interface écrite en dur.
 6. Contraste : calcule le rapport pour tout nouveau couple texte et fond (4,5, ou 3 à partir de 24 px).

@@ -22,8 +22,9 @@ with sync_playwright() as p:
     N=[0]
     def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t65-{TH}-{N[0]:02d}-{n}.png')
     def neuf(cas):
-      CAS['v']=cas;pg.goto('http://localhost:8124/index.html');pg.evaluate("([t,d])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zD=d;localStorage['alpes.connus']='[\"vtt\"]'}",[TH,json.dumps({'points':{},'routes':{},'folders':{},'prefs':{'profil':{'acts':['vtt'],'maj':1}}})])
-      pg.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))");pg.reload();pg.wait_for_timeout(2500)
+      CAS['v']=cas;pg.goto('http://localhost:8124/version.json') # pas l'appli : elle réécrirait ses données après l'effacement
+      pg.evaluate("([t,d])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zD=d;localStorage['alpes.connus']='[\"vtt\"]'}",[TH,json.dumps({'points':{},'routes':{},'folders':{},'prefs':{'profil':{'acts':['vtt'],'maj':1}}})])
+      pg.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))");pg.goto('http://localhost:8124/index.html');pg.wait_for_timeout(2500)
       if pg.is_visible('#gd'):pg.evaluate('window.retour()');pg.wait_for_timeout(300)
     # Les tracés arrivent quand la copie est lue : on retouche la carte jusqu'à les trouver
     def croise():

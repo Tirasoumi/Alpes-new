@@ -11,6 +11,7 @@ const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv'
  if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
  const G=gpsDe(p);if(G){$('si').textContent=`${nk.format(G.d/1000)} km · ${ENR.duree(G.dur)}`;$('sj').textContent=`D+ ${nf.format(G.u)} m · D− ${nf.format(G.n)} m · ${nomAct(p.act)}`;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
  trails();profile(p);$('sv').scrollTop=0;if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
+$('sn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
 // Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte
 let PR=null,mark=null;
@@ -37,7 +38,7 @@ $('pr').addEventListener('pointerdown',e=>{try{$('pr').setPointerCapture(e.point
 $('pr').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!k||!PR)return;e.preventDefault();scrub((PR.i<0?0:PR.i)+k*Math.max(1,Math.round(PR.t.length/60)))});
 $('ptl').querySelector('i').style.background=PENTE.fond;$('ptc').onchange=()=>{PENTE.poser($('ptc').checked);draw();trails();if(look)profile(look)};
 $('sc').onclick=()=>sheet(null,true);
-$('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false})}:{})}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim()||p.name,dossier:d,maj:Date.now()}))return;
+$('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false})}:{})}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim().replace(/\s+/g,' ')||p.name,dossier:d,maj:Date.now()}))return;
  if(masked.has(d))mask(d,false);document.activeElement?.blur();sheet(null,true);lists();say(w?'Ajouté à tes itinéraires.':'Itinéraire enregistré.',3000)};
 // Enregistre le tracé avec le nom et le dossier choisis au départ, puis quitte l'édition
 $('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('routes')&&!local.routes.some(x=>x.id===rid))return gate('routes',$('rs').onclick);const t=track(),[up,dn]=t.every(v=>v[2]!=null)?climb(t):[null,null],d=folders.some(f=>f.id===dos)?dos:'',name=$('gn').value.trim()||`${ACTS[act].name} du ${new Date().toLocaleDateString('fr-FR')}`;
