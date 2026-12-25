@@ -41,7 +41,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
-| `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), ouvertures du jour |
+| `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), guidage « C'est parti », ouvertures du jour |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |

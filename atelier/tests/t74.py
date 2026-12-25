@@ -8,7 +8,9 @@ def egal(n,a,b):
   print('ok ' if a==b else 'NON',n,a if a!=b else '')
   if a!=b:er.append(n)
 def dit(n,t,*M_):
-  for m in M_:egal(n+' : '+m,m in t,True)
+  for m in M_:
+    egal(n+' : '+m,m in t,True)
+    if m not in t:print('   lu :',t[:400].replace('\n',' / '))
 def norm(la,lo,n):s=math.sin(math.radians(la));return (lo+180)/360*n,(.5-math.log((1+s)/(1-s))/(4*math.pi))*n
 # Le terrain monte vers le nord : 40 m par millième de degré
 def relief(x,y):
@@ -44,10 +46,13 @@ with sync_playwright() as p:
     pg.clock.install(time=dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8123/index.html')
     pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.4978,6.67,15]';localStorage['alpes.connus']='[\"piste\"]';localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",TH)
     kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
-    def fini():pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.ets')||kl.querySelector('.vi'))");pg.wait_for_timeout(300);return kl()
-    def ouvre(b_):
-      M['b']=b_;pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
-      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini()
+    def fini(det=True):
+      pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.wait_for_timeout(300)
+      if det and pg.locator('.pps.lg').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
+      return kl()
+    def ouvre(b_,det=True):
+      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
+      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini(det)
     niv=lambda i:(pg.locator('.nv4 button').nth(i).click(),fini())[1]
     t=ouvre(bulletin());dit('tout ouvert, bleue',t,'Télésiège But','Télésiège Alpha','Piste Bleuet','Piste partiellement ouverte','relevées à 11 h 50','Arrivée vers','Ferme à 16 h 30');egal('pas de rouge','Rubis' in t,False)
     egal('zones à toucher',pg.evaluate("[...kl.querySelectorAll('button')].filter(e=>e.offsetHeight<44||e.offsetWidth<44).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate('kl.scrollWidth-kl.clientWidth'),0);pg.screenshot(path=f'/tmp/essais/t74-{TH}.png')

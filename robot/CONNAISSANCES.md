@@ -37,6 +37,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (24 décembre 2026). Si la station s'y oppose : arrêter le robot (onglet Actions) et effacer la branche `ouvertures`.
 - Bulletin illisible ou trop court : rien n'est écrit, la copie d'avant reste avec son heure. Au-delà de 90 min en journée, l'appli ne s'en sert plus et dit « ouvertures inconnues ».
 - L'appli relie les noms du bulletin à ceux d'OpenStreetMap (`etatDe`, dans `39-itineraire-ski.js`). Un nom non reconnu reste « état inconnu », jamais « ouvert ».
+- Pendant le guidage (« C'est parti »), l'appli relit cette copie toutes les 5 min et cherche un autre trajet si une étape à venir est fermée.
 - Autre station : l'ajouter dans `STATIONS` du robot et dans celui de `39-itineraire-ski.js`, avec sa zone, après avoir comparé les noms.
 
 ## Comment l'appli s'en sert
