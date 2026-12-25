@@ -70,7 +70,7 @@ const STA=(()=>{
   try{await domaine(N,pose);essai=0;if($('msg').textContent===ATP)say('')}catch{if(id===me)rate()}finally{clearTimeout(attente);enDom=false;if(encore){encore=false;maj()}}},250)};
  // Serveur saturé : trois nouveaux essais de plus en plus espacés, puis on attend que la carte bouge
  // Le robot a copié la France et les Alpes : ailleurs, l'absence de piste ne veut rien dire
- let ditSki=false;const horsCopie=()=>{const c=map.getCenter(),p=paysDe(),[s,o,n,e]=PARTAGE.ZONE;return p==='es'||c.lat<s||c.lat>n||c.lng<o||c.lng>e||p==='it'&&c.lat<43.5||p==='eu'&&(c.lat>48||c.lat<45.4)};
+ let ditSki=false;let zoneSki=null;COPIE.sommaire().then(I=>{zoneSki=I?.ski?.zone||null});const horsCopie=()=>{const c=map.getCenter(),p=paysDe();if(zoneSki)return c.lat<zoneSki[0]||c.lat>zoneSki[2]||c.lng<zoneSki[1]||c.lng>zoneSki[3];const[s,o,n,e]=PARTAGE.ZONE;return p==='es'||c.lat<s||c.lat>n||c.lng<o||c.lng>e||p==='it'&&c.lat<43.5||p==='eu'&&(c.lat>48||c.lat<45.4)};
  let essai=0;const rate=()=>{clearTimeout(rat);const t=[10,25,60][essai++];if($('msg').textContent===ATP||$('msg').textContent===ATT||$('msg').hidden)say(t?`Le serveur des pistes est saturé. Nouvel essai dans ${t} s.`:'Le serveur des pistes reste saturé. Réessaie un peu plus tard.',6000);if(t)rat=setTimeout(()=>netOn('piste')&&maj(),t*1000)};
  const site=u=>/^https?:\/\//.test(u)?u:u?'https://'+u:'';
  const carte1=(...c)=>{panel('');$('kl').replaceChildren(croix(),...c);$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};

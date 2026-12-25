@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v78
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `fccf54a9d6dd`
+- Empreinte de `src/partage.js` : `0253354c7aa7`
 
 ## La règle
 
@@ -23,8 +23,9 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | Fichier | Contenu | Source | Licence |
 | --- | --- | --- | --- |
 | `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'extraits complets) | | |
-| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
-| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
+| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits de Geofabrik, un par pays d'Europe | ODbL 1.0 |
+| `abris/X-Y.json` | par carreau d'un demi-degré : refuges (`k` = r) et cabanes sans gardien (`k` = c), nom, position, altitude, places, site, téléphone, ouverture ; ni privés, ni en ruine | OpenStreetMap, mêmes extraits | ODbL 1.0 |
+| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits de Geofabrik, un par pays d'Europe | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
@@ -62,7 +63,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## S'il y a un souci
 
-- Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
+- Jusqu'à trois pays d'OpenStreetMap ne se téléchargent pas : leur copie précédente est gardée et leurs noms sont dans `index.json` (`ski.manque`). Au-delà, ou s'il y a deux fois moins de carreaux que la dernière fois, toute la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges et les descriptions déjà connus sont gardés.
 - Topos : environ 1 300 livres relus à chaque passage (un quart d’heure à une demi-heure), parce qu’un lien ajouté entre un livre et une course ne change aucun numéro de version. S’il manque du temps ou du réseau, les liens d’avant sont gardés.
 - Cascades de glace : une demi-heure à une heure la première fois, puis seulement les fiches corrigées.
@@ -77,7 +78,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | --- | --- | --- |
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
-| `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
+| `www.openstreetmap.org` | fiche d'un refuge | lien seulement |
+| `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, un par pays d'Europe (environ 30 Go en tout, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges, courses, itinéraires VTT, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
 | `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
@@ -113,12 +115,13 @@ Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pi
 
 ## Zone couverte
 
-Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la France entière avec la Corse, les Alpes suisses et italiennes. Côté espagnol et en Andorre, la carte s'affiche mais les pistes ne sont pas copiées : les extraits lus s'arrêtent à la France et aux Alpes.
+OpenStreetMap (pistes, remontées, stations, refuges et cabanes) : toute l'Europe de l'appli, latitude 27 à 71,5, longitude -32 à 45 (`EUROPE` dans `src/partage.js`). Camptocamp (refuges, courses, VTT, cascades, topos) : latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE`), la France entière et les Alpes. Lancé depuis une autre branche que `main`, le robot n'écrit jamais dans `donnees` : il joint son résultat au passage, ou l'écrit dans `donnees-europe` si on coche « copie ».
 
-Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone : ailleurs, l'appli dit que les pistes ne sont pas encore là. Prochaine étape : Autriche, Allemagne, Espagne, Andorre, Slovénie.
+Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone. Tant que `index.json` n'a pas `ski.zone`, l'appli suit l'ancienne zone et dit que les pistes ne sont pas encore là.
 
 ## Journal
 
+- v79 : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.
 - v78 : groupes personnalisés (photo, description, activités), temporaires ou permanents, archives : pas concerné, ce sont des données de comptes (Firestore).
 - v77 : guidage « C'est parti », trajet entier à l'écran : pas concerné. Robot des ouvertures : **concerné**, un passage relit toutes les 10 min pendant 5 h 30 au lieu d'un passage par relevé. À lancer à la main après la publication.
 - v76 : alpinisme : **concerné**. Nouvelle partie « courses » : descriptions (`courses/`) et toutes les courses par carreau (`sommets/`), fiches de Camptocamp. Les sorties publiées dans l'appli vivent dans Firebase, le robot n'y touche pas. À lancer à la main après la publication.
