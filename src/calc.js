@@ -172,22 +172,6 @@ const neigeAlpes=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,sig
  if(vide)try{const[Q,F,i,j]=up(c,14);g.globalCompositeOperation='destination-over';g.drawImage(await fetchTile(EOX[1](Q)),i*F,j*F,F,F,0,0,Z,Z);g.globalCompositeOperation='source-over'}catch{t.miss=true}
  return t};
 
-// ---------- Neige estimée : ajoutée à l'image satellite sous 2 400 m environ, d'après la limite de neige du bulletin de chaque massif ----------
-let MASSIFS=[]; // {nord, sud : limites en mètres ; jour ; P : contours ; b : cadre}
-const estimer=async(bmp,c,jour)=>{const n=2**c.z,x0=c.x/n,y0=c.y/n,x1=x0+1/n,y1=y0+1/n,T=MASSIFS.filter(l=>l.b[0]<x1&&l.b[2]>x0&&l.b[1]<y1&&l.b[3]>y0&&!(jour&&jour>=l.jour));if(!T.length||c.z<9)return bmp;
- const Z=bmp.width,W=258,H=await nappe(haut,Math.min(14,c.z),c,256,1),A=new Float32Array(65536),B=new Float32Array(65536),sol=wide(c.z,c.y),[,m]=sheet256();let un=false;
- for(const l of T){m.clearRect(0,0,256,256);m.beginPath();for(const R of l.P){R.forEach((p,i)=>m[i?'lineTo':'moveTo']((p[0]-x0)*n*256,(p[1]-y0)*n*256));m.closePath()}m.fill('evenodd');const M=m.getImageData(0,0,256,256).data;
-  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const k=j*256+i,f=M[k*4+3]/255;if(!f)continue;const o=(j+1)*W+i+1,a=(H[o+1]-H[o-1])/(2*sol),b=(H[o+W]-H[o-W])/(2*sol),r=Math.hypot(a,b),h=H[o],s=r<.08?.5:doux(-.2,.6,-b/r),lim=l.nord+(l.sud-l.nord)*s,fin=Math.max(2000,lim+300);
-   // Neige continue dès la limite, éparse juste en dessous. Plus haut, l'image reste celle du satellite, crevasses comprises. Rien dans les parois
-   const v=f*(.4*doux(lim-250,lim-50,h)+.6*doux(lim-70,lim+100,h))*(1-doux(fin,fin+400,h))*(1-doux(.9,1.5,r));if(v>0){A[k]=Math.min(1,A[k]+v);un=true}B[k]=Math.min(1,Math.max(0,(.643-a*.13-b*.754)/Math.sqrt(1+r*r))/.643)}}
- if(!un)return bmp;
- const[t,g]=sheet256(Z);g.drawImage(bmp,0,0);const[p,q]=sheet256(32);q.imageSmoothingQuality='high';q.drawImage(bmp,0,0,32,32);const[u,w]=sheet256(Z);w.imageSmoothingQuality='high';w.drawImage(p,0,0,Z,Z);bmp.close?.();
- const I=g.getImageData(0,0,Z,Z),D=I.data,F=w.getImageData(0,0,Z,Z).data,e=Z/256,cl=v=>v<0?0:v>254.999?254.999:v;
- for(let j=0;j<Z;j++){const Y=cl((j+.5)/e-.5);for(let i=0;i<Z;i++){const X=cl((i+.5)/e-.5),al=bl(A,256,X,Y);if(al<.01)continue;const o=(j*Z+i)*4,y=(D[o]*.3+D[o+1]*.59+D[o+2]*.11)/255,mo=(F[o]*.3+F[o+1]*.59+F[o+2]*.11)/255,l=bl(B,256,X,Y);
-  const k=al*(1-.68*(1-doux(.2,.36,y))),N=255*(.7+.27*l)*(1+borne((y-mo)*.45,-.16,.06)); // arbres et blocs sombres restent en partie visibles
-  for(let z=0;z<3;z++){const C=N*(z===0?.95+.05*l:z===1?.98+.015*l:1);if(C>D[o+z])D[o+z]+=(C-D[o+z])*k}}}
- g.putImageData(I,0,0);return createImageBitmap(t)};
-
 // ---------- Altitudes de la vue 3D : LiDAR HD de l'IGN en France à partir du zoom 14, complété ailleurs par Terrain Tiles ----------
 // Une seule demande à l'IGN sert quatre tuiles voisines
 const BIL=new Map();
@@ -218,8 +202,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
 const TUILES='grossecarte-tuiles-11',MAXT=1500;
-const tuile=async(kind,c,o,signal)=>{const r=await tuile0(kind,c,o,signal);return kind==='neige'&&o.est?{bmp:await estimer(r.bmp,c,r.day),day:r.day}:r};
-const tuile0=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
+const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
  if(box&&!t.miss)(async()=>{const type=dem?'image/png':'image/webp',b=t.convertToBlob?await t.convertToBlob({type,quality:.86}):await new Promise(ok=>t.toBlob(ok,type,.86));await box.put(u,new Response(b,{headers:{'content-type':b.type,'x-day':day}}))})().catch(()=>{});
@@ -228,4 +211,4 @@ const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.l
 // En arrière-plan : l'image de loin d'abord, puis les dernières tuiles demandées, celles qui ont quitté l'écran sont abandonnées
 if(EN_FOND){const wait=[],live=new Map();let on=0;
  const next=()=>{while(on<4&&wait.length){const v=wait.findLastIndex?.(w=>w.kind==='neige'&&w.c.z<12)??-1,q=wait.splice(v,1)[0];on++;const a=new AbortController();live.set(q.id,a);(q.kind==='hors'?hors(q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
- onmessage=e=>{const q=e.data;if(q.stop){const i=wait.findIndex(w=>w.id===q.stop);if(i>=0)wait.splice(i,1);else live.get(q.stop)?.abort()}else if(q.kind==='limites')MASSIFS=q.L;else if(q.kind==='menage')menage().catch(()=>{});else{wait.push(q);next()}}}
+ onmessage=e=>{const q=e.data;if(q.stop){const i=wait.findIndex(w=>w.id===q.stop);if(i>=0)wait.splice(i,1);else live.get(q.stop)?.abort()}else if(q.kind==='menage')menage().catch(()=>{});else{wait.push(q);next()}}}

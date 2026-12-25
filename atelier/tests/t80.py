@@ -34,7 +34,7 @@ with sync_playwright() as p:
     ouvre('Aiguille du Tour','Arête de la Table');k=pg.inner_text(B);dit('un seul topo',k,'est dans un topo','M. Rossi\n');egal('pas d’autre',pg.locator(B+' button').count(),0)
     egal('en haut de la fiche',pg.evaluate("document.querySelector('#kl .vol').firstElementChild.className"),'tps')
     # Topos lents : ce qu'on lit déjà ne bouge pas
-    pg.evaluate("caches.delete('grossecarte-copie-1')");M['lent']=None;ouvre('Refuge','Sommet S par le col');egal('pas encore là',pg.is_visible(B),False);pg.evaluate("kl.scrollTop=200");y=pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top");rt4_fin(M.pop('lent'));pg.wait_for_selector(B+' .tp');egal('la lecture ne saute pas',abs(pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top")-y)<2,True)
+    pg.evaluate("caches.delete('grossecarte-copie-1')");M['lent']=None;ouvre('Refuge','Sommet S par le col');egal('pas encore là',pg.is_visible(B),False);pg.evaluate("kl.scrollTop=200");pg.wait_for_timeout(500);y=pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top");rt4_fin(M.pop('lent'));pg.wait_for_selector(B+' .tp');egal('la lecture ne saute pas',abs(pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top")-y)<2,True)
     M['livres']='down';pg.evaluate("caches.delete('grossecarte-copie-1')");ouvre('Refuge','Sommet S par le col');egal('panne : rien, la fiche reste',[pg.is_visible(B),'Aiguille du Tour' in kl()],[False,True])
     M['sans2']=1;C['topos']=0;pg.reload();pg.wait_for_timeout(1800);ouvre('Refuge','Sommet S par le col');egal('robot pas encore passé',[pg.is_visible(B),C['topos']],[False,0]);c.close()
   b.close()

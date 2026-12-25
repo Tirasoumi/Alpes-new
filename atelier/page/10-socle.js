@@ -40,8 +40,7 @@ const travail=(kind,o)=>{const P=pool();if(!P.length)return hors(o);const w=P[P.
 setTimeout(()=>{const f=()=>POOL?.length?POOL[0].postMessage({kind:'menage'}):menage().catch(()=>{});window.requestIdleCallback?requestIdleCallback(f):f()},25000);
 const DAYS=new Map();
 const neigeO=fresh=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=(c,fresh)=>[fresh,c.z,c.x,c.y].join('/');
-let EST=store.get('neigeest')==='1';const sansEst=()=>{EST=false;store.set('neigeest','0')}; // neige estimée d'après les bulletins, par-dessus l'image récente
-const neigeT=(c,signal,fresh)=>{const k=dayKey(c,fresh),est=EST&&fresh;return(est?limites():Promise.resolve()).then(()=>calc('neige',c,{...neigeO(fresh),est},signal)).then(r=>{if(DAYS.size>900)DAYS.clear();DAYS.set(k,r.day);return r.bmp})};
+const neigeT=(c,signal,fresh)=>{const k=dayKey(c,fresh);return calc('neige',c,neigeO(fresh),signal).then(r=>{if(DAYS.size>900)DAYS.clear();DAYS.set(k,r.day);return r.bmp})};
 
 // Choix de chaque pays. Reprend l'ancien réglage, commun aux trois
 const choix={fr:'topo',ch:'topo',it:'topo',es:'topo'};{let o=null;try{o=JSON.parse(store.get('fonds'))}catch{}if(!o){const k=store.get('fond')==='sat'?'sat':store.get('carte'),v={sat:'sat',neige:store.get('neige')==='recente'?'recente':'neige',relief:'neige',hiver:'clair',otm:'otm'}[k]||'topo';o={fr:v,ch:v,it:v,es:v}}for(const c in PAYS)if(PAYS[c].o[o?.[c]])choix[c]=o[c];if(!PAYS.es.o[o?.es]&&PAYS.fr.o[choix.fr].g!=='carte')choix.es='sat'}

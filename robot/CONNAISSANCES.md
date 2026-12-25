@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v79
+- Vérifié pour la version : v80
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `86598b0c402c`
 
@@ -94,7 +94,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
-| `regions.avalanches.org`, `static.avalanche.report` | bulletins d'avalanche ; altitude skiable de la vue « Estimée » (texte des bulletins français, `52-neige-estimee.js`) | direct : change tous les jours, jamais une copie vieille d'un mois |
+| `regions.avalanches.org`, `static.avalanche.report` | bulletins d'avalanche | direct : change tous les jours, jamais une copie vieille d'un mois |
 | `meteofrance.com`, `whiterisk.ch`, `bollettini.aineva.it` | bulletins officiels | liens seulement |
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
@@ -113,6 +113,8 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v80 : fiches d'alpinisme, d'escalade et de cascade qui coulissent sur téléphone : pas concerné.
+- v80 : ordre des voies sans cotation dans les listes d’escalade : pas concerné.
 - v79 : guidage à ski téléphone verrouillé, point de rendez-vous qui s'enlève : pas concerné.
 - v79 : barre sous la recherche, pentes et refuges dans « Fond de carte », repères foncés : pas concerné.
 - v79 : tracé des courses d'alpinisme sur la carte : **concerné**. Le champ `t` s'ajoute dans `courses/`, même format. Au premier passage, seules les fiches qui ont un tracé sont relues (environ 2 000). Lancer la partie « courses » après la publication ; avant, la fiche s'ouvre sans tracé.

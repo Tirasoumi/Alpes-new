@@ -4,7 +4,7 @@ const DRAPE={loin:()=>DRAPE.fond(),fond:()=>Object.keys(PAYS).map(c=>{const f=fo
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
 // Hiver : une image de loin, vite prête, reste sous l'image nette pour que la vue ne soit jamais vide en se déplaçant
 const enHiver=()=>Object.keys(PAYS).some(hiverDe);
-const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-')+(EST?'-e':''):''}`;
+const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-'):''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};
  if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
