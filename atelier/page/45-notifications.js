@@ -2,7 +2,7 @@
 // L'envoi est fait par un script Google (notifications/Code.js), à la demande de l'auteur d'une sortie. Chacun choisit, groupe par groupe.
 const NOTIF=(()=>{
  // Adresse du script. Vide : rien n'est proposé
- const ENVOI='',HIER=864e5;
+ const ENVOI='https://script.google.com/macros/s/AKfycbylNPMjelMEKc68vh5niPp-vj_tXJpmh1pyTHqnMqOSIRV2wBPZTeZmZqDUXYWVR7in/exec',HIER=864e5;
  let A=[],lu=false;
  const ici=()=>{try{const o=JSON.parse(store.get('notif')||'null');return o&&o.u===user?.uid?o:null}catch{return null}},garder=t=>store.set('notif',t?JSON.stringify({u:user.uid,t,le:Date.now()}):'');
  // Ce que ce téléphone sait faire : « oui », ou la raison du non
