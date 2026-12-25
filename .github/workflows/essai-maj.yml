@@ -2,6 +2,12 @@
 name: Essai mise à jour Android
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: "branche : la mise à jour de cette branche, depuis la v74 ; site : celle du site, depuis la page de l'APK"
+        type: choice
+        options: [branche, site]
+        default: branche
 permissions:
   contents: read
 concurrency: { group: essai-maj, cancel-in-progress: true }
@@ -9,6 +15,7 @@ jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env: { SOURCE: '${{ inputs.source }}' }
     steps:
       - uses: actions/checkout@v4
       - name: Accès au processeur virtuel
