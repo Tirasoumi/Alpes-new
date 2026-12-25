@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "branche : la mise à jour de cette branche, depuis la v74 ; site : celle du site, depuis la page de l'APK"
+        description: "branche : la mise à jour de cette branche, depuis la v74 ; site : celle du site, depuis la page de l'APK ; verrou : guidage à ski téléphone verrouillé"
         type: choice
-        options: [branche, site]
+        options: [branche, site, verrou]
         default: branche
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: curl -fsSL --retry 5 --retry-all-errors -o /tmp/a.apk https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.apk && sha256sum /tmp/a.apk
+      - if: inputs.source == 'verrou'
+        run: pip install --quiet websocket-client && ./atelier/fabriquer.sh
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -30,7 +32,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 atelier/essai-android/essai.py
+          script: if [ "$SOURCE" = verrou ]; then python3 atelier/essai-android/verrou.py; else python3 atelier/essai-android/essai.py; fi
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: essai-maj, path: /tmp/r }

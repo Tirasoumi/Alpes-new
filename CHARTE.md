@@ -13,6 +13,7 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 - Le bouton « + » est toujours cyan plein ; il ne compte pas dans « un seul grand bouton par écran ».
 - Le tracé est le même jour et nuit.
 - **À toi ou à la carte.** Ce qui appartient à l'utilisateur (tracé, enregistrement, itinéraires et points enregistrés, dossiers) est d'une couleur claire bordée de sombre (`--bord`). Les pistes et les itinéraires connus sont foncés, bordés de blanc. Un dossier ne reprend jamais une couleur de piste.
+- **Les repères de la carte** (refuges, sommets et départs de courses, voies, cascades) sont foncés, bordés de blanc, comme les pistes : bleu canard foncé (`--repere`). Le filet de leur étiquette suit le thème (`--lien`) : le même bleu le jour, plus clair la nuit. Une cabane non gardée est bleu pétrole (`--bord`), un gîte gris bleu (`--gite`). Le rond d'un refuge gardé est aussi plus gros. Seule exception : fermé ou détruit, le repère est pâle. Jamais en cyan : ce serait un point de l'utilisateur.
 - Option « Montrer la pente sur le tracé », choisie par Thibault le 24 décembre 2026 : bleu nuit en descente, rose à plat, rouge en montée (`pente_trace`), sur le tracé et son profil seulement. Éteinte au départ. Le tracé garde alors un bord blanc, pour que les descentes foncées restent visibles.
 - Les couleurs imposées par la carte (pistes, pentes, avalanche, itinéraires connus) restent les leurs et ne servent qu'à ça.
 

@@ -23,6 +23,8 @@ with sync_playwright() as p:
     T=re.findall(r"#[0-9a-f]{6}",re.search(r'const TINTS=\{(.*?)\}',open(os.path.join(ICI,'../page/40-mes-points.js')).read())[1]);egal('aucun dossier aux couleurs des pistes',PISTES&set(T),set())
     bord=pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bord').trim()");rgb=lambda h:[int(h[i:i+2],16) for i in(1,3,5)]
     egal('dossiers clairs, bord sombre',[t for t in T if contraste(rgb(t),rgb(bord))<4.5],[])
+    val=lambda n:pg.evaluate("n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()",n);rep=[val(n) for n in('--repere','--bord','--gite')]
+    egal('repères lisibles sur leur bord blanc',[t for t in rep if contraste(rgb(t),[255]*3)<4],[]);egal('repères distincts des points et entre eux',len({*rep,*T}),len(rep)+len(T))
     egal('tracé bordé de sombre',pg.evaluate("[...document.querySelectorAll('.leaflet-saved-pane path')].filter(e=>+e.getAttribute('stroke-opacity')>0).slice(0,2).map(e=>e.getAttribute('stroke'))"),[bord,T[0]])
     croix=lambda s:pg.evaluate("s=>{const e=document.querySelector(s),c=getComputedStyle(e),r=e.getBoundingClientRect(),f=e.closest('.card').getBoundingClientRect();return[Math.round(r.width),Math.round(r.height),c.borderRadius,c.backgroundColor===getComputedStyle(document.documentElement).getPropertyValue('--case')||c.backgroundColor,f.right-r.right<24&&r.top-f.top<24]}",s)
     pg.mouse.click(192,275);pg.wait_for_timeout(900);ref=croix('#sc');egal('croix 44, ronde, en haut à droite',[ref[0],ref[1],ref[2],ref[4]],[44,44,'50%',True])

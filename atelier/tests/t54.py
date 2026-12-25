@@ -375,7 +375,7 @@ with sync_playwright() as p:
   go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('pistes',Lb(),'overpass',C['ovp'],'copie',C['copie']);shot('c1')
   C.clear();go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('deuxième ouverture : lus',C['copie'],'overpass',C['ovp'])
   M['copie']='down';C.clear();go(45.905,6.8765,14);pg.wait_for_timeout(1500);print('sans réseau',Lb());M['copie']=''
-  pg.click('[data-k=piste]');pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.click('#ri');pg.wait_for_timeout(1500);tap(45.905,6.884);pg.wait_for_timeout(2500)
+  pg.click('[data-k=piste]');pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})");pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1500);tap(45.905,6.884);pg.wait_for_timeout(2500)
   print(K()[:1400]);print('liens',pg.locator('#kl .rs a').evaluate_all("e=>e.map(a=>a.href+' '+a.innerText.replace(/\\n/g,' / '))"));pg.evaluate("document.querySelector('#kl .rc').scrollIntoView({block:'start'})");shot('c2')
   pg.locator('#kl .rc button',has_text='Randonnée').click();print('randonnée',pg.locator('#kl .rs').first.inner_text().replace(chr(10),' / '));pg.locator('#kl .rs button',has_text='Voir').first.click();print('suite',pg.locator('#kl .rs').first.locator('a').count());shot('c3')
   print('balises injectées',pg.locator('#kl .rs b').count(),'débord',pg.evaluate("document.querySelector('#kl').scrollWidth-document.querySelector('#kl').clientWidth"))

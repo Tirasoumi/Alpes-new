@@ -1,8 +1,8 @@
 {
- "version": 78,
+ "version": 79,
  "natif": 1,
  "fichiers": {
-  "index.html": "ddb25212b151230e7a10bb3041d85c129d83c13defe38906c0bc4b5566b79208",
+  "index.html": "a59341e707e803850eb304f743150796211e5e4358955d7149b5a2056f08742d",
   "firebase.js": "1c38f7d85655742ae8c71e0b125dece2efb6f2e4bdc296c2052c358931abdae3",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -15,6 +15,21 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 79,
+   "t": [
+    "Une barre plus simple sous la recherche",
+    "Guidage à ski, téléphone verrouillé",
+    "Le tracé des courses d’alpinisme",
+    "Des repères plus clairs, un rendez-vous qui s’enlève"
+   ],
+   "d": [
+    "Fond de carte, Massifs, puis tes activités. Pentes 30° et Refuges.info sont dans « Fond de carte ». Un groupe se montre sur la carte depuis sa page.",
+    "Dans l’appli Android, la consigne s’écrit dans une notification, sans voix : autorise les notifications. « Se rendre au départ », sur une piste, lance le guidage.",
+    "Ouvre une course : son tracé s’affiche seul sur la carte, à plat ou en 3D, quand Camptocamp l’a. Environ une course sur cinq pour l’instant.",
+    "Refuges et courses passent en bleu foncé. Le bouton retour enlève le point de rendez-vous de la carte, ou touche-le, puis « Enlever de la carte »."
+   ]
+  },
   {
    "v": 78,
    "t": [
@@ -127,19 +142,10 @@
     "Tout se passe dans Profil, puis Mes groupes. Seuls les membres voient qui en fait partie.",
     "Le partage reste éteint tant que tu ne l’allumes pas, et s’arrête tout seul. Le groupe voit ta dernière position, jamais ton trajet."
    ]
-  },
-  {
-   "v": 69,
-   "t": [
-    "Un bouton dans les réglages pour mettre à jour l’appli Android"
-   ],
-   "d": [
-    "Il est dans Profil, puis Réglages. Si une nouvelle version ne démarre pas, celle d’avant revient."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "44b33ded48c452917b33b630bb46d6bfec175289",
+  "index.html": "0afed0fa20b2173ace05bcbfe02b55c3e7c984fb",
   "firebase.js": "91df5de42ec7e4371e783b10f272a18071dcd292",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
