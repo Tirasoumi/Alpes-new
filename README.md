@@ -26,6 +26,7 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Sans compte : 3 itinéraires et 9 points au plus, sur l'appareil. Au-delà, un écran propose la connexion Google.
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
 - Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
+- Itinéraires VTT décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0) : tracé, cotations, description et remarques dans la fiche ; lien vers les sorties, qui ne sont pas copiées.
 - Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
@@ -67,7 +68,7 @@ Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/chart
 
 ## Robot des données
 
-Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges et courses (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
+Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires VTT (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
 
 ## Modifier l'appli
 

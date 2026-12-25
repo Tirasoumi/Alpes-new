@@ -298,7 +298,7 @@ const tracks=()=>{clearTimeout(kt);kt=setTimeout(async()=>{const K=Object.keys(N
  const b=map.getBounds(),p=map.getCenter(),C=[],T=(a,o)=>norm([o,a]).map(v=>Math.floor(v*2048));let[x0,y0]=T(b.getNorth(),b.getWest()),[x1,y1]=T(b.getSouth(),b.getEast());
  if(three){const[x,y]=T(p.lat,p.lng);x0=Math.min(x0,x-1);x1=Math.max(x1,x+1);y0=Math.min(y0,y-1);y1=Math.max(y1,y+1)}
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)C.push([x,y]);
- const ok=new Set(),all=await Promise.all(K.map(k=>Promise.all(C.map(c=>knCell(k,...c))).then(v=>{ok.add(k);return v.flat()}).catch(()=>[])));if(me!==kn)return;
+ const ok=new Set(),all=await Promise.all(K.map(k=>Promise.all(C.map(c=>knCell(k,...c))).then(v=>{ok.add(k);return v.flat()}).catch(()=>[])).concat(K.includes('mtb')?C.map(c=>VTTC.cell(...c).catch(()=>[])):[]));if(me!==kn)return;
  // Un itinéraire présent sur plusieurs carreaux n'est gardé qu'une fois
  const R=new Map();for(const o of all.flat()){const q=R.get(o.id);if(q)q.cuts.push(o.lines);else R.set(o.id,{...o,cuts:[o.lines]})}
  KR=[...R.values()].map(o=>{const seen=new Set(),l=o.cuts.flat().filter(v=>{const h=v[0]+'|'+v[v.length-1]+'|'+v.length;return!seen.has(h)&&seen.add(h)});return{...o,lines:o.k==='ski'&&o.ign?chain(l).map(v=>v[1]):l}});vec=ok;const sig=[...ok,...KR.map(o=>o.id+o.cuts.length)].join('|')+tracing;if(sig!==knSig){knSig=sig;drawKn()}netsNow()},350)};
