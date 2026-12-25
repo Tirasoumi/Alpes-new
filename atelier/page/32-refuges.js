@@ -1,6 +1,6 @@
 // ---------- Refuges.info : refuges, cabanes et gîtes décrits par les contributeurs du site (licence CC BY-SA) ----------
 // Lus par carreaux d'un demi-degré, seulement quand le calque est allumé, et gardés sept jours
-const ABRI={10:['Refuge gardé','#00b5ea','refuge'],7:['Cabane non gardée','#17364f','cabane'],9:['Gîte d’étape','#5f7d89','gite']};
+const ABRI={10:['Refuge gardé','--repere','refuge'],7:['Cabane non gardée','--bord','cabane'],9:['Gîte d’étape','--gite','gite']};
 // Équipements : nom, dessin, mots qui les trahissent dans une fiche
 const MATOS={
  couv:['Couvertures','couv',/couvertures?\b|couettes?\b/gi],
@@ -33,7 +33,7 @@ const analyser=(t,unique)=>{const B={g:{},h:{}},H=[];let ctx='g',suite=false,non
 const adresses=t=>{const L=[];for(const l of t.split('\n'))for(const m of l.matchAll(/https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"]/g))L.push({u:m[0],l,h:SAIH.test(l)||/-hg\b/.test(m[0]),r:/r[ée]serv|resa\b|booking/i.test(m[0])||/r[ée]serv/i.test(l)&&!/site officiel/i.test(l)});const sur=x=>!/facebook|instagram|youtu|refuges\.info|openstreetmap|google\.|wikipedia|camptocamp|gazzett|ledauphine|\.pdf$/i.test(x.u),S=L.filter(x=>sur(x)&&!x.h);return{site:(S.find(x=>/site (?:officiel|internet|web)|site\s*:/i.test(x.l)&&!x.r)||S.find(x=>!x.r))?.u,resa:S.find(x=>x.r)?.u}};
 const REF=(()=>{
  const HOTE='https://www.refuges.info',BOITE='grossecarte-refuges-1',SEMAINE=7*864e5,C=new Map(),CREDIT='© Les contributeurs de Refuges.info (CC BY-SA)';let on=false,v=0,att=0,me=0,enCours=false,P=[],vues=new Map(),ouvert=0;
- const gP=L.layerGroup(),gI=L.layerGroup(),mort=o=>/^(ferm|détrui)/i.test(o.e),teinte=o=>mort(o)?'#d3e1ea':o.t===10?teint('--carte'):ABRI[o.t][1];
+ const gP=L.layerGroup(),gI=L.layerGroup(),mort=o=>/^(ferm|détrui)/i.test(o.e),teinte=o=>mort(o)?'#d3e1ea':teint(ABRI[o.t][1]);
  const lire=async(u,ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(HOTE+'/api/'+u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
  const boite=()=>window.caches?caches.open(BOITE).catch(()=>null):null,pris=async(b,k)=>{const m=await b?.match('https://tuiles.local/'+k).catch(()=>null);if(!m)return null;const d=await m.json().catch(()=>null);return d&&{d,lu:Number(m.headers.get('x-lu'))}},poser=(b,k,d)=>b?.put('https://tuiles.local/'+k,new Response(JSON.stringify(d),{headers:{'x-lu':String(Date.now())}})).catch(()=>{});
  const cles=()=>{const b=map.getBounds(),N=[],A=ZONE;for(let x=Math.floor(Math.max(b.getWest(),A.getWest())*2);x<=Math.floor(Math.min(b.getEast(),A.getEast())*2);x++)for(let y=Math.floor(Math.max(b.getSouth(),A.getSouth())*2);y<=Math.floor(Math.min(b.getNorth(),A.getNorth())*2);y++)N.push([x,y]);return N};
