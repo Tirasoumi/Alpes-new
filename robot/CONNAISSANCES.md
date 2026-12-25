@@ -74,7 +74,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges, courses, itinéraires VTT, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
-| `librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
+| `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
 | `wa.me`, `www.instagram.com` | envoyer une sortie par message (WhatsApp, Instagram) | liens seulement |

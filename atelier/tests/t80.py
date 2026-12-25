@@ -9,8 +9,10 @@ def rt4(r):
   if '/donnees/topos/' in u:
     C['topos']+=1
     if M.get('livres')=='down':return r.abort()
+    if 'lent' in M:M['lent']=r;return
     return r.fulfill(json=TO.get(int(u.split('/')[-1][:-5]),{'r':{},'l':{}}),headers=H)
   return rt3(r)
+def rt4_fin(r):r.fulfill(json=TO[101],headers=H)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
@@ -25,11 +27,14 @@ with sync_playwright() as p:
     def zones(n):egal('zones à toucher : '+n,pg.evaluate("[...document.querySelectorAll('#kl .tps :is(a,button)')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).map(e=>e.textContent)"),[]);egal('déborde : '+n,pg.evaluate("kl.scrollWidth-kl.clientWidth"),0)
     if pg.locator('#chips [data-k=alpi][aria-pressed=true]').count()==0:pg.click('#chips [data-k=alpi]')
     pg.wait_for_timeout(900);ouvre('Refuge','Sommet S par le col')
-    k=pg.inner_text(B);dit('le livre récent d’abord',k,'Cette course est dans 4 topos, d’après Camptocamp','Voies normales','S. Auteur, Éditions Auteur','Édition 2017','Voir en librairie','Site du topo','Voir les 3 autres topos','ne gagne rien sur les ventes','CC BY-SA');egal('un seul livre montré',pg.locator(B+' .tp').count(),1);egal('liens',liens(),['https://librairiesindependantes.com/product/9782918970101','https://exemple.fr/topo','https://www.camptocamp.org/books/2']);egal('ouverts à part',pg.locator(B+' a').evaluate_all("e=>e.every(x=>x.target==='_blank'&&x.rel==='noopener')"),True);zones('un livre')
+    k=pg.inner_text(B);dit('le livre récent d’abord',k,'Cette course est dans 4 topos, d’après Camptocamp','Voies normales','S. Auteur, Éditions Auteur','Édition 2017','Voir en librairie','Site du topo','Voir les 3 autres topos','ne gagne rien sur les ventes','CC BY-SA');egal('un seul livre montré',pg.locator(B+' .tp').count(),1);egal('liens',liens(),['https://www.librairiesindependantes.com/product/9782918970101','https://exemple.fr/topo','https://www.camptocamp.org/books/2']);egal('ouverts à part',pg.locator(B+' a').evaluate_all("e=>e.every(x=>x.target==='_blank'&&x.rel==='noopener')"),True);zones('un livre')
     pg.locator(B).scroll_into_view_if_needed();pg.wait_for_timeout(200);pg.screenshot(path=f'{OUT}/t80-{TH}-1.png')
     pg.locator(B+' button',has_text='Voir les 3 autres').click();k=pg.inner_text(B);dit('les autres',k,'Granito','en italien, allemand','464 pages','Chercher où l’acheter','Vieux guide <i>x</i>','Livre ancien, peut-être épuisé','Topo perdu','Épuisé d’après Camptocamp','Chercher d’occasion');egal('épuisé en dernier',pg.locator(B+' .tp b').all_inner_texts(),['Voies normales','Granito','Vieux guide <i>x</i>','Topo perdu']);egal('un seul bouton rouge',pg.locator(B+' .un').count(),1);egal('recherche',[h for h in liens() if 'google' in h],['https://www.google.com/search?q=9788896634899','https://www.google.com/search?q=Topo%20perdu%20occasion']);zones('tous');pg.screenshot(path=f'{OUT}/t80-{TH}-2.png')
     ouvre('Refuge','Sans chiffres');egal('aucun topo : rien',pg.is_visible(B),False)
     ouvre('Aiguille du Tour','Arête de la Table');k=pg.inner_text(B);dit('un seul topo',k,'est dans un topo','M. Rossi\n');egal('pas d’autre',pg.locator(B+' button').count(),0)
+    egal('en haut de la fiche',pg.evaluate("document.querySelector('#kl .vol').firstElementChild.className"),'tps')
+    # Topos lents : ce qu'on lit déjà ne bouge pas
+    pg.evaluate("caches.delete('grossecarte-copie-1')");M['lent']=None;ouvre('Refuge','Sommet S par le col');egal('pas encore là',pg.is_visible(B),False);pg.evaluate("kl.scrollTop=200");y=pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top");rt4_fin(M.pop('lent'));pg.wait_for_selector(B+' .tp');egal('la lecture ne saute pas',abs(pg.evaluate("document.querySelector('#kl .ct').getBoundingClientRect().top")-y)<2,True)
     M['livres']='down';pg.evaluate("caches.delete('grossecarte-copie-1')");ouvre('Refuge','Sommet S par le col');egal('panne : rien, la fiche reste',[pg.is_visible(B),'Aiguille du Tour' in kl()],[False,True])
     M['sans2']=1;C['topos']=0;pg.reload();pg.wait_for_timeout(1800);ouvre('Refuge','Sommet S par le col');egal('robot pas encore passé',[pg.is_visible(B),C['topos']],[False,0]);c.close()
   b.close()

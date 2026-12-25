@@ -1,5 +1,5 @@
 name: Robot des données
-# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges, courses et itinéraires VTT (Camptocamp).
+# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges, courses, cascades, itinéraires VTT et topos papier (Camptocamp).
 # Pour l'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». L'appli relit alors les sources en direct.
 on:
   schedule:

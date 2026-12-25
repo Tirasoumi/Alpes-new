@@ -10,9 +10,10 @@ def rt3(r):
   if '/donnees/' in u:
     f=u.split('/donnees/')[1]
     if M.get('copie')=='down':return r.abort()
-    if f=='index.json':return r.fulfill(json={'format':1,'c2c':{'date':'2026-12-24','cases':[]},'courses':{'date':'2026-12-24','nombre':1,'cases':['13/91']},**({} if M.get('sans') else {'cascades':{'date':'2026-12-24','placees':6,'cases':['13/91']}})},headers=H)
+    if f=='index.json':return r.fulfill(json={'format':1,'c2c':{'date':'2026-12-24','cases':[]},'topos':{'date':'2026-12-24'},'courses':{'date':'2026-12-24','nombre':1,'cases':['13/91']},**({} if M.get('sans') else {'cascades':{'date':'2026-12-24','placees':6,'cases':['13/91']}})},headers=H)
     if f=='cascades/13-91.json':return r.fulfill(json=CA,headers=H)
     if f=='sommets/13-91.json':return r.fulfill(json=[[700,'Pic : Voie','neige','PD',500,3000,2,'N','1.1.fr',[45.9051,6.8841],[]]],headers=H)
+    if f=='topos/5.json':return r.fulfill(json={'r':{'605':[9]},'l':{'9':{'t':'Glaces d’ici','a':'S. Auteur','y':2020,'i':'9782918970101'}}},headers=H)
     if f.startswith('glace/'):
       if M.get('texte')=='down':return r.abort()
       n=int(f[6:-5]);return r.fulfill(json={str(k):v for k,v in TX.items() if k%200==n},headers=H)
@@ -56,7 +57,7 @@ with sync_playwright() as p:
     # Italien, sans texte, sans description
     def ouvre(s,t):
       pg.click('#kl .cx');pg.wait_for_timeout(200);sec(s).click();pg.wait_for_timeout(200);pg.locator('#kl .rs button',has_text=t).click();pg.wait_for_timeout(500);return kl()
-    dit('italien',ouvre('Gramusat','Happy'),'texte en italien','Salire','Danger non noté');dit('seule',ouvre('Petite Combe','Petite Combe'),'Cascade de glace · versant E','Sous le degré 3','abritée','Personne ne l’a encore décrit','Broches.');dit('sans rien',ouvre('Gramusat','Sans chiffres'),'La fiche ne cote pas la glace','La description n’est pas encore dans l’appli');ph('sans-description');pg.click('#kl .cx')
+    dit('italien',ouvre('Gramusat','Happy'),'texte en italien','Salire','Danger non noté');dit('seule',ouvre('Petite Combe','Petite Combe'),'Cascade de glace · versant E','Sous le degré 3','abritée','Personne ne l’a encore décrit','Broches.','Cette cascade est dans un topo','Glaces d’ici');egal('l’avertissement, puis le topo',pg.evaluate("[...document.querySelector('#kl .vol').children].slice(0,2).map(e=>e.className)"),['rx','tps']);ph('topo');dit('sans rien',ouvre('Gramusat','Sans chiffres'),'La fiche ne cote pas la glace','La description n’est pas encore dans l’appli');ph('sans-description');pg.click('#kl .cx')
     # En 3D, puis en traçant
     pg.evaluate("document.querySelector('#td').click()");pg.wait_for_timeout(3500);egal('en 3D',len(MK())>0,True);ph('3d');pg.click('#td');pg.wait_for_timeout(600)
     # Activité : tracer, enregistrer, profil, sortie de groupe
