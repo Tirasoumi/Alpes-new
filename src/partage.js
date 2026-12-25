@@ -35,6 +35,8 @@ const PARTAGE=(()=>{
   return[d.document_id,[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),(d.activities||[]).map(a=>ACTES[a]).filter(Boolean).join(),cot,d.height_diff_up||0,d.elevation_max||0,QUAL[d.quality]??1,(d.orientations||[]).join(),version(d,l)]};
  // Un refuge : ce qui sert à compléter la fiche, puis les numéros de ses courses
  const refuge=(d,R)=>{const oui=v=>v==null?undefined:!!v;return{i:d.document_id,n:texte(loc(d).title),m:point(d),a:d.elevation||0,t:d.waypoint_type,g:d.custodianship||'',p:d.capacity_staffed||0,h:d.capacity||0,u:texte(d.url),e:{mat:oui(d.matress_unstaffed),couv:oui(d.blanket_unstaffed),gaz:oui(d.gas_unstaffed),poele:oui(d.heating_unstaffed)},r:R}};
+ // Une course d'alpinisme posée sur la carte (sommets/) : la même ligne, puis sa position (souvent le sommet) et ses refuges [numéro, nom, carreau, type]
+ const placee=(d,R=[])=>[...course(d),point(d),R];
  // ----- Description d'une course, rangée à part (courses/N.json) : seulement l'alpinisme -----
  const LOTS=200,LOT=id=>id%LOTS,ALPINISME=c=>c[2].split(',').some(a=>a==='alpi'||a==='neige');
  // Texte de Camptocamp sans images ni liens. Restent des lignes : « ## » pour un titre, « - » pour une liste
@@ -43,8 +45,9 @@ const PARTAGE=(()=>{
    // Longueurs : « L# | 4c | texte » devient « L1 · 4c · texte »
    if(/^[LR]#/.test(l))l=l.replace(/^([LR])#(\S*)/,(m,k,x)=>{if(!x)return k+ ++n[k];if(/^\+?\d+$/.test(x)){if(x[0]!=='+')return k+(n[k]=+x);const a=n[k]+1;n[k]+=+x;return`${k}${a}-${n[k]}`}return/^[~_|=]/.test(x)?'':k+x}).replace(/\s*(?:\||::)+\s*/g,' · ').replace(/^ · | · $/g,'');
    return l.replace(/\b([LR])#(\d+)/g,'$1$2').replace(/\b([LR])#/g,'$1')}).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
- // v version, l langue, s résumé, d itinéraire, g matériel, r remarques ; z départ, dz début et dd hauteur des difficultés, gl matériel de glacier, j durée en jours
+ // v version, l langue, s résumé, d itinéraire, g matériel, r remarques ; z départ, dz début et dd hauteur des difficultés, gl matériel de glacier, j durée en jours, ac accès [nom, altitude]
  const fiche=d=>{const l=['fr','en','it','de','es','ca'].map(k=>(d.locales||[]).find(l=>l.lang===k)).find(Boolean)||(d.locales||[])[0];if(!l)return null;
-  const o={v:version(d,l),l:l.lang,s:simple(l.summary),d:simple(l.description),g:simple(l.gear),r:simple(l.remarks),z:d.elevation_min,dz:d.difficulties_height,dd:d.height_diff_difficulties,gl:d.glacier_gear,j:(d.durations||[]).join()};for(const k in o)if(o[k]==null||o[k]==='')delete o[k];return o};
- return{LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+  const o={v:version(d,l),l:l.lang,s:simple(l.summary),d:simple(l.description),g:simple(l.gear),r:simple(l.remarks),z:d.elevation_min,dz:d.difficulties_height,dd:d.height_diff_difficulties,gl:d.glacier_gear,j:(d.durations||[]).join()}
+  const A=(d.associations?.waypoints||[]).filter(w=>w.waypoint_type==='access').map(w=>[texte(loc(w).title),w.elevation||0]).filter(a=>a[0]);if(A.length)o.ac=A.slice(0,4);for(const k in o)if(o[k]==null||o[k]==='')delete o[k];return o};
+ return{placee,ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;
