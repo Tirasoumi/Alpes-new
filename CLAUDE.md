@@ -43,6 +43,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
 | `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
+| `38-tiroir` | fiche qui coulisse sur téléphone (réduite, moitié, plein écran) : `TIR.mettre()` après avoir rempli et montré `#kl` |
 | `38-topos` | topos papier, commun à l’alpinisme, l’escalade et la cascade : `TOPO.bloc(numéro)` se pose dans une fiche |
 | `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), guidage « C'est parti », ouvertures du jour |
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |

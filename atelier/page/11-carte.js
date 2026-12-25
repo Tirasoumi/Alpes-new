@@ -34,7 +34,7 @@ layers();what();
 
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
-$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;if(on)$('po').scrollIntoView({inline:'end',block:'nearest'});mirror();if(on)say(mesPays.every(c=>c==='fr'||c==='ch')?'Pentes de plus de 30° : cartes de l’IGN et de swisstopo.':'Pentes de plus de 30°. Hors de France et de Suisse, elles sont calculées sur un relief peu précis : des passages raides peuvent manquer.',7000)};
+$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;mirror();if(on)say(mesPays.every(c=>c==='fr'||c==='ch')?'Pentes de plus de 30° : cartes de l’IGN et de swisstopo.':'Pentes de plus de 30°. Hors de France et de Suisse, elles sont calculées sur un relief peu précis : des passages raides peuvent manquer.',7000)};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
 // Panneau : une ligne pour changer partout d'un coup, puis chaque pays avec ses cartes et ses satellites
 const PARTOUT_A=(c,g)=>Object.values(PAYS[c].o).some(f=>f.g===g); // ce pays propose-t-il ce genre de fond ?
@@ -50,6 +50,6 @@ let auPanneau=null;const panel=n=>{auPanneau?.();document.body.classList.remove(
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=()=>panel('');
 for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
-let shut=false,klSeul=false;map.on('click',()=>{klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
+let shut=false,klSeul=false;map.on('click',()=>{if(document.body.classList.contains('iso')){shut=true;klSeul=false;return}klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
 

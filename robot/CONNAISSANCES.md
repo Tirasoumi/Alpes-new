@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v78
+- Vérifié pour la version : v80
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `0253354c7aa7`
+- Empreinte de `src/partage.js` : `d246baa6cd3f`
 
 ## La règle
 
@@ -29,7 +29,7 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
-| `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
+| `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`, tracé `t` quand quelqu'un l'a dessiné, environ une course sur cinq (`g` sa version, `l` ses lignes allégées, `a` à 1 s'il est à grands traits). Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `grimpe/X-Y.json` | escalade, par carreau d'un demi-degré : sites `l` (falaise `s`, paroi `p`, blocs `b` : nom, position, altitude, nombre de voies annoncé, cotations, hauteurs, orientations, saison, marche d'approche, pluie, rocher, enfants, numéros des voies `r`) et leurs voies `v` (cotations libre et obligatoire, équipement, hauteur, orientations, exposition). Une voie sans site est rattachée au site du même nom tout proche, sinon à une paroi formée du début de son nom | Camptocamp | CC BY-SA 3.0 |
 | `voies/N.json` | textes des sites et des voies d'escalade, en 200 lots (numéro modulo 200) : résumé, description et longueurs, matériel, remarques, accès, périodes et interdictions. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
@@ -121,7 +121,12 @@ Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone. Ta
 
 ## Journal
 
-- v79 : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.
+- v81 : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.
+- v80 : fiches d'alpinisme, d'escalade et de cascade qui coulissent sur téléphone : pas concerné.
+- v80 : ordre des voies sans cotation dans les listes d’escalade : pas concerné.
+- v79 : guidage à ski téléphone verrouillé, point de rendez-vous qui s'enlève : pas concerné.
+- v79 : barre sous la recherche, pentes et refuges dans « Fond de carte », repères foncés : pas concerné.
+- v79 : tracé des courses d'alpinisme sur la carte : **concerné**. Le champ `t` s'ajoute dans `courses/`, même format. Au premier passage, seules les fiches qui ont un tracé sont relues (environ 2 000). Lancer la partie « courses » après la publication ; avant, la fiche s'ouvre sans tracé.
 - v78 : groupes personnalisés (photo, description, activités), temporaires ou permanents, archives : pas concerné, ce sont des données de comptes (Firestore).
 - v77 : guidage « C'est parti », trajet entier à l'écran : pas concerné. Robot des ouvertures : **concerné**, un passage relit toutes les 10 min pendant 5 h 30 au lieu d'un passage par relevé. À lancer à la main après la publication.
 - v76 : alpinisme : **concerné**. Nouvelle partie « courses » : descriptions (`courses/`) et toutes les courses par carreau (`sommets/`), fiches de Camptocamp. Les sorties publiées dans l'appli vivent dans Firebase, le robot n'y touche pas. À lancer à la main après la publication.

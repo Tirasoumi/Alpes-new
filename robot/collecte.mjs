@@ -119,14 +119,14 @@ async function camptocamp(I) {
 
 // ----- Camptocamp : description des courses d'alpinisme. Une fiche inchangée n'est pas relue ; ce qui manque attend le passage suivant -----
 async function courses(I) {
-  const L = new Map(), H = new Map(), S = new Map(), A = {}, F = {}; let lues = 0, gardees = 0, rates = 0, suite = 0, echec = null;
+  const L = new Map(), H = new Map(), S = new Map(), A = {}, F = {}, Z = new Map(); let lues = 0, gardees = 0, rates = 0, suite = 0, echec = null;
   // Les courses qui partent d'un refuge, puis toutes celles de la zone : beaucoup se font sans refuge
   for (const k of I.c2c?.cases || []) { const f = lire(`c2c/${k.replace('/', '-')}.json`, { h: [], c: {} }); for (const h of f.h) for (const i of h.r) { const c = f.c[i]; if (!c || !P.ALPINISME(c)) continue; L.set(c[0], c[8]); H.set(c[0], [...(H.get(c[0]) || []), [h.i, h.n, k, h.t]]) } }
   try {
     const T = new Map();
     for (const act of P.ALPI) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=${act}&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) T.set(x.document_id, x) }
     if (T.size < (I.courses?.placees || 0) / 2) throw new Error(`${T.size} courses au lieu de ${I.courses.placees}`);
-    let n = 0; for (const [id, d] of T) { const c = P.placee(d, (H.get(id) || []).slice(0, 4)); if (!c[1] || !c[9]) continue; L.set(id, c[8]); const k = P.CARREAU(...c[9]); S.set(k, [...(S.get(k) || []), c]); n++ }
+    let n = 0; for (const [id, d] of T) { const c = P.placee(d, (H.get(id) || []).slice(0, 4)); if (!c[1] || !c[9]) continue; L.set(id, c[8]); Z.set(id, P.versionTrace(d)); const k = P.CARREAU(...c[9]); S.set(k, [...(S.get(k) || []), c]); n++ }
     if (!n) throw new Error('liste vide');
     rmSync(join(D, 'sommets'), { recursive: true, force: true }); for (const [k, v] of S) ecrire(`sommets/${k.replace('/', '-')}.json`, v);
     I.courses = { ...I.courses, placees: n, cases: [...S.keys()].sort() }; dire(`Courses d'alpinisme : ${n}, posées sur ${S.size} carreaux`);
@@ -136,15 +136,15 @@ async function courses(I) {
   dire(`Descriptions : ${L.size} courses d'alpinisme, ${Object.keys(A).length} déjà copiées`);
   const garde = id => { if (A[id]) { F[id] = A[id]; gardees++ } else rates++ };
   for (const [id, v] of L) {
-    if (A[id] && A[id].v === v || tard() || suite > 15) { garde(id); continue }
-    try { const f = P.fiche(await camp('routes/' + id)); suite = 0; if (f) { F[id] = f; lues++; if (lues % 500 === 0) dire(`  ${lues} descriptions lues`) } else rates++ }
+    if (A[id] && A[id].v === v && (!Z.has(id) || Z.get(id) === (A[id].t?.g || 0)) || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id), true); suite = 0; if (f) { F[id] = f; lues++; if (lues % 500 === 0) dire(`  ${lues} descriptions lues`) } else rates++ }
     catch (x) { if (x.code !== 404) suite++; if (suite === 1 || suite === 16) dire(`  course ${id} : ${x.message}`); if (x.code === 404) rates++; else garde(id) }
   }
   const N = Object.keys(F).length; if (!N) throw new Error('aucune description lue');
   const G = {}; for (const [id, f] of Object.entries(F)) (G[P.LOT(+id)] ||= {})[id] = f;
   rmSync(join(D, 'courses'), { recursive: true, force: true }); for (let n = 0; n < P.LOTS; n++) ecrire(`courses/${n}.json`, G[n] || {});
-  I.courses = { ...I.courses, date: jour, nombre: N, manque: rates };
-  dire(`Descriptions : ${lues} lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+  I.courses = { ...I.courses, date: jour, nombre: N, manque: rates, traces: Object.values(F).filter(f => f.t?.l).length };
+  dire(`Descriptions : ${lues} lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes ; ${I.courses.traces} avec un tracé`);
   if (echec) throw new Error(`liste des courses non relue, copie précédente gardée : ${echec.message}`);
 }
 

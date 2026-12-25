@@ -50,8 +50,8 @@ with sync_playwright() as p:
       va(61.636,8.312,17,['no'],ms=2600);egal('panne, de très près',[vu('geodatenzentrum'),pg.evaluate("[...document.querySelectorAll('.leaflet-nat-pane img.leaflet-tile')].some(i=>i.src.startsWith('blob:')&&i.naturalWidth===256)")],[True,True]);KO.clear()
       KO.add('wien');va(47.2,12.6,13,['at'],'sat');egal('photo en panne',[vu('s2cloudless'),vu('opentopomap')],[True,False]);KO.clear()
     # Pentes : officielles en Suisse, calculées en Autriche
-    va(46.5,8,13,['fr','ch','at']);VU.clear();pg.click('#sl');pg.wait_for_timeout(900);egal('pentes suisses',[vu('hangneigung'),vu('terrarium')],[True,False]);egal('avertissement','calculées' in pg.inner_text('#msg'),True)
-    va(47.2,12.6,13,['at']);VU.clear();pg.click('#sl');pg.wait_for_timeout(2500);egal('pentes autrichiennes',[vu('SLOPES'),vu('terrarium')],[False,True])
+    va(46.5,8,13,['fr','ch','at']);VU.clear();(pg.click('#op'),pg.click('#sl'),pg.click('#op'));pg.wait_for_timeout(900);egal('pentes suisses',[vu('hangneigung'),vu('terrarium')],[True,False]);egal('avertissement','calculées' in pg.inner_text('#msg'),True)
+    va(47.2,12.6,13,['at']);VU.clear();(pg.click('#op'),pg.click('#sl'),pg.click('#op'));pg.wait_for_timeout(2500);egal('pentes autrichiennes',[vu('SLOPES'),vu('terrarium')],[False,True])
     egal('couleurs',pg.evaluate("(()=>{let n=0;const S=new Set();for(const t of document.querySelectorAll('.leaflet-slope-pane canvas.leaflet-tile')){if(t.width<256)continue;const d=t.getContext('2d').getImageData(0,0,256,256).data;for(let i=0;i<d.length;i+=4)if(d[i+3]===255)S.add([d[i],d[i+1],d[i+2]].join())}return[...S].every(c=>['203,135,186','248,0,0','248,111,33','241,231,11'].includes(c))&&S.size>1})()"),True);pg.screenshot(path=f'{OUT}/t84-{TH}-pentes.png')
     # Avalanche
     va(47.0,12.6,11,['at'],ms=2200);egal('risque Autriche',pg.inner_text('#av1').replace('\n',' '),'4 Risque fort · Glocknergruppe Süd');pg.click('#av1');pg.wait_for_timeout(700);egal('fiche',[('Données : LWD Tirol' in pg.inner_text('#gdb')),pg.get_attribute('#gdb a.bt','href')],[True,'https://avalanche.report']);pg.screenshot(path=f'{OUT}/t84-{TH}-avalanche.png')

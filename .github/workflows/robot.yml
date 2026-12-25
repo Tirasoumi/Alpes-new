@@ -15,11 +15,15 @@ on:
         description: Hors de main seulement, écrire dans la branche « donnees-europe » (sinon, un fichier joint au passage)
         type: boolean
         default: false
+      depuis:
+        description: Hors de main seulement, numéro d'un passage terminé dont le résultat joint devient « donnees-europe »
+        type: string
   push:
     branches: [main]
     paths: ['src/partage.js', 'robot/collecte.mjs']
 permissions:
   contents: write
+  actions: read
 # Lancé depuis une autre branche que main, le robot écrit à part (« donnees-europe ») : la copie que l'appli en ligne lit ne bouge pas
 env:
   DEST: ${{ github.ref == 'refs/heads/main' && 'donnees' || 'donnees-europe' }}
@@ -29,7 +33,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   collecte:
-    if: inputs.partie != 'escalade'
+    if: inputs.partie != 'escalade' && !inputs.depuis
     runs-on: ubuntu-24.04-arm # Geofabrik refuse parfois les autres machines de GitHub
     timeout-minutes: 330
     steps:
@@ -72,7 +76,7 @@ jobs:
   # À part, après le reste : la première lecture des voies d'escalade dure plusieurs heures
   escalade:
     needs: collecte
-    if: ${{ !cancelled() && (!inputs.partie || inputs.partie == 'tout' || inputs.partie == 'escalade') }}
+    if: ${{ !cancelled() && !inputs.depuis && (!inputs.partie || inputs.partie == 'tout' || inputs.partie == 'escalade') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 340
     steps:
@@ -92,3 +96,15 @@ jobs:
           cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
           git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
           test $rate -eq 0
+  # Copie à part, d'après un passage déjà fait : rien n'est relu
+  a-part:
+    if: inputs.depuis && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: donnees-europe, path: d, run-id: '${{ inputs.depuis }}', github-token: '${{ github.token }}' }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd d && test -s index.json && rm -rf .git && git init -q -b donnees-europe && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees-europe

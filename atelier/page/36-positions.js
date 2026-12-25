@@ -53,27 +53,25 @@ const POS=(()=>{
    three?o.m.setLngLat([v.lo,v.la]):o.m.setLatLng([v.la,v.lo]);if(!three)o.m.setZIndexOffset(sel===m.u?1500:vieux?600:700);o.e.classList.toggle('vieux',vieux);o.e.classList.toggle('on',sel===m.u);const n=(soi?'Toi':m.a)+(vieux?`, ${attente(v)}`:'');if(o.e.lastChild.textContent!==n)o.e.lastChild.textContent=n;o.e.setAttribute('aria-label',`${soi?'Toi':m.a}, position de ${heure(v.t)}`)}
   for(const[k,o]of VUS)if(!vus.has(k)){o.m.remove();VUS.delete(k)}
   bande(L0)};
+ // Première case de la bande : retire le groupe de la carte. Pour le revoir, on passe par la page du groupe
+ const masquer=()=>{const b=el('button',{type:'button',className:'cm mq','aria-label':'Masquer le groupe de la carte',onclick:()=>{cacher();say('Groupe masqué. Pour le revoir : Profil, Mes groupes, puis « Voir le groupe sur la carte ».',6000)}});b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Masquer</span>';return b};
  let sigB='';const bande=L0=>{const on=!!K;$('gca').hidden=!on;$('gcd').hidden=!on;document.body.classList.toggle('grc',on);if(!on){sigB='';return}
   const A=L0.filter(x=>!x.soi).sort((a,b)=>a.vieux-b.vieux||(a.d??0)-(b.d??0)||a.m.a.localeCompare(b.m.a)),sans=K.G?K.G.membres.filter(m=>m.u!==K.G.moi&&!A.some(x=>x.m===m)):[];
   const D=A.map(x=>[x.m.u,x.m.a,PR.get(x.m.u)?.t||'',(x.d==null?'':loin(x.d)+', ')+(x.vieux?'il y a '+attente(x.v):'à '+heure(x.v.t)),x.vieux,x.m]),q=!K.G?'Lecture du groupe…':K.G.membres.length<2?'Tu es seul dans ce groupe.':!A.length?'Personne ne partage sa position pour l’instant.':'',g=JSON.stringify([D.map(d=>d.slice(0,5)),sans.map(m=>m.a),q,sel]);
   $('gcd').disabled=!L0.length;if(g===sigB)return;sigB=g;const x0=$('gcl').scrollLeft;
-  $('gcl').replaceChildren(...D.map(([u,n,p,h,v,m])=>el('button',{type:'button',className:'cm'+(v?' vx':''),'aria-pressed':String(sel===u),onclick:()=>choisir(u,true)},portrait(m),el('span',{},el('b',{},n),el('small',{},h),...(p?[el('small',{},p)]:[])))),...(q?[el('p',{className:'cm'},q)]:sans.length?[el('p',{className:'cm'},sans.length>1?`${sans.map(m=>m.a).join(', ')} ne partagent pas leur position.`:`${sans[0].a} ne partage pas sa position.`)]:[]));$('gcl').scrollLeft=x0};
+  $('gcl').replaceChildren(masquer(),...D.map(([u,n,p,h,v,m])=>el('button',{type:'button',className:'cm'+(v?' vx':''),'aria-pressed':String(sel===u),onclick:()=>choisir(u,true)},portrait(m),el('span',{},el('b',{},n),el('small',{},h),...(p?[el('small',{},p)]:[])))),...(q?[el('p',{className:'cm'},q)]:sans.length?[el('p',{className:'cm'},sans.length>1?`${sans.map(m=>m.a).join(', ')} ne partagent pas leur position.`:`${sans[0].a} ne partage pas sa position.`)]:[]));$('gcl').scrollLeft=x0};
  const choisir=(u,aller)=>{sel=sel===u&&!aller?'':u;const v=u===K?.G?.moi?moi&&{la:moi[0],lo:moi[1]}:X.get(u);if(aller&&v)three?gl.easeTo({center:[v.lo,v.la],duration:600}):map.setView([v.la,v.lo],Math.max(map.getZoom(),14));dessiner();$('gcl').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'})};
  const cadrer=()=>{const P=membres().map(x=>[x.v.la,x.v.lo]);if(!P.length)return;const B=L.latLngBounds(P),bas=300+(document.body.classList.contains('enr')?92:0);if(three)gl.fitBounds([[B.getWest(),B.getSouth()],[B.getEast(),B.getNorth()]],{padding:{top:210,bottom:bas,left:50,right:80},maxZoom:15.5,duration:700});else map.fitBounds(B,{paddingTopLeft:[40,210],paddingBottomRight:[80,bas],maxZoom:16})};
  $('gcd').onclick=cadrer;map.on('click',()=>{if(sel){sel='';peindre()}});
  // Ma position sert à dire les distances : on ne la demande pas si elle n'est pas déjà permise
  const situer=()=>{if(dot)moi=(p=>[p.lat,p.lng])(dot.getLatLng());navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')navigator.geolocation.getCurrentPosition(p=>{moi=[p.coords.latitude,p.coords.longitude];peindre()},()=>{},{maximumAge:6e4,timeout:15000})}).catch(()=>{})};
- const montrer=(g,nom)=>{cacher();K={id:g,nom,G:null};connu(g,nom);cadre0=false;sel='';close();panel('');situer();puce();dire();
+ const montrer=(g,nom)=>{cacher();K={id:g,nom,G:null};cadre0=false;sel='';close();panel('');situer();dire();
   K.stop=C().suivreGroupe(g,v=>{if(K?.id!==g)return;if(GR.clos(v)){oublie(g);return say('Ce groupe est archivé : les positions ne s’y partagent plus.',6000)}if(GRAND(v)){oublie(g);return say('Ce groupe a dépassé 20 personnes : les positions ne s’y partagent plus.',6000)}K.G=v;K.nom=v.nom;regler();peindre()},()=>{if(K?.id!==g)return;oublie(g);say('Tu ne fais plus partie de ce groupe, ou il a été supprimé.',6000)},()=>{if(K?.id===g&&!K.G)say('Le groupe n’a pas pu être lu. Vérifie le réseau.',5000)})};
- const cacher=()=>{if(!K)return;K.stop?.();K=null;regler();X.clear();PR.clear();sel='';puce();pilule();dessiner()};
- // Bouton « Groupe » sous la recherche : le dernier groupe ouvert sur cet appareil
- const connu=(g,nom)=>{store.set('groupe.carte',JSON.stringify({g,nom,u:user?.uid}));puce()},dernier=()=>{const o=garde('groupe.carte');return o&&user&&o.u===user.uid?o:null};
- const puce=()=>{$('gpc').hidden=!dernier();$('gpc').setAttribute('aria-pressed',!!K)};
- $('gpc').onclick=()=>{if(K)return cacher();const o=dernier();if(o)montrer(o.g,o.nom)};
- const oublie=g=>{if(S?.g===g){S=null;garder();lacher();natif()&&Native.partage.couper().catch(()=>{})}if(K?.id===g)cacher();if(garde('groupe.carte')?.g===g)store.set('groupe.carte','');puce();dire()};
+ const cacher=()=>{if(!K)return;K.stop?.();K=null;regler();X.clear();PR.clear();sel='';pilule();dessiner()};
+ const oublie=g=>{if(S?.g===g){S=null;garder();lacher();natif()&&Native.partage.couper().catch(()=>{})}if(K?.id===g)cacher();dire()};
  // ----- Reprises : compte, retour à l'écran, fin de journée -----
- const compte=()=>{if(!user){if(S){S=null;lacher();natif()&&Native.partage.couper().catch(()=>{})}cacher();puce();pilule();return}
-  puce();const o=garde('partage');if(S||!o||o.u!==user.uid)return;
+ const compte=()=>{if(!user){if(S){S=null;lacher();natif()&&Native.partage.couper().catch(()=>{})}cacher();pilule();return}
+  const o=garde('partage');if(S||!o||o.u!==user.uid)return;
   if(o.fin<=Date.now()){store.set('partage','');setTimeout(()=>C()?.effacerPosition?.(o.g).catch(()=>{}),1500);return}
   S={...o,debut:Date.now(),envoi:0,ou:null,refus:0};if(natif())battre();else capter();dire()};
  // Android peut avoir coupé de son côté : bouton de la notification, heure de fin, groupe quitté
@@ -81,4 +79,4 @@ const POS=(()=>{
   if(S&&natif()){const s=S,e=await Native.partage.etat().catch(()=>null);if(e&&S===s){if(e.dernier){s.envoi=e.dernier;moi=[e.la,e.lo]}if((!e.actif||e.g!==s.g)&&Date.now()-s.debut>12000){S=null;garder();dire();say('Le partage de position est coupé.',4000)}}}
   else envoyer();if(K&&!document.hidden)peindre()};
  setInterval(battre,20000);document.addEventListener('visibilitychange',()=>{regler();if(!document.hidden)battre()});
- return{reglage,GRAND,montrer,cacher,oublie,connu,compte,couper,partager,refaire:()=>{for(const[k,o]of VUS){o.m.remove();VUS.delete(k)}peindre()},get S(){return S},get K(){return K},dit:()=>S?`Position partagée jusqu’à ${heure(S.fin)}`:''}})();
+ return{reglage,GRAND,montrer,cacher,oublie,compte,couper,partager,refaire:()=>{for(const[k,o]of VUS){o.m.remove();VUS.delete(k)}peindre()},get S(){return S},get K(){return K},dit:()=>S?`Position partagée jusqu’à ${heure(S.fin)}`:''}})();

@@ -92,10 +92,12 @@ const SOR=(()=>{
  // ----- Sur la carte -----
  const oublierCarte=()=>{rep?.remove();rep=null;ou=null;$('rdb').hidden=true};
  const surCarte=(G,s)=>{oublierCarte();ou={g:G.id,s:s.id};say('');close();panel('');if(three)view3D(false);const t=`Rendez-vous à ${heure(s.h)}`;
-  if(s.la!=null){const e=el('div',{className:'gmb on lieu'},el('b',{},t));rep=window.L.marker([s.la,s.lo],{interactive:false,keyboard:false,zIndexOffset:950,icon:window.L.divIcon({className:'gmk',html:e,iconSize:[0,0]})}).addTo(map);repP([s.la,s.lo]);map.setView([s.la,s.lo],15)}
+  if(s.la!=null){const e=el('div',{className:'gmb on lieu'},el('button',{type:'button',className:'rv','aria-expanded':'false','aria-label':t+', enlever de la carte ?',onclick:()=>bulle(e)},el('b',{},t)),el('button',{type:'button',className:'ote',hidden:true,onclick:()=>oublierCarte()},'Enlever de la carte'));window.L.DomEvent.disableClickPropagation(e);rep=window.L.marker([s.la,s.lo],{keyboard:false,zIndexOffset:950,icon:window.L.divIcon({className:'gmk',html:e,iconSize:[0,0]})}).addTo(map);repP([s.la,s.lo]);map.setView([s.la,s.lo],15)}
   $('rdb').firstElementChild.textContent=t+(s.rv?' : '+s.rv:'');$('rdb').hidden=false};
  let rond=null;const repP=q=>{rond?.remove();rond=window.L.circleMarker(q,{radius:9,weight:4,color:teint('--carte'),fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(map);const r0=rep;rep={remove:()=>{r0.remove();rond?.remove();rond=null}}};
  const tracer=async(b,G,s)=>{const t=await faire(b,async()=>await cloud.traceSortie(G.id,s.id)||'rien');if(!t)return;let ok=false;try{ok=JSON.parse(t).segs[0].pts.length>1}catch{}if(!ok)return say('Le tracé n’a pas pu être lu.',4000);surCarte(G,s);sheet({id:'sortie-'+s.id,maj:s.maj,name:s.tr.nom,act:ACTS[s.tr.act]?s.tr.act:'autre',but:'temps',dossier:'',km:s.tr.km,up:s.tr.up,dn:s.tr.dn,data:t,known:{k:'sortie'}},false,true)};
+ // Toucher le point propose de l'enlever ; toucher ailleurs referme
+ const bulle=(e,on=e.lastChild.hidden)=>{e.lastChild.hidden=!on;e.firstChild.setAttribute('aria-expanded',on)};addEventListener('pointerdown',x=>{const e=document.querySelector('.gmb.lieu');if(e&&!e.contains(x.target))bulle(e,false)},true);
  $('rdx').onclick=()=>oublierCarte();$('rdr').onclick=()=>{const o=ou;oublierCarte();if(o)aller(o.g,o.s)};
  // ----- Prévenir : une sortie proposée pendant mon absence, ou à l'instant -----
  const vus=()=>{try{const o=JSON.parse(store.get('sorties.vues')||'null');if(o&&o.u===user?.uid)return o}catch{}return{u:user?.uid,g:{}}},neuve=a=>!GR.archive(a.g)&&a.ds.u!==user?.uid&&a.ds.d>=auj()&&a.ds.le>(vus().g[a.g]||0),neuf=id=>{const a=AN.get(id);return!!a&&neuve(a)},toutes=()=>[...AN.values()].filter(neuve);
