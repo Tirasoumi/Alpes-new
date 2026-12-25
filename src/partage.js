@@ -2,7 +2,7 @@
 // Le robot se relance tout seul quand ce fichier change, et l'appli ignore une copie dont le FORMAT n'est pas le sien.
 const PARTAGE=(()=>{
  const FORMAT=1; // à augmenter dès que la forme des fichiers écrits plus bas change
- const DONNEES='https://raw.githubusercontent.com/Tirasoumi/Alpes-new/donnees/',ZONE=[43.45,4.9,47.65,14]; // sud, ouest, nord, est : l'emprise de l'appli
+ const DONNEES='https://raw.githubusercontent.com/Tirasoumi/Alpes-new/donnees/',ZONE=[41.2,-5.3,51.2,14]; // sud, ouest, nord, est : l'emprise de l'appli
  const N=2048; // carreaux du ski : 14 km de côté environ
  const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]},lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
  const coin=(x0,y0,x1,y1,n=N)=>[latOf((y1+1)/n),lngOf(x0/n),latOf(y0/n),lngOf((x1+1)/n)].map(v=>v.toFixed(5)).join();

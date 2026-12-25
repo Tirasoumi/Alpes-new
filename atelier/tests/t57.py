@@ -12,7 +12,7 @@ MAP=b'<div id="map"></div>';assert EMB['index.html'].count(MAP)==1
 EMB['index.html']=EMB['index.html'].replace(MAP,b'<script src="native.js"></script>'+MAP)
 def site(n,page=None,natif=1):
   F={f:lu(f'{RAC}/{f}') for f in V['fichiers']};F['index.html']=(page or (lambda s:s))(F['index.html'].replace(b'<title>',b'<!--v%d--><title>'%n,1))
-  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
+  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}'],'d':[f'Explication de la {k}, où trouver la nouveauté et ce qu’elle change pour toi.',f'Détail {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
 DATA='/data/user/0/fr.tirasoumi.alpestopo/files/'
 T={};S={}
 def neuf():T.clear();T.update(base='public',garde='',disque={})
@@ -57,6 +57,9 @@ with sync_playwright() as p:
     neuf();c=b.new_context(viewport={'width':390,'height':800},has_touch=True);pg=c.new_page();pg.set_default_timeout(30000);c.expose_binding('__natif',natif);pg.add_init_script(MOCK);pg.add_init_script(PONT)
     pg.route(re.compile('^https'),rt2);pg.err=[];pg.on('pageerror',lambda e:pg.err.append(str(e)));pg.goto('https://localhost/');pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t}",th);relance(pg);return pg
   def relance(pg):T['base']=T['garde'] or 'public';pg.goto('https://localhost/');pg.wait_for_function('window.pret')
+  def installee(pg):
+    pg.wait_for_function("document.querySelector('#mjp.lu:not([hidden]) #mjh')?.textContent==='Mise à jour installée !'")
+  def fermer(pg):pg.click('#mjn');egal('nouveautés fermées',pg.is_visible('#mjp'),False)
   def regl(pg):
     if pg.is_visible('#wel'):pg.click('#wl')
     pg.click('#fb');pg.click('#pm [data-r=reg]');pg.wait_for_selector('#mjb')
@@ -69,10 +72,12 @@ with sync_playwright() as p:
     egal(th+' : bouton assez grand',pg.evaluate("mjb.offsetHeight>=48"),True)
     pg.click('#mjb');attend(pg,'C’est la dernière');egal(th+' : déjà à jour',T_(pg),f'Version {NUM}. C’est la dernière.')
     C.clear();S['F']=site(NUM+1);pg.evaluate("localStorage['alpes.temoin']='1'");pg.click('#mjb')
-    pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : nouvelle version ouverte',ver(pg),NUM+1);pg.screenshot(path=f'{OUT}/t57-{th}-2.png')
+    installee(pg);egal(th+' : nouvelle version ouverte',ver(pg),NUM+1);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-2.png')
+    egal(th+' : explications de la version installée',(pg.locator('#mjl li b').count(),pg.locator('#mjl li span').first.inner_text()),(2,f'Explication de la {NUM+1}, où trouver la nouveauté et ce qu’elle change pour toi.'));dit(th+' : version dite',pg.inner_text('#mjq'),f'version {NUM+1}');egal(th+' : un seul bouton',(pg.is_visible('#mjo'),pg.inner_text('#mjn')),(False,'Continuer'))
+    relance(pg);installee(pg);fermer(pg);relance(pg);pg.wait_for_timeout(4000);egal(th+' : nouveautés montrées une seule fois',pg.is_visible('#mjp'),False)
     egal(th+' : seul le fichier changé est téléchargé',sorted(k for k in C if k.startswith('site:')),['site:index.html','site:version.json']);egal(th+' : données gardées',pg.evaluate("localStorage['alpes.temoin']"),'1')
     egal(th+' : retenue par le téléphone',T['garde']!='' and T['garde']==T['base'],True);relance(pg);egal(th+' : toujours là après fermeture',ver(pg),NUM+1)
-    S['F']=site(NUM+2);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' : deuxième mise à jour',ver(pg),NUM+2)
+    S['F']=site(NUM+2);regl(pg);pg.click('#mjb');installee(pg);egal(th+' : deuxième mise à jour',ver(pg),NUM+2);fermer(pg)
     egal(th+' : ancien dossier effacé',len({k[len(DATA):].split('/')[1] for k in T['disque']}),1);egal(th+' : page sans erreur',pg.err,[]);pg.context.close()
   # Annonce à l'ouverture
   pop=lambda pg:pg.is_visible('#mjp')
@@ -88,12 +93,18 @@ with sync_playwright() as p:
     pg.click('#mjn');egal(th+' annonce : passer ferme et garde la version',(pop(pg),ver(pg),T['base']),(False,NUM,'public'));relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : passée, pas répétée',pop(pg),False)
     S['F']=site(NUM+2);relance(pg);attend_pop(pg);egal(th+' annonce : retour ferme',(pg.evaluate('retour()'),pop(pg)),(True,False))
     S['F']=site(NUM+3);relance(pg);attend_pop(pg);egal(th+' annonce : trois versions manquées',pg.locator('#mjl li').count(),6);pg.set_viewport_size({'width':320,'height':560});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles sur petit écran',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight&&mjl.scrollHeight>mjl.clientHeight&&mjl.clientHeight>=96'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-petit.png');pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles téléphone couché',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight-18&&mjp.firstElementChild.scrollHeight<=mjp.firstElementChild.clientHeight'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-couche.png');pg.set_viewport_size({'width':390,'height':800});bon=S['F']['index.html'];S['F']['index.html']=bon+b' ';pg.click('#mjo');pg.wait_for_function("mjq.textContent.includes('reste en place')");egal(th+' annonce : échec dit dans le popup',(pop(pg),pg.is_enabled('#mjo')),(True,True))
-    S['F']['index.html']=bon;pg.click('#mjo');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('est à jour')");egal(th+' annonce : télécharger installe',ver(pg),NUM+3)
+    S['F']['index.html']=bon;pg.click('#mjo');installee(pg);egal(th+' annonce : télécharger installe',ver(pg),NUM+3)
+    egal(th+' annonce : explique les trois versions franchies',pg.locator('#mjl li b').count(),6);fermer(pg)
     S['F']=site(NUM+4,natif=99);relance(pg);attend_pop(pg);dit(th+' annonce : APK nécessaire',pg.inner_text('#mjq'),'fichier APK');egal(th+' annonce : pas de téléchargement',pg.is_visible('#mjo'),False);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop-apk.png')
     S['F']=site(NUM+5);relance(pg);pg.evaluate("document.querySelector('#enr').hidden=false");pg.wait_for_timeout(5000);egal(th+' annonce : pas pendant un enregistrement',pop(pg),False);
     relance(pg);pg.evaluate("document.querySelector('#pil').hidden=false");pg.wait_for_timeout(4500);egal(th+' annonce : pas pendant un partage de position',pop(pg),False)
     pg.add_init_script('Cloud.mesGroupes=async()=>[]');pg.goto('https://localhost/?i#groupe=ABCDE23456');pg.wait_for_function('window.pret');pg.wait_for_timeout(4500);egal(th+' annonce : pas par-dessus une invitation',pop(pg),False);egal(th+' annonce : page sans erreur',pg.err,[]);pg.context.close()
   S['F']=site(NUM)
+  # Nouvel APK posé par-dessus une version plus ancienne : mêmes explications, avec les vrais textes
+  for th in ('jour','nuit'):
+    pg=tel(th);pg.wait_for_timeout(3500);egal(th+' première installation : pas de nouveautés',pop(pg),False)
+    pg.evaluate("v=>{localStorage['alpes.maj.lu']=v}",str(NUM-2));relance(pg);installee(pg);combien=sum(len(n['t']) for n in V['nouveautes'] if n['v']>NUM-2);egal(th+' nouvel APK : nouveautés expliquées',pg.locator('#mjl li b').count(),combien);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-installee.png')
+    pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(200);egal(th+' nouvel APK : bouton visible téléphone couché',pg.evaluate('mjn.getBoundingClientRect().bottom<=innerHeight-18'),True);egal(th+' retour ferme les nouveautés',(pg.evaluate('retour()'),pop(pg)),(True,False));pg.context.close()
   # Page cassée : elle ne démarre pas, l'ancienne revient seule
   casse=lambda s:s.replace(b'window.pret=true',b'throw Error("cassee");window.pret=true',1)
   pg=tel();S['F']=site(NUM+1,casse);regl(pg);pg.click('#mjb');pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')",timeout=60000)
