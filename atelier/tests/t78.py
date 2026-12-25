@@ -10,7 +10,7 @@ with sync_playwright() as p:
     kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
     def fini(det=True):
       pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.wait_for_timeout(300)
-      if det and pg.locator('.pps.lg').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
+      if det and pg.locator('.pps.apr').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
       return kl()
     def ouvre(b_,det=True):
       M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
