@@ -5,7 +5,7 @@ const SAISON=(()=>{
  let part=null,tour=0;
  // ----- Les chiffres -----
  const compter=()=>{const j=new Date(),auj=j.toLocaleDateString('sv'),de=`${j.getFullYear()-(j.getMonth()<8?1:0)}-09-01`,S={n:0,up:0,dn:0,km:0};
-  for(const p of routes)for(const e of logOf(p)){if(e.d<de||e.d>auj)continue;const g=e.g&&gpsDe(p),s=p.act==='piste';S.n++;if(s)S.dn+=g?.n||0;else S.up+=(g?g.u:p.up)||0;S.km+=(g?(s?g.ds||0:g.d)/1000:!s&&p.km)||0}
+  for(const p of routes)for(const e of logOf(p)){if(e.d<de||e.d>auj)continue;const g=e.g&&gpsDe(p),s=p.act==='piste';S.n++;if(s)S.dn+=g?ENR.skie(g):0;else S.up+=(g?g.u:p.up)||0;S.km+=(g?(s?g.ds||0:g.d)/1000:!s&&p.km)||0}
   S.n+=ESC.seances().filter(s=>s.d>=de&&s.d<=auj).length;S.up=Math.round(S.up);S.dn=Math.round(S.dn);S.desc=!S.up&&S.dn>0;S.m=S.up||S.dn;return S};
  const sorties=()=>{const auj=new Date().toLocaleDateString('sv');return routes.flatMap(p=>logOf(p).map(e=>[p,e])).filter(([,e])=>e.d<=auj).sort((a,b)=>b[1].d.localeCompare(a[1].d))};
  // ----- La crête : le trait avance jusqu'à la part f, le reste du chemin est en pointillé -----
@@ -33,7 +33,7 @@ const SAISON=(()=>{
   $('pst').replaceChildren(...[[nf.format(S.n),S.n>1?'sorties':'sortie'],[nf.format(S.m)+' m',S.desc?'de descente':'de montée'],[nf.format(S.km)+' km','parcourus']].map(([v,t])=>el('div',{},b(v),t)))};
  const lieu=(p,e)=>()=>{panel('');sheet(trajet(p.id),false,true)};
  const dernieres=()=>{const L=sorties().slice(0,7),cle=L.map(([p,e])=>p.id+p.maj+e.id).join()+innerWidth,z=$('pde');z.hidden=!L.length;if(z.dataset.k===cle)return;z.dataset.k=cle;if(!L.length)return z.replaceChildren();
-  const [[p,e],...R]=L,g=e.g&&gpsDe(p),n=(...x)=>x.filter(Boolean).join(' · '),D=p.act==='piste'?g?.n:g?g.u:p.up,K=g?(p.act==='piste'?g.ds||0:g.d)/1000:p.km;
+  const [[p,e],...R]=L,g=e.g&&gpsDe(p),n=(...x)=>x.filter(Boolean).join(' · '),D=p.act==='piste'?g&&ENR.skie(g):g?g.u:p.up,K=g?(p.act==='piste'?g.ds||0:g.d)/1000:p.km;
   z.replaceChildren(el('h2',{},'Dernière sortie'),el('button',{type:'button',className:'der',onclick:lieu(p,e)},vignette(p,112,112,12),el('span',{},b(p.name),el('small',{},`${jour(e.d,{day:'numeric',month:'long'})}, ${nomAct(p.act).toLowerCase()}`),el('em',{},n(D&&nf.format(D)+' m',K&&nk.format(K)+' km',g&&ENR.duree(g.dur))))),
    ...(R.length?[el('h2',{},'Avant ça'),el('div',{className:'def'},...R.map(([p,e])=>el('button',{type:'button',onclick:lieu(p,e)},vignette(p,220,150,26),el('span',{},b(p.name),el('small',{},jour(e.d,{day:'numeric',month:'short'}))))))]:[]))};
  const rendre=()=>{const S=compter();couverture(S);profil(S);dernieres();placer()};

@@ -14,7 +14,8 @@ const MOI=(()=>{
  const calme=()=>['enr','gt','sec','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis'].every(i=>$(i).hidden)&&!GR.invite&&!SOR.invite&&!tracing&&!cur&&!document.hidden;
  const debut=async suite=>{const u=user;if(demande||!cloud?.changerFiche||navigator.onLine===false){if(ouverte())apres=suite;else suite?.();return}
   let m;try{m=await AVIS.lire()}catch{if(user===u)suite?.();return}if(user!==u)return;if(ouverte()){apres=suite;return}if(demande||m||!suite&&!calme())return suite?.();apres=suite;creer()};
- const quitte=()=>{ensuite=B=null;const f=apres;apres=null;if(f&&user)setTimeout(f)};
+ // Partir sans pseudo alors qu'une suite attendait (une invitation, un avis à écrire) : on garde le chemin pour y revenir
+ const quitte=()=>{const e=B?.neuf&&!pret()&&user&&ensuite;ensuite=B=null;const f=apres;apres=null;if(f&&user)setTimeout(f);if(e)setTimeout(()=>{if(user&&!pret())say('Il te manque un pseudo pour continuer.',20000,['Choisir mon pseudo',()=>creer(e)])})};
  // ----- La page, à la création (neuf) ou pour changer -----
  const creer=go=>{demande=true;if(go)ensuite=go;B=B?.neuf?B:{neuf:true,nom:AVIS.pseudo,p:photo||null};peindre('mon-profil')};
  const fiche=async(k='mon-profil')=>{if(!pret())return creer();page(k,()=>fiche(k));const t='Mon pseudo et ma photo',ici=()=>!$('gd').hidden&&NOW?.[0]===k;if(photo===undefined){vue(t,el('p',{className:'so'},'Lecture…'));try{photo=await cloud.maPhoto()}catch{if(ici())vue(t,el('section',{},el('p',{},'Ton profil n’a pas pu être lu. Vérifie le réseau.'),el('button',{type:'button',className:'bt',style:'margin:0',onclick:()=>fiche(k)},'Réessayer')));return}if(!ici())return}

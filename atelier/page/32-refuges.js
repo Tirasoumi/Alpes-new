@@ -106,7 +106,9 @@ const REF=(()=>{
   catch{const m=await pris(b,'fiche/'+o.i);const j=await J;if(!la())return;if(m)remplir(o,m.d,m.lu,j);else carte(o,el('p',{style:'margin:4px'},'La fiche complète n’a pas pu être lue. Réessaie avec du réseau.'),...credit(o))}};
  // Toucher la carte : le refuge le plus proche du doigt
  const clic=(e,lim=22)=>{if(!on)return false;let b=null;if(e.abri)b=P.find(o=>o.i===e.abri);else if(!three&&map.getZoom()>=9){let m=lim;const p=map.latLngToContainerPoint(e.latlng);for(const o of P){const q=map.latLngToContainerPoint(o.m),d=Math.hypot(q.x-p.x,q.y-p.y)-(vues.has(o.i)?6:0);if(d<m){m=d;b=o}}}if(!b)return false;ouvrir(b);return true};
- map.on('moveend',maj);$('ri').onclick=()=>montrer(!on);
+ map.on('moveend',maj);$('ri').onclick=()=>{montrer(!on);store.set('refuges',on?'1':'')};
+ // Ce qui était posé sur la carte la dernière fois y revient
+ setTimeout(()=>{const m=$('msg').hidden;if(store.get('pentes')==='1'&&!map.hasLayer(slopes))$('sl').onclick();if(store.get('refuges')==='1'&&!on)montrer(true);if(m)say('')});
  // Le même refuge, à partir de celui de Camptocamp : même endroit, ou même nom tout près
  const trouver=async h=>{say(ATT);try{await charger([[Math.floor(h.m[1]*2),Math.floor(h.m[0]*2)]])}catch{return say('Refuges.info ne répond pas. Réessaie avec du réseau.',5000)}say('');const A=mots(h.n);let m=null;for(const o of P){const d=dist(o.m,h.m),nom=[...mots(o.n)].some(x=>A.has(x)),s=d-(nom?600:0);if((d<150||nom&&d<700)&&(!m||s<m.s))m={s,o}}m?ouvrir(m.o):say('Ce refuge n’a pas de fiche sur Refuges.info.',5000)};
  return{clic,trouver,occupe(L,k='alpi'){PR[k]=L;pris2=Object.values(PR).flat();if(on)refaire2()},pres:o=>pris2.some(m=>Math.abs(m[0]-o.m[0])<.0015&&Math.abs(m[1]-o.m[1])<.002),oublier(){ouvert=0},refaire:()=>dessiner(),teinte,mort,get on(){return on},get v(){return v},get P(){return on?P:[]}}})();

@@ -1,7 +1,8 @@
 // ---------- Mes itinéraires ----------
 const r6=v=>Math.round(v*1e6)/1e6;
 // Fiche d'itinéraire. p : itinéraire enregistré ; sheet(null) : celui en cours de création ; close : ferme la fiche
-const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
+let sureS=0;
+const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;sureS=0;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
  if(p){if(p.known)MESURE.vu('con');panel('');if(cur)card(null);document.body.classList.add('pin')}
  const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
  fiche(p);
@@ -10,7 +11,7 @@ const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv'
  gros([nk.format(p.km||0),'km'],...(e?[[nf.format(e.u),'m de montée'],[clock(e.h),'estimées']]:[]));$('sj').textContent=ACTS[k].name+(e?` · D− ${nf.format(e.n)} m`:'')+(w?'':` · ${folderOf(p)?.name||'Sans dossier'}`);$('sgo').hidden=!!w;
  $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` ${ACTS[k].velo&&e.hs?`Hors descente : distance ${clock(e.hd)}, montée ${clock(e.hz)}, le plus long plus la moitié de l’autre. Descente ${clock(e.hs)}.`:`Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`}`:'Altitudes absentes : ni profil ni temps estimé. ';
  if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
- const G=gpsDe(p);if(G){gros([nk.format(G.d/1000),'km'],[nf.format(G.u),'m de montée'],[ENR.duree(G.dur),'au total']);$('sj').textContent=`${nomAct(p.act)} · D− ${nf.format(G.n)} m · ${folderOf(p)?.name||'Sans dossier'}`;$('sgo').hidden=true;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
+ const G=gpsDe(p);if(G){const s=p.act==='piste';gros(...(s?[[nk.format((G.ds||G.d)/1000),G.ds?'km skiés':'km'],[nf.format(ENR.skie(G)),'m de descente']]:[[nk.format(G.d/1000),'km'],[nf.format(G.u),'m de montée']]),[ENR.duree(G.dur),'au total']);$('sj').textContent=`${nomAct(p.act)}${s?'':` · D− ${nf.format(G.n)} m`} · ${folderOf(p)?.name||'Sans dossier'}`;$('sgo').hidden=true;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
  trails();profile(p);$('sgr').hidden=$('sgo').hidden;$('sv').scrollTop=0;TIV.mettre();if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,innerWidth<800?135:80],paddingBottomRight:[30,$('sv').offsetHeight+25],maxZoom:15})};
 $('sn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
@@ -51,7 +52,7 @@ const load=p=>{if(three)view3D(false);try{const o=JSON.parse(p.data);if(!(o.wps.
   map.fitBounds(L.latLngBounds(track().map(q=>[q[0],q[1]])),{paddingTopLeft:[30,Math.min(150,map.getSize().y*.2)],paddingBottomRight:[70,320],maxZoom:16})}catch{say('Cet itinéraire est illisible.',5000)}};
 $('se').onclick=()=>{const p=look;sheet(null,true);load(p)};
 $('sg').onclick=()=>gpx(look.name,[],[tk(look)]);
-let sureS=0;$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
+$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
  sureS=0;const id=look.id;sheet(null,true);if(dropItem('routes',id)){draw();say('Itinéraire supprimé.',3000)}};
 map.on('zoomend',()=>document.body.classList.toggle('far2',map.getZoom()<11));document.body.classList.toggle('far2',map.getZoom()<11);
 

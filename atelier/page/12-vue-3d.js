@@ -84,6 +84,8 @@ const souple=()=>{let F=null,lent=0;gl.on('movestart',()=>{F=[performance.now(),
 // Vue de départ : si un versant bouche la vue, on redresse la caméra
 const degage=()=>{if(!three||!gl)return;const T=gl.transform,p=T.getCameraLngLat?.(),a=T.getCameraAltitude?.();if(!p||a==null)return;const c=gl.getCenter();let trop=0;for(let i=0;i<=8;i++){const u=i/10,h=gl.queryTerrainElevation([p.lng+(c.lng-p.lng)*u,p.lat+(c.lat-p.lat)*u]);if(h!=null)trop=Math.max(trop,h+250*(1-u)-(a+(gl.queryTerrainElevation(c)-a)*u))}
  if(trop>0&&gl.getPitch()>35){gl.easeTo({pitch:Math.max(35,gl.getPitch()-12),duration:350});gl.once('idle',degage)}};
+// Au retour du réseau, la 3D redemande aussi ses images
+addEventListener('online',()=>{if(three&&gl?.isStyleLoaded())for(const[k,o]of Object.entries(gl.getStyle().sources))if(/^raster/.test(o.type))try{gl.refreshTiles(k)}catch{}});
 const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();
  gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[-6.9,40],[15.4,52]],pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap), Refuges.info'},fadeDuration:150});
  gl.on('load',()=>{finesse();icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());
@@ -118,7 +120,7 @@ let dot;$('me').onclick=()=>{if(!navigator.geolocation)return say('Position indi
 // Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (Italie), interrogés ensemble
 const js=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const FIND=[
- ['fr',async q=>(await js(`https://data.geopf.fr/geocodage/search?index=poi&limit=20&lon=${map.getCenter().lng.toFixed(1)}&lat=${map.getCenter().lat.toFixed(1)}&q=`+q)).features.map(({properties:p,geometry:g})=>[p.toponym||[].concat(p.name)[0],[[].concat(p.city||[])[0],'France'],g.coordinates[1],g.coordinates[0],p.classification,/administratif/.test(p.category)])],
+ ['fr',async q=>(await js(`https://data.geopf.fr/geocodage/search?index=poi&limit=20&lon=${map.getCenter().lng.toFixed(1)}&lat=${map.getCenter().lat.toFixed(1)}&q=`+q)).features.map(({properties:p,geometry:g})=>[p.toponym||[].concat(p.name)[0],[((v,d)=>d?v?`${v} (${d})`:`Département ${d}`:v)([].concat(p.city||[])[0],[].concat(p.depcode||[])[0]),'France'],g.coordinates[1],g.coordinates[0],p.classification,/administratif/.test(p.category)])],
  ['fr',async q=>((await js('https://geocoding-api.open-meteo.com/v1/search?count=50&language=fr&countryCode=FR&name='+q)).results||[]).map(p=>[p.name,[p.admin2,'France'],p.latitude,p.longitude,p.population>5000?1:p.population>1000?2:p.population>200?4:6])],
  ['ch',async q=>(await js('https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&sr=4326&limit=20&lang=fr&origins=gazetteer&searchText='+q)).results.filter(r=>!/HALTESTELLE/.test(r.attrs.objectclass)).map(({attrs:p})=>{const d=new DOMParser().parseFromString(p.label,'text/html').body,n=d.querySelector('b')?.textContent.trim()||d.textContent.trim(),w=d.textContent.split(' - ').pop().trim();return[n,[w,'Suisse'],p.lat,p.lon]})],
  ['it',async q=>((await js('https://geocoding-api.open-meteo.com/v1/search?count=50&language=fr&countryCode=IT&name='+q)).results||[]).map(p=>[p.name,[p.admin3,p.admin1,'Italie'],p.latitude,p.longitude,p.population>5000?1:p.population>1000?2:4])],
@@ -128,7 +130,8 @@ const flat=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().re
 const nearby=k=>{const m=(n,a)=>{const f=flat(n);return f.startsWith(k)?0:(' '+f).includes(' '+k)?1:a};
  return[...pts.map(p=>[m(p.name),p.name,'Mon point',()=>{map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));if(!tracing)card(p)}]),...routes.map(p=>[m(p.name),p.name,'Mon itinéraire',()=>{const l=lineOf(p);if(tracing)map.fitBounds(L.latLngBounds(l.map(q=>[q[0],q[1]])));else sheet(p,false,true)}]),...M.map(([n,a,b])=>[m(n),n,'Massif',()=>map.setView([a,b],12)])].filter(v=>v[0]!==undefined).sort((a,b)=>a[0]-b[0]).slice(0,3)};
 const asked=new Map();let turnQ=0,wt=0;
-const ranked=(got,k,end)=>{const out=[];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15),v])}})});
+// À nom égal, le plus proche de la carte passe devant ; au-delà de 150 km, la distance ne compte plus
+const ranked=(got,k,end)=>{const out=[],c0=map.getCenter(),ici=[c0.lat,c0.lng];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15)+Math.min(60,dist(ici,[v[2],v[3]])/2500),v])}})});
  return out.sort((x,y)=>x[0]-y[0]).map(v=>v[1])};
 // `full` : recherche validée. Sinon ce sont des suggestions pendant la frappe.
 const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');MESURE.vu('rech');
