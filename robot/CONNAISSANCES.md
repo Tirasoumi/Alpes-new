@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v79
+- Vérifié pour la version : v80
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `86598b0c402c`
 

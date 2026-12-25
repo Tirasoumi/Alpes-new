@@ -4,7 +4,7 @@ const TIR=(()=>{
  const k=$('kl'),SUITE={mi:['plein','Agrandir la fiche'],plein:['bas','Réduire la fiche'],bas:['mi','Ouvrir la fiche']};let etat='',po=null,suivi=null,D=null,att=0;
  const haut=()=>k.getBoundingClientRect().bottom-Math.max(10,$('top').getBoundingClientRect().top),moitie=()=>Math.min(haut(),Math.round(innerHeight*.5));
  // Réduite : la poignée, le titre et la ligne de résumé
- const tetes=()=>{const L=[...k.querySelectorAll(':scope>.sd,:scope>.tbr')].filter(e=>e.offsetHeight);return L.length?Math.max(...L.map(e=>e.offsetTop+e.offsetHeight))+10:110};
+ const tetes=()=>{const L=[...k.querySelectorAll(':scope>.sd,:scope>.tbr,:scope>.vts')].filter(e=>e.offsetHeight);return L.length?Math.max(...L.map(e=>e.offsetTop+e.offsetHeight))+10:110};
  const va=(e,doux=true)=>{if(e==='plein'&&k.scrollHeight<=moitie()+4)e='mi';const change=e!==etat;etat=e;k.classList.remove('glisse');k.classList.toggle('bas',e==='bas');k.classList.toggle('plein',e==='plein');if(e==='bas')k.scrollTop=0;k.classList.toggle('doux',doux);k.style.maxHeight=Math.round(e==='bas'?tetes():e==='mi'?moitie():haut())+'px';po.setAttribute('aria-label',SUITE[e][1]);po.setAttribute('aria-expanded',String(e!=='bas'));clearTimeout(att);if(change&&doux)att=setTimeout(()=>suivi?.(etat),260)};
  const range=()=>{if(!etat)return;clearTimeout(att);etat='';po=suivi=D=null;k.classList.remove('tir','bas','plein','doux','glisse');k.style.maxHeight=''},avant=auPanneau;auPanneau=()=>{avant?.();range()};
  const mettre=()=>{if(innerWidth>=800)return;po=el('button',{type:'button',className:'tpo',onclick:()=>va(SUITE[etat][0])});k.prepend(po);k.classList.add('tir');etat='mi';va('mi',false)};

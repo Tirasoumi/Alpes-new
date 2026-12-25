@@ -1,8 +1,8 @@
 {
- "version": 79,
+ "version": 80,
  "natif": 1,
  "fichiers": {
-  "index.html": "a59341e707e803850eb304f743150796211e5e4358955d7149b5a2056f08742d",
+  "index.html": "e59347b8154538bde946ef9c102071db9f98055a187925763d7e4a407f78c9ce",
   "firebase.js": "1c38f7d85655742ae8c71e0b125dece2efb6f2e4bdc296c2052c358931abdae3",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -15,6 +15,15 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 80,
+   "t": [
+    "La fiche coulisse"
+   ],
+   "d": [
+    "Alpinisme, escalade, cascade, sur téléphone : glisse la fiche vers le bas pour voir la carte, vers le haut pour la lire en plein écran."
+   ]
+  },
   {
    "v": 79,
    "t": [
@@ -131,21 +140,10 @@
     "Seules les sorties enregistrées au GPS comptent. Le groupe voit tes chiffres, jamais tes tracés.",
     "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."
    ]
-  },
-  {
-   "v": 70,
-   "t": [
-    "Des groupes d’amis : crée le tien et invite avec un lien ou un QR code",
-    "Partage ta position avec ton groupe, sur la carte"
-   ],
-   "d": [
-    "Tout se passe dans Profil, puis Mes groupes. Seuls les membres voient qui en fait partie.",
-    "Le partage reste éteint tant que tu ne l’allumes pas, et s’arrête tout seul. Le groupe voit ta dernière position, jamais ton trajet."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "0afed0fa20b2173ace05bcbfe02b55c3e7c984fb",
+  "index.html": "18b21b428aaff429808a1bb64bc7bcd1575128f6",
   "firebase.js": "91df5de42ec7e4371e783b10f272a18071dcd292",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
