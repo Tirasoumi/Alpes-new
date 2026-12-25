@@ -99,27 +99,27 @@ const ENR=(()=>{
  const retrouver=()=>{let e=null;try{e=JSON.parse(store.get('enr'))}catch{}if(!e?.act)return;E=e;P=[];for(let b=0;;b++){const t=store.get('enr.'+b);if(t==null)break;try{P.push(...JSON.parse(t))}catch{break}}const Q=P;P=[];for(const q of Q){P.push(q);compter(q)}vu=P[P.length-1]||null;trou=true;
   if(E.etat==='cours'){const f=P.length?E.t0+P[P.length-1][3]*1000:E.dep;E.ec+=Math.max(0,f-E.dep);E.dep=Date.now();reprendre();say('Enregistrement retrouvé, le suivi reprend. Ce que tu as fait entre-temps n’est pas compté.',7000)}else{E.etat='pause';battre()}dessiner()};
  return{descentes,partir,choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true}}})();
-const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null;
-const rub=k=>{here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;$('pm').hidden=!!k;$('ac').hidden=user?k!=='reg':!!k;$('prb').hidden=!k;$('prof').classList.toggle('tete',!k);$('pst').hidden=!!k;$('prt').textContent=k?RUB[k][1]:'Profil';$('prof').scrollTop=0;rows()};
-$('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null)};
+const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null,plusHaut=0;
+// k : une rubrique, ou rien pour l'accueil du profil. haut : où reprendre la lecture
+const rub=(k,haut=0)=>{const p=$('prof');if(k&&!here)plusHaut=p.scrollTop;here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;for(const i of['pm','cou','pst','pcr'])$(i).hidden=!!k;$('ac').hidden=user?k!=='reg':!!k;$('prb').hidden=!k;p.classList.toggle('tete',!k);$('prt').textContent=k?RUB[k][1]:AVIS.pseudo||'Profil';rows();p.scrollTop=haut;SAISON.defile()};
+$('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null,plusHaut)};
 // Jour, nuit, ou selon le soleil
 const themes=()=>{$('th').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.t===Theme.choix));b.onclick=()=>{Theme.poser(b.dataset.t);themes()}});$('tn').textContent=Theme.choix==='auto'?`Clair le jour, sombre une fois le soleil couché. En ce moment : ${Theme.nuit?'nuit':'jour'}.`:Theme.choix==='nuit'?'Toujours sombre. La carte, elle, garde ses couleurs.':'Toujours clair, même la nuit.';};themes();addEventListener('theme',themes);
-const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,own=[...new Set(Object.keys(mine).map(k=>ACTS[k.replace(/-e$/,'')].name))],L=[
- ...(user?[['act',favs().map(nomAct).join(', ')||'Aucune pour l’instant',()=>rub('act'),'activites']]:[]),
- ['sav',[N(routes.length,'itinéraire'),N(pts.length,'point'),N(folders.length,'dossier')].join(', '),()=>rub('sav'),'sauvegardes'],
- ['vit',own.length?'Réglées : '+own.join(', '):'Vitesses de base',()=>rub('vit'),'vitesses'],
- ['Mes sorties',(n=>n?N(n,'sortie')+', journal et records':'Traces enregistrées, conditions, records')(routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length),()=>carnet(),'sorties'],
- ['Mes groupes',SOR.dit()||POS.dit()||'Sorties, classement : créer, inviter, rejoindre',()=>GR.liste(),'groupe'],
- ['Risque d’avalanche','Bulletins officiels du jour',()=>bera(),'avalanche'],
- ['Débuter sur Camptocamp','Trouver une course, lire sa fiche, récupérer la trace',()=>guide('c2c'),'livre'],
- ['Comprendre les cotations','Rando, alpinisme, escalade, glace, ski, VTT…',()=>guide('lire'),'cotations'],
- ...(AVIS.modo?[['Modération',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
- ['reg','Affichage, mise à jour, données personnelles',()=>rub('reg'),'reglages']];
- const ligne=([k,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),el('small',{},t)));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b},G=[['Ma montagne',l=>/^(act|sav|Mes sorties|Mes groupes)$/.test(l[0])],['Préparer une course',l=>/^(vit|Risque|Débuter|Comprendre)/.test(l[0])],['L’application',l=>/^(reg|Modération)$/.test(l[0])]];
- $('pm').replaceChildren(...G.flatMap(([t,f])=>t==='Ma montagne'?[el('div',{className:'qua'},...L.filter(f).map(ligne))]:[el('h2',{},t),el('div',{className:'grp'},...L.filter(f).map(ligne))]));
- // En haut : la dernière sortie vue du ciel, quand il y en a une
- const der=routes.flatMap(p=>logOf(p).map(e=>[e.d||'',p])).filter(([d,p])=>d&&d<=new Date().toLocaleDateString('sv')&&lineOf(p).length>1).sort((a,b)=>a[0]<b[0]?1:-1)[0],cle=der?der[0]+der[1].id+der[1].maj+innerWidth:'';$('prof').classList.toggle('vu',!!der);$('pru').hidden=!der||!!here;if($('pru').dataset.k!==cle){$('pru').dataset.k=cle;$('pru').replaceChildren(...(der?[vignette(der[1],'plein',270,56),el('button',{type:'button',onclick:()=>{panel('');sheet(trajet(der[1].id),false,true)}},el('small',{},'Dernière sortie, '+new Date(der[0]+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'})),el('b',{},der[1].name))]:[]))}
- const nbs=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length,haut=routes.reduce((t,p)=>t+logOf(p).length*(p.up||0),0);$('pst').replaceChildren(...[[nf.format(routes.length),routes.length>1?'itinéraires':'itinéraire'],[nf.format(nbs),nbs>1?'sorties':'sortie'],[haut<10000?nf.format(haut)+' m':nf.format(Math.round(haut/1000))+' km','de D+ en sortie']].map(([b,t])=>el('div',{},el('b',{},b),t)));$('rm').hidden=!user};
+const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n):'',S=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length;
+ // [rubrique ou titre, nombre à droite, phrase en dessous s'il se passe quelque chose, action, icône]
+ const G=[[['sav',compte(routes.length+pts.length),'',()=>rub('sav'),'sauvegardes'],
+  ['Mes sorties',compte(S),'',()=>carnet(),'sorties'],
+  ['Mes groupes','',SOR.dit()||POS.dit()||'',()=>GR.liste(),'groupe'],
+  ...(user?[['act',compte(favs().length),'',()=>rub('act'),'activites']]:[])],
+ [['Risque d’avalanche','','',()=>bera(),'avalanche'],
+  ['Débuter sur Camptocamp','','',()=>guide('c2c'),'livre'],
+  ['Comprendre les cotations','','',()=>guide('lire'),'cotations'],
+  ['vit','','',()=>rub('vit'),'vitesses']],
+ [...(AVIS.modo?[['Modération','',AVIS.aRelire?N(AVIS.aRelire,'passage contesté').replace(/contesté$/,AVIS.aRelire>1?'contestés':'contesté'):'Aucun passage contesté',()=>AVIS.moderation(),'refuge']]:[]),
+  ['reg','','',()=>rub('reg'),'reglages']]];
+ const ligne=([k,n,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),...(t?[el('small',{},t)]:[])),el('i',{className:'nb'},n));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b};
+ $('pm').replaceChildren(...G.map(L=>el('div',{className:'grp'},...L.map(ligne))));
+ if(!here)$('prt').textContent=AVIS.pseudo||'Profil';SAISON.rendre();for(const i of['pmo','pde'])$(i).hidden||=!!here;$('rm').hidden=!user};
 const pickF=(id,sel='pf',inp='nf')=>{const l=$(sel);l.replaceChildren(new Option('Sans dossier',''),...folders.map(f=>new Option(f.name,f.id)),new Option('+ Nouveau dossier…','+'));l.value=id;if(l.selectedIndex<0)l.value='';$(inp).hidden=true;$(inp).value=''};
 for(const[sel,inp]of[['pf','nf'],['sf','sz'],['gf','gz'],['if','iz']])$(sel).onchange=e=>{const n=e.target.value==='+';$(inp).hidden=!n;if(n)$(inp).focus()};
 const picked=(sel,inp)=>{const d=$(sel).value;if(d!=='+')return d;const v=$(inp).value;if(!v.trim()){say('Donne un nom au nouveau dossier.',4000);$(inp).focus();return null}return newFolder(v)?.id??null};

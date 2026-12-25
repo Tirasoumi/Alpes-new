@@ -23,17 +23,17 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
   2. **Fiche en trois hauteurs** (réduite, moitié, plein écran) : le nom, trois grands chiffres et « Démarrer » d'abord, les détails ensuite.
   3. **Fond de carte** : trois grandes images, les calques en interrupteurs, le choix pays par pays replié.
   4. **Enregistrement** : l'altitude en très grand, une grande « Pause ». Bouger la carte le réduit. Une altitude inconnue est dite, jamais remplacée.
-  5. **Profil** : la photo aérienne de la dernière sortie en haut, puis quatre grandes tuiles.
+  5. **Profil** : deux temps. D'abord un accueil plein écran : ce qui a été monté depuis le 1er septembre remplit le mont Blanc de cyan, et une phrase dit ce qui reste. Puis, en faisant défiler, le profil glisse par-dessus : portrait, trois chiffres, dernière sortie en photo, sorties d'avant, menus. Le bleu est une jauge, jamais une position ni une altitude : dire « grimpés sur 4 806 », pas « tu es ici » (refusé). Remontées mécaniques jamais comptées.
   6. **Sauvegardes en images** : une petite carte par itinéraire, un œil pour le montrer ou le cacher.
   7. **Un tracé à la fois** : l'itinéraire ouvert ressort, départ et arrivée marqués ; les autres pâlissent.
   8. **Messages discrets** : une ou deux lignes aux couleurs du thème, au-dessus de la barre, qu'un doigt écarte.
 - Une fiche collée au bas de l'écran a ses deux coins du haut arrondis à 22. Les traits de 3 et 5 ne servent qu'aux tracés des petites cartes.
 - Autres arrondis : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
-- Le profil est vivant : photo de la dernière sortie (bandeau de montagnes tant qu'il n'y en a pas), chiffres du compte, grandes tuiles. Une page grise ou plate a déjà été refusée (« trop fade »).
+- Le profil est vivant : la montagne se remplit à l'ouverture, les sorties sont en photos. Une page grise ou plate a déjà été refusée (« trop fade »).
 
 ## Jour et nuit
 
-- Toutes les couleurs de l'interface passent par des variables (`--bg`, `--ink`, `--act`…) définies dans `:root` pour le jour et `:root.nuit` pour la nuit. Un écran nouveau n'écrit jamais une couleur en dur : il reprend une variable.
+- Toutes les couleurs de l'interface passent par des variables (`--bg`, `--ink`, `--act`…) définies dans `:root` pour le jour et `:root.nuit` pour la nuit. Un écran nouveau n'écrit jamais une couleur en dur : il reprend une variable. Seule exception : le texte et les voiles posés sur une photo (accueil du profil, petites cartes), blancs sur bleu pétrole de jour comme de nuit, parce que la photo ne change pas.
 - La carte garde ses couleurs. Ce qui est posé dessus (tracé, pistes, points) est donc le même jour et nuit.
 - L'utilisateur choisit dans Profil, Réglages : Automatique (selon le soleil au centre de la carte), Jour ou Nuit.
 - Tout changement visible se vérifie dans les deux versions.

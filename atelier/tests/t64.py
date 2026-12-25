@@ -22,7 +22,7 @@ with sync_playwright() as p:
     def ouvre(n):
       if pg.is_visible('#sc'):pg.click('#sc')
       if not pg.is_visible('#fo'):
-        pg.click('#fb');pg.evaluate("document.querySelector('#prb').offsetParent&&document.querySelector('#prb').click()");pg.locator('#pm button',has_text='itinéraire').first.click()
+        pg.click('#fb');pg.evaluate("document.querySelector('#prb').offsetParent&&document.querySelector('#prb').click()");pg.locator('#pm button',has_text='Mes sauvegardes').first.click()
       if not pg.locator('#fo button',has_text='Essai '+n).count():pg.locator('#fo button',has_text='Itinéraires').first.click()
       pg.locator('#fo button',has_text='Essai '+n).first.click();pg.wait_for_timeout(500)
     si=lambda:pg.inner_text('#si');traits=lambda:pg.evaluate("[...new Set([...document.querySelectorAll('.leaflet-saved-pane path')].map(e=>e.getAttribute('stroke')))]")

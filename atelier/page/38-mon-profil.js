@@ -6,7 +6,7 @@ const MOI=(()=>{
  let photo,B=null,ensuite=null,apres=null,demande=false;
  const ouverte=()=>!$('gd').hidden&&!!B?.neuf,pret=()=>!!AVIS.pseudo;
  // ----- En haut du profil -----
- const tete=()=>{$('mo').hidden=!user||!cloud?.changerFiche;$('mo').textContent=pret()?'Modifier mon profil':'Choisir mon pseudo';if(photo&&user)$('av').replaceChildren(GR.portrait({u:'moi',p:photo}));else $('av').innerHTML=NU;$('pav').replaceChildren(...[...$('av').childNodes].map(n=>n.cloneNode(true)));
+ const tete=()=>{$('mo').hidden=!user||!cloud?.changerFiche;$('mo').textContent=pret()?'Modifier mon profil':'Choisir mon pseudo';if(photo&&user)$('av').replaceChildren(GR.portrait({u:'moi',p:photo}));else $('av').innerHTML=NU;for(const b of[$('pav'),...document.querySelectorAll('.mav')])b.replaceChildren(...[...$('av').childNodes].map(n=>n.cloneNode(true)));
   if(user)$('at').replaceChildren(...(pret()?[el('b',{className:'psd'},AVIS.pseudo)]:[]),'Connecté : ',el('b',{},user.email))};
  const compte=()=>{photo=undefined;B=ensuite=apres=null;demande=false;tete();const u=user;if(!u||!cloud?.profil)return;
   AVIS.lire().then(async m=>{if(user!==u)return;tete();if(!m||!cloud.maPhoto)return;const p=await cloud.maPhoto();if(user!==u||photo!==undefined)return;photo=p;tete()}).catch(()=>{})};
