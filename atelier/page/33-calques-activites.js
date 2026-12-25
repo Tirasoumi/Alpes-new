@@ -1,17 +1,20 @@
 const NETS={ski:skiMap,...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,[L.tileLayer(`https://tile.waymarkedtrails.org/${k}/{z}/{x}/{y}.png`,{pane:'slope',minZoom:7,maxZoom:18,maxNativeZoom:17,bounds:ZONE.pad(.02),opacity:.9,attribution:'© Waymarked Trails (CC-BY-SA)'})]]))};
-const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après OpenStreetMap. En zoomant, touche un tracé pour voir sa fiche.',cycling:'Véloroutes et circuits VTT balisés, d’après OpenStreetMap.',mtb:'Circuits VTT balisés, d’après OpenStreetMap. En zoomant, touche un tracé pour voir sa fiche.',ski:'Traces de ski de rando en France et en Suisse, à partir du zoom 10. En zoomant, touche une trace pour voir sa fiche. Elles ne disent rien du risque d’avalanche.',piste:'Stations de ski à 20 km autour du centre de la carte, d’après OpenStreetMap. Zoome pour voir les pistes et les remontées, puis touche-les pour le détail.'};
+const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après OpenStreetMap. En zoomant, touche un tracé pour voir sa fiche.',cycling:'Véloroutes et circuits VTT balisés, d’après OpenStreetMap.',mtb:'Circuits VTT balisés (OpenStreetMap) et itinéraires décrits sur Camptocamp. En zoomant, touche un tracé pour voir sa fiche.',ski:'Traces de ski de rando en France et en Suisse, à partir du zoom 10. En zoomant, touche une trace pour voir sa fiche. Elles ne disent rien du risque d’avalanche.',piste:'Stations de ski à 20 km autour du centre de la carte, d’après OpenStreetMap. Zoome pour voir les pistes et les remontées, puis touche-les pour le détail.'};
 let known3=new Set();try{const o=JSON.parse(store.get('connus'));if(Array.isArray(o))known3=new Set(o)}catch{}
 // Les activités appartiennent au compte : sans connexion, il n'y en a pas
 const favs=()=>user?[...new Set((remote.prefs[0]?.acts||[]).map(k=>k==='pied'?'rando':k))].filter(k=>NET[k]):[];
-const setFavs=acts=>saveItem('prefs',{id:'profil',acts,pace:mine,maj:Date.now()});
+const setFavs=acts=>saveItem('prefs',{id:'profil',acts,pace:mine,elec,maj:Date.now()});
 // Mes vitesses : gardées sur l'appareil, et dans le compte quand il y en a un
 let vk=null,vt=0,seenP=null;
-const pullPace=()=>{const p=user&&remote.prefs[0];if(vt||!p||!p.pace||p===seenP)return;seenP=p;const n=okPace(p.pace);if(JSON.stringify(n)===JSON.stringify(mine))return;mine=n;store.set('vitesses',JSON.stringify(mine))};
-const setPace=(i,v)=>{const d=ACTS[vk].pace,p=[...pace(vk)];if(i===null)delete mine[vk];else{p[i]=Math.min(LIM[i][1],Math.max(LIM[i][0],Math.round(v*10)/10));if(p.every((x,j)=>x===d[j]))delete mine[vk];else mine[vk]=p}
- store.set('vitesses',JSON.stringify(mine));clearTimeout(vt);vt=setTimeout(()=>{vt=0;if(user&&remote.prefs.length)setFavs(remote.prefs[0].acts)},700);speedBox()};
-const speedBox=()=>{const F=favs().filter(k=>ACTS[k]);if(!vk)vk=F[0]||(ACTS[store.get('activite')]?store.get('activite'):'rando');const s=$('vs');s.replaceChildren(...[...F,...Object.keys(ACTS).filter(k=>!F.includes(k))].map(k=>new Option(ACTS[k].name+(mine[k]?' (réglée)':''),k)));s.value=vk;
- const p=pace(vk),d=ACTS[vk].pace;[0,1,2].forEach(i=>{const R=$('v'+i),n=R.querySelector('input');R.hidden=i>=p.length;if(R.hidden)return;if(document.activeElement!==n)n.value=String(p[i]).replace('.',',');R.querySelector('small').textContent=['km/h','m/h','m/h'][i]+(p[i]===d[i]?'':` · base ${nd.format(d[i])}`)});
- $('vn').hidden=p.length>2;$('vr').hidden=!mine[vk]};
+const pullPace=()=>{const p=user&&remote.prefs[0];if(vt||!p||!p.pace||p===seenP)return;seenP=p;const n=okPace(p.pace),e=Array.isArray(p.elec)?okElec(p.elec):elec;if(JSON.stringify([n,e])===JSON.stringify([mine,elec]))return;mine=n;elec=e;store.set('vitesses',JSON.stringify(mine));store.set('elec',JSON.stringify(elec))};
+const setPace=(i,v)=>{const c=cle(vk),d=deBase(c),p=[...pace(vk)];if(i===null)delete mine[c];else{p[i]=Math.min(LIM[i][1],Math.max(LIM[i][0],Math.round(v*10)/10));if(p.every((x,j)=>x===d[j]))delete mine[c];else mine[c]=p}garderVit()};
+// Électrique ou non, activité par activité
+const setElec=on=>{elec=okElec(on?[...elec,vk]:elec.filter(k=>k!==vk));garderVit()};
+const garderVit=()=>{store.set('vitesses',JSON.stringify(mine));store.set('elec',JSON.stringify(elec));clearTimeout(vt);vt=setTimeout(()=>{vt=0;if(user&&remote.prefs.length)setFavs(remote.prefs[0].acts)},700);speedBox()};
+const speedBox=()=>{const F=favs().filter(k=>ACTS[k]);if(!vk)vk=F[0]||(ACTS[store.get('activite')]?store.get('activite'):'rando');const s=$('vs');s.replaceChildren(...[...F,...Object.keys(ACTS).filter(k=>!F.includes(k))].map(k=>new Option(ACTS[k].name+(mine[cle(k)]?' (réglée)':''),k)));s.value=vk;
+ const p=pace(vk),d=deBase(cle(vk)),E=elec.includes(vk);$('ve').hidden=!ACTS[vk].elec;$('ve').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===E)));[0,1,2].forEach(i=>{const R=$('v'+i),n=R.querySelector('input');R.hidden=i>=p.length;if(R.hidden)return;if(document.activeElement!==n)n.value=String(p[i]).replace('.',',');R.querySelector('small').textContent=['km/h','m/h','m/h'][i]+(p[i]===d[i]?'':` · base ${nd.format(d[i])}`)});
+ $('vn').hidden=!ACTS[vk].velo;$('vn').textContent=(p.length>2?'La vitesse de descente sert dès 5 % de pente. Au-dessous, on compte comme à plat.':'À vélo, la descente est comptée comme du plat.')+(E?' En électrique, la montée est une estimation : elle dépend du vélo et de l’assistance. Corrige-la après ta première sortie.':'');$('vr').hidden=!mine[cle(vk)]};
+$('ve').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setElec(!!i));
 [['À plat',0],['Montée',1],['Descente',2]].forEach(([t,i])=>{const n=document.createElement('input'),R=$('v'+i),b=q=>{const x=document.createElement('button');x.type='button';x.textContent=q>0?'+':'−';x.setAttribute('aria-label',(q>0?'Augmenter : ':'Réduire : ')+t.toLowerCase());x.onclick=()=>{const v=pace(vk)[i],st=i===0?(v+q*.01<10?.5:1):i===1?50:100;setPace(i,q>0?Math.floor(v/st+1e-6)*st+st:Math.ceil(v/st-1e-6)*st-st)};return x};
  n.type='text';n.inputMode='decimal';n.setAttribute('aria-label',t);n.onfocus=()=>n.select();n.onkeydown=e=>{if(e.key==='Enter')n.blur()};n.onblur=()=>{const v=parseFloat(n.value.replace(/\s/g,'').replace(',','.'));if(v>0&&v!==pace(vk)[i])setPace(i,v);else speedBox()};
  const l=document.createElement('span'),m=document.createElement('small');l.append(t,m);R.append(l,b(-1),n,b(1))});
@@ -39,7 +42,7 @@ const welcome=()=>{if(!$('wel').hidden)return;let f=[];$('wo').disabled=true;con
 let pick={};
 const kind=()=>{const A=ACTS[act];$('ra').hidden=!step;$('rm1').hidden=!!step;document.body.classList.toggle('ask',!!step);$('r1').hidden=step===2;$('r2').hidden=step===1;$('rb').hidden=step!==2;
  $('rt1').textContent=step===3?'Réglages de l’itinéraire':step===2?ACTS[pick.act]?.name||'':'Nouvel itinéraire';$('rn').textContent=step===3?'Appliquer':step===2?'Commencer le tracé':'Continuer';$('rn').disabled=!!step&&!pick.act;
- document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('re1').textContent=$('gn').value.trim()||'Itinéraire sans nom';$('re2').textContent=`${(A||ACTS.rando).name} · ${GOALS[goal]}${folders.some(f=>f.id===dos)?' · '+folders.find(f=>f.id===dos).name:''}`;
+ document.querySelector('[data-m=snap]').textContent=(A||ACTS.rando).on;$('gm').classList.toggle('q',!!A?.voie);document.querySelector('[data-m=road]').hidden=!A?.voie;if(mode==='road'&&!A?.voie)setMode('snap');$('re1').textContent=$('gn').value.trim()||'Itinéraire sans nom';$('re2').textContent=`${(A||ACTS.rando).name} · ${GOALS[goal]}${folders.some(f=>f.id===dos)?' · '+folders.find(f=>f.id===dos).name:''}`;
  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===pick.goal));document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===pick.act));
  nets();freehand();map.getPane('saved').style.opacity=tracing?.45:1;mirror()};
 $('rg').append(...Object.entries(ACTS).map(([k,v])=>{const b=document.createElement('button');b.type='button';b.dataset.a=k;b.append(ICO(k),v.name);b.onclick=()=>{pick.act=k;kind()};return b}));
@@ -54,7 +57,7 @@ $('ra').onsubmit=e=>{e.preventDefault();if(!pick.act)return;
  if(!first&&wps.length&&(!same||d!==dos||pick.name!==$('gn').value)){const v=$('gn').value;$('gn').value=pick.name;keep();$('gn').value=v}
  act=pick.act;goal=pick.goal;dos=d;store.set('activite',act);store.set('priorite',goal);step=0;
  // Recalcule ce qui suivait le réseau ; ce qui est dessiné à la main ne bouge pas
- const n=same?0:segs.filter(v=>v.snap||v.miss).length;if(n)segs=segs.map(v=>v.snap||v.miss?{snap:true,wild:v.wild,pts:null}:v);kind();draw();if(n){say('Tracé recalculé.',3000);run()}};
+ const n=same?0:segs.filter(v=>v.snap||v.miss).length;if(n)segs=segs.map(v=>v.snap||v.miss?{snap:true,...voie({wild:v.wild,road:v.road&&ACTS[act].voie}),pts:null}:v);kind();draw();if(n){say('Tracé recalculé.',3000);run()}};
 new ResizeObserver(()=>document.body.style.setProperty('--rh',$('route').offsetHeight+'px')).observe($('route'));
 const trace=on=>{if(on){card(null);sheet(null,true)}tracing=on;if(!on)step=0;kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();CO.maj();GLA.maj();draw()};
 // Tout oublier : rien ne reste d'un tracé abandonné ou enregistré
@@ -71,7 +74,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 // Aller au profil, à la carte ou à la recherche referme le menu
 for(const i of['nav','top'])$(i).addEventListener('click',()=>{if(!$('menu').hidden)menu(false)},true);
 const setMode=m=>{mode=m;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));freehand();draw()};
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(three&&b.dataset.m==='free')view3D(false);setMode(b.dataset.m);if(mode==='wild')say('Le tracé passe au plus logique sur le terrain. '+CARE,7000);if(mode==='free'&&wps.length)say('Dessine avec un doigt. Deux doigts pour déplacer la carte.',4000)});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(three&&b.dataset.m==='free')view3D(false);setMode(b.dataset.m);if(mode==='road')say('Le prochain point sera rejoint par la route. Reviens sur « Sur chemins » quand tu veux.',6000);if(mode==='wild')say('Le tracé passe au plus logique sur le terrain. '+CARE,7000);if(mode==='free'&&wps.length)say('Dessine avec un doigt. Deux doigts pour déplacer la carte.',4000)});
 $('ru').onclick=()=>{const p=past.pop();if(p){restore(p);lists();kind();draw();run()}};
 const xml=v=>v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const save=(n,g)=>{const file=n.replace(/[^\p{L}\p{N} _-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.gpx';

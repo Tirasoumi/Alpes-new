@@ -1,5 +1,5 @@
 name: Robot des données
-# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges et courses (Camptocamp).
+# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges, courses et itinéraires VTT (Camptocamp).
 # Pour l'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». L'appli relit alors les sources en direct.
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
       partie:
         description: Ce qu'il faut copier
         type: choice
-        options: [tout, ski, c2c, courses, topos, cascades]
+        options: [tout, ski, c2c, vtt, courses, topos, cascades]
         default: tout
   push:
     branches: [main]
@@ -44,7 +44,7 @@ jobs:
             cd "$GITHUB_WORKSPACE"
           }
           # « s » est ce qui est laissé de côté à chaque passage
-          case "$PARTIE" in ski) suite=c2c,courses,topos,cascades ;; c2c) suite='ski,courses,topos,cascades ski,c2c,topos,cascades' ;; courses) suite=ski,c2c,topos,cascades ;; topos) suite=ski,c2c,courses,cascades ;; cascades) suite=ski,c2c,courses,topos ;; *) suite='c2c,courses,topos,cascades ski,courses,topos,cascades ski,c2c,topos,cascades ski,c2c,courses,cascades ski,c2c,courses,topos' ;; esac
+          case "$PARTIE" in ski) suite=c2c,vtt,courses,topos,cascades ;; c2c) suite='ski,courses,topos,cascades ski,c2c,vtt,topos,cascades' ;; vtt) suite=ski,c2c,courses,topos,cascades ;; courses) suite=ski,c2c,vtt,topos,cascades ;; topos) suite=ski,c2c,vtt,courses,cascades ;; cascades) suite=ski,c2c,vtt,courses,topos ;; *) suite='c2c,vtt,courses,topos,cascades ski,vtt,courses,topos,cascades ski,c2c,courses,topos,cascades ski,c2c,vtt,topos,cascades ski,c2c,vtt,courses,cascades ski,c2c,vtt,courses,topos' ;; esac
           rate=0; n=0
           for s in $suite; do n=$((n+1)); node robot/collecte.mjs "$RUNNER_TEMP/d" --sauf $s || rate=$((rate+1)); cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/j-$s.txt"; cat "$RUNNER_TEMP"/j-*.txt > "$RUNNER_TEMP/d/journal.txt"; publier; done
           test $rate -lt $n

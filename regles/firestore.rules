@@ -135,6 +135,9 @@ service cloud.firestore {
       }
       function change(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(champs); }
       function ad(d) { return d.get('ad', []); }
+      function invitation(c) { return /databases/$(base)/documents/groupes/$(g)/invitations/$(c); }
+      // Code temporaire envoyé avec une sortie : refusé passé sa date, ou dès que le code du groupe a changé
+      function invite(c) { return exists(invitation(c)) && get(invitation(c)).data.k == getAfter(gr()).data.code && get(invitation(c)).data.fin > request.time; }
 
       allow get: if membreG();
       allow create: if actif() && request.resource.data.keys().hasOnly(['nom', 'u', 'code', 'sj', 'vit', 'pr', 'n', 'le']) && reglages(request.resource.data)
@@ -167,9 +170,9 @@ service cloud.firestore {
           return d.keys().hasOnly(['a', 'p', 'code', 'le']) && d.a == getAfter(profil(u)).data.pseudo && (!('p' in d) || d.p is bytes && d.p.size() <= 40000);
         }
         allow read: if membreG();
-        // Pour entrer, il faut le code du moment
+        // Pour entrer, il faut le code du moment, ou une invitation encore valable
         allow create: if actif() && moi() == u && fiche(request.resource.data) && request.resource.data.le == request.time
-          && request.resource.data.code == getAfter(gr()).data.code
+          && (request.resource.data.code == getAfter(gr()).data.code || invite(request.resource.data.code))
           && getAfter(gr()).data.n == (exists(gr()) ? get(gr()).data.n + 1 : 1);
         allow update: if actif() && moi() == u && fiche(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'p']);
         // Partir soi-même, ou être retiré ; tout s'efface avec le groupe
@@ -177,6 +180,15 @@ service cloud.firestore {
           // Un administrateur ne retire ni le créateur, ni un autre administrateur
           || moi() != u && chefs(get(gr()).data) && (get(gr()).data.u == moi() || get(gr()).data.u != u && !(u in ad(get(gr()).data)))
             && (!existsAfter(gr()) || getAfter(gr()).data.n == get(gr()).data.n - 1);
+      }
+
+      // Invitations temporaires, huit jours au plus. k : code du groupe au moment de l'envoi, lu par les membres seulement
+      match /invitations/{c} {
+        allow read: if membreG();
+        allow create: if actif() && membreG() && c.matches('^[A-HJ-NP-Z2-9]{10}$') && request.resource.data.keys().hasOnly(['k', 'fin']) && request.resource.data.k == get(gr()).data.code
+          && request.resource.data.fin is timestamp && request.resource.data.fin > request.time && request.resource.data.fin <= request.time + duration.value(8, 'd')
+          && getAfter(/databases/$(base)/documents/codes/$(c)).data.g == g && getAfter(/databases/$(base)/documents/codes/$(c)).data.fin == request.resource.data.fin;
+        allow delete: if membreG() && (resource.data.fin <= request.time || chefs(get(gr()).data));
       }
 
       // Où est un membre : sa dernière position seulement, jamais d'historique, et seulement dans un groupe de 20 personnes au plus. Passé l'heure de fin, plus personne ne la lit et n'importe quel membre peut l'effacer
@@ -229,16 +241,21 @@ service cloud.firestore {
       }
     }
 
-    // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste
+    // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste. fin : code temporaire, illisible une fois passé
     match /codes/{c} {
       function vers(g) { return /databases/$(base)/documents/groupes/$(g); }
-      allow get: if request.auth != null;
+      allow get: if request.auth != null && (resource == null || !('fin' in resource.data) || resource.data.fin > request.time);
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['g', 'nom']) && request.resource.data.g is string
         && chefs(getAfter(vers(request.resource.data.g)).data) && getAfter(vers(request.resource.data.g)).data.code == c
-        && request.resource.data.nom == getAfter(vers(request.resource.data.g)).data.nom;
+        && request.resource.data.nom == getAfter(vers(request.resource.data.g)).data.nom
+        // Tout membre peut inviter pour quelques jours : la durée est contrôlée dans « invitations »
+        || request.auth != null && request.resource.data.keys().hasOnly(['g', 'nom', 'fin']) && request.resource.data.g is string
+        && exists(/databases/$(base)/documents/groupes/$(request.resource.data.g)/membres/$(request.auth.uid)) && request.resource.data.nom == get(vers(request.resource.data.g)).data.nom
+        && getAfter(/databases/$(base)/documents/groupes/$(request.resource.data.g)/invitations/$(c)).data.fin == request.resource.data.fin
+        && !exists(/databases/$(base)/documents/groupes/$(request.resource.data.g)/invitations/$(c));
       allow update: if request.auth != null && request.resource.data.g == resource.data.g && request.resource.data.keys().hasOnly(['g', 'nom'])
         && chefs(get(vers(resource.data.g)).data) && request.resource.data.nom == getAfter(vers(resource.data.g)).data.nom;
-      allow delete: if chefs(get(vers(resource.data.g)).data);
+      allow delete: if request.auth != null && 'fin' in resource.data && resource.data.fin <= request.time || chefs(get(vers(resource.data.g)).data);
     }
   }
 }

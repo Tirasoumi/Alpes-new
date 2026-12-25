@@ -1,6 +1,6 @@
 # Topos papier : bloc commun posé dans la fiche d'une course. Livre en librairie, livre étranger, livre épuisé, aucun topo, copie sans topos, panne
 import os,sys
-ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t63.py')).read().split('\nwith sync_playwright')[0])
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t66.py')).read().split('\nwith sync_playwright')[0])
 LIV={'1':{'t':'Vieux guide <i>x</i>','a':'A. Ancien','e':'Édition','y':1974,'n':240,'i':'9782207252321','l':'fr'},'2':{'t':'Voies normales','a':'S. Auteur','e':'Éditions Auteur','y':2017,'i':'9782918970101','u':'https://exemple.fr/topo'},'3':{'t':'Granito','a':'M. Rossi','e':'M. Rossi','y':2020,'n':464,'i':'9788896634899','l':'it,de'},'4':{'t':'Topo perdu','y':2021,'x':1}}
 TO={101:{'r':{'501':[1,2,3,4,99]},'l':LIV},106:{'r':{'506':[3]},'l':{'3':LIV['3']}}}
 def rt4(r):

@@ -2,7 +2,7 @@
 const FIREBASE={apiKey:'AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI',authDomain:'alpes-topo.firebaseapp.com',projectId:'alpes-topo',storageBucket:'alpes-topo.firebasestorage.app',messagingSenderId:'241111335372',appId:'1:241111335372:web:8a34b3687856581fb89d69'};
 let stops=[];
 const pour=async k=>{for(const p of[...local[k]]){if(!local[k].includes(p))continue;const q=remote[k].find(x=>x.id===p.id);if(!q||(p.maj||0)>(q.maj||0))await cloud.put(k,p);writeLocal(k,local[k].filter(x=>x.id!==p.id))}};
-const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];
+const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();NOTIF.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];
  $('in').disabled=false;$('ao').hidden=!!u;$('ai').hidden=!u;
  if(!u){$('at').textContent='Pour choisir tes activités et retrouver tes points et itinéraires sur tous tes appareils.';$('wel').hidden=true;return lists()}
  const n=local.points.length+local.routes.length;
@@ -13,7 +13,7 @@ const authSay=e=>{const t=authText(e);if(t)say(t,7000)};
 const authText=e=>{const c=e?.code||'';if(/popup-closed|cancelled-popup|user-cancelled/.test(c))return'';
  return(c==='auth/popup-blocked'?'Le navigateur a bloqué la fenêtre de connexion. Autorise-la puis réessaie.':c==='auth/network-request-failed'?'Pas de réseau : connexion impossible.':c==='auth/user-mismatch'?'Ce n’est pas le même compte Google.':'La connexion a échoué. ('+(c||'erreur')+')')};
 $('in').onclick=()=>cloud.login().catch(authSay);
-$('ou').onclick=async()=>{$('ou').disabled=true;try{await POS.couper('');if(await cloud.logout())location.reload();else say('Des changements n’ont pas encore été envoyés. Retrouve du réseau avant de te déconnecter.',7000)}catch(e){authSay(e)}$('ou').disabled=false};
+$('ou').onclick=async()=>{$('ou').disabled=true;try{await POS.couper('');if(await cloud.logout(NOTIF.appareil))location.reload();else say('Des changements n’ont pas encore été envoyés. Retrouve du réseau avant de te déconnecter.',7000)}catch(e){authSay(e)}$('ou').disabled=false};
 let sureA=0;$('rm').onclick=async()=>{if(Date.now()-sureA>6000){sureA=Date.now();$('rm').textContent='Tout effacer ?';say('Ton compte, tes points, tes itinéraires, tes passages publiés et ta place dans tes groupes seront effacés définitivement. Appuie encore pour confirmer.',6000);setTimeout(()=>$('rm').textContent='Supprimer le compte',6000);return}
  sureA=0;$('rm').disabled=true;try{await POS.couper('');await cloud.remove();location.reload()}catch(e){authSay(e)}$('rm').disabled=false};
 lists();
@@ -39,5 +39,5 @@ if(GOALS[store.get('priorite')])goal=store.get('priorite');
 try{const o=JSON.parse(store.get('route'));if(o?.wps?.length&&o.segs.length===o.wps.length-1&&o.on){wps=o.wps;segs=o.segs;rid=o.rid||null;act=ACTS[o.act]?o.act:'rando';goal=GOALS[o.but]?o.but:'temps';$('gn').value=o.name||'';dos=o.dos||'';chg=o.chg!==false;tracing=true}}catch{}
 // Appli fermée ou rechargée en plein tracé : on le retrouve ouvert
 if(tracing){trace(true);say('Tracé en cours retrouvé.',4000)}else draw();ENR.retrouver();if(segs.length)run();
-window.pret=true; // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
+MAJ.demarre(); // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
 }</script></body></html>

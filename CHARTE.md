@@ -10,6 +10,7 @@ Charte adoptée : **GROSSECARTE** (`charte/grossecarte.json`), choisie par Thiba
 - Deux exceptions, jamais décoratives : le jaune pâle des messages passagers, et le rouge brique de ce qui supprime (`--danger`).
 - Le bouton « + » est toujours rouge plein ; il ne compte pas dans « un seul grand bouton par écran ».
 - Le tracé est le même jour et nuit.
+- Option « Montrer la pente sur le tracé », choisie par Thibault le 24 décembre 2026 : bleu nuit en descente, rose à plat, rouge en montée (`pente_trace`), sur le tracé et son profil seulement. Éteinte au départ.
 - Les couleurs imposées par la carte (pistes, pentes, avalanche, itinéraires connus) restent les leurs et ne servent qu'à ça.
 
 ## Formes et écrans
