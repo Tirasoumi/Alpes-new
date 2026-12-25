@@ -44,8 +44,8 @@ const REF=(()=>{
  // Refuges gardés d'abord, puis les lieux ouverts, puis les fermés et les détruits
  const rang=o=>(mort(o)?4:0)+(o.t===10?0:o.t===7?1:2);
  const ranger=()=>{P=[...C.values()].flat().sort((a,b)=>rang(a)-rang(b)||b.p-a.p);v++;dessiner();mirror()};
- // Refuges déjà dessinés par l'alpinisme, avec leur nombre de courses : la place est prise, il reste le petit rond
- let pris2=[];const refaire2=()=>{v++;dessiner();mirror()};
+ // Refuges déjà dessinés par l'alpinisme, et secteurs de cascades, avec leur nombre : la place est prise, il reste le petit rond
+ let pris2=[];const PR={};const refaire2=()=>{v++;dessiner();mirror()};
  // Un petit rond pour chacun, et l'icône dès qu'il y a la place : rien n'est caché, rien ne se chevauche
  const ctx=document.createElement('canvas').getContext('2d'),large=t=>{ctx.font='700 12px '+getComputedStyle(document.body).fontFamily;return Math.min(180,Math.ceil(ctx.measureText(t).width)+13)};
  const dessiner=()=>{gP.clearLayers();const V=new Map();if(on&&!three&&map.getZoom()>=9){const z=map.getZoom(),s=map.getSize(),B=pris2.map(m=>{const p=map.latLngToContainerPoint(m);return[p.x-17,p.y-17,68,34]}),I=[],libre=(x,y,w,h)=>!B.some(b=>x<b[0]+b[2]+2&&x+w+2>b[0]&&y<b[1]+b[3]+2&&y+h+2>b[1])&&B.push([x,y,w,h]);
@@ -107,4 +107,4 @@ const REF=(()=>{
  map.on('moveend',maj);$('ri').onclick=()=>montrer(!on);
  // Le même refuge, à partir de celui de Camptocamp : même endroit, ou même nom tout près
  const trouver=async h=>{say(ATT);try{await charger([[Math.floor(h.m[1]*2),Math.floor(h.m[0]*2)]])}catch{return say('Refuges.info ne répond pas. Réessaie avec du réseau.',5000)}say('');const A=mots(h.n);let m=null;for(const o of P){const d=dist(o.m,h.m),nom=[...mots(o.n)].some(x=>A.has(x)),s=d-(nom?600:0);if((d<150||nom&&d<700)&&(!m||s<m.s))m={s,o}}m?ouvrir(m.o):say('Ce refuge n’a pas de fiche sur Refuges.info.',5000)};
- return{clic,trouver,occupe(L){pris2=L;if(on)refaire2()},pres:o=>pris2.some(m=>Math.abs(m[0]-o.m[0])<.0015&&Math.abs(m[1]-o.m[1])<.002),oublier(){ouvert=0},refaire:()=>dessiner(),teinte,mort,get on(){return on},get v(){return v},get P(){return on?P:[]}}})();
+ return{clic,trouver,occupe(L,k='alpi'){PR[k]=L;pris2=Object.values(PR).flat();if(on)refaire2()},pres:o=>pris2.some(m=>Math.abs(m[0]-o.m[0])<.0015&&Math.abs(m[1]-o.m[1])<.002),oublier(){ouvert=0},refaire:()=>dessiner(),teinte,mort,get on(){return on},get v(){return v},get P(){return on?P:[]}}})();

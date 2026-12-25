@@ -4,7 +4,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
-- Activité demandée pour chaque itinéraire (à pied, trail, alpinisme, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
+- Activité demandée pour chaque itinéraire (à pied, trail, alpinisme, cascade de glace, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
 - Tracé libre : si le réseau de l'activité ne mène pas au point, l'appli prend les sentiers d'été, puis calcule un passage sur le relief (tirets). Un itinéraire connu écarté est proposé, pas imposé. Le mode « Hors sentier » force le calcul sur le relief ; il ignore barres, crevasses et torrents.
 - Dossiers communs aux points et aux itinéraires : à la couleur du dossier sur la carte, affichables séparément, exportables en un seul GPX.
 - Modification : maintenir un point puis le glisser, le maintenir plus longtemps sans bouger pour le supprimer, toucher le tracé (ou le maintenir et glisser) pour ajouter une étape.
@@ -38,7 +38,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Sorties proposées à un groupe : activité, date, heure, rendez-vous sur la carte, itinéraire, ce qu'il faut prendre. Chacun répond « je viens », « peut-être » ou « non ». L'annonce paraît à l'ouverture de l'appli. Qui le veut reçoit aussi une notification page fermée, groupe par groupe (navigateur Android ou ordinateur, iPhone avec la page sur l'écran d'accueil ; pas encore dans l'appli Android).
 - L'envoi des notifications est fait par `notifications/Code.js`, un script Google Apps Script recopié à la main dans le compte du propriétaire du projet Firebase. Il ne contient aucune clé.
 - Position partagée avec un groupe : éteinte par défaut, un seul groupe à la fois, de vingt personnes au plus, arrêt automatique à 17 h 30. Dernière position seulement, jamais de trajet. Dans un navigateur, la page doit rester ouverte ; téléphone verrouillé, il faut l'appli Android. Ce n'est pas un outil de secours.
-- Classement d'un groupe, propre à chaque activité (aucun en alpinisme) : aujourd'hui, séjour ou mois, saison ou année, trophées du jour, séjours passés. Des chiffres seulement, tirés des sorties enregistrées au GPS ; jamais de tracé. Chacun peut ne pas compter, et le créateur ou un administrateur peut cacher vitesses et chronos.
+- Classement d'un groupe, propre à chaque activité (aucun en alpinisme ni en cascade de glace) : aujourd'hui, séjour ou mois, saison ou année, trophées du jour, séjours passés. Des chiffres seulement, tirés des sorties enregistrées au GPS ; jamais de tracé. Chacun peut ne pas compter, et le créateur ou un administrateur peut cacher vitesses et chronos.
 - Compte facultatif (connexion Google, Firebase) : points et itinéraires synchronisés entre appareils. À la création, on choisit un pseudo, le même partout (groupes, avis sur les refuges), et une photo facultative vue des seuls membres de ses groupes ; les deux se changent dans Profil.
 - Les cartes demandent une connexion : aucun fond n'est enregistré hors ligne.
 
