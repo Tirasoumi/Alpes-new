@@ -10,6 +10,15 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 3. **La charte est contrôlée.** Lire `CHARTE.md` avant tout changement visible, et faire relire par l'agent `charte`.
 4. **Il choisit.** Pour un changement de goût (couleurs, icônes, formes), proposer deux ou trois versions qu'il peut essayer dans l'appli.
 
+## Comment travailler
+
+- **Il donne un but, pas une recette.** Aller jusqu'au bout sans lui faire valider chaque étape. Choisir ce qui se défait facilement et dire ce qu'on a choisi ; lui demander seulement ce que ses règles réservent à son accord, ou ce qui change le but.
+- **Voir grand.** Un bug signalé : chercher sa cause et ses semblables dans l'appli, pas seulement l'endroit montré.
+- **Lire les principes avant de concevoir** : `PRODUIT.md` (ce que l'appli veut être, vitesse en chiffres), `CHARTE.md` (apparence), `SECURITE.md` (ce qu'on protège, de qui).
+- **Vérifier soi-même, de bout en bout**, avec le skill `verifier`, avant de dire que c'est fini.
+- **Relire le code** avec `/code-review medium` avant de passer sa branche au fil Publication ; `high` pour les comptes, les règles ou la mise à jour.
+- **Montrer plutôt qu'expliquer** : une image ou un schéma pour un choix ou un fonctionnement compliqué.
+
 ## Où est quoi
 
 | Dossier | Contenu |
@@ -61,7 +70,8 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 ## Fabriquer, tester, publier
 
 - `atelier/fabriquer.sh` fabrique `index.html` et contrôle la syntaxe, la charte et le robot. Il refuse en cas d'écart : corriger la cause, jamais le contrôle.
-- `atelier/tests/lancer.sh` lance tout (15 min) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
+- `atelier/tests/lancer.sh` lance tout, trois tests à la fois (5 à 15 min selon la machine, à lancer en arrière-plan) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
+- `python3 atelier/tests/vitesse.py` mesure l’ouverture de l’appli et la compare aux objectifs de `PRODUIT.md` (40 s). À lancer avant chaque publication.
 - `.github/workflows/essai-maj.yml` (à lancer à la main) installe l’APK des amis sur un Android simulé, met à jour, ferme et rouvre l’appli. À lancer sur la branche avant de publier un changement de `44-mise-a-jour.js` ou `src/native.js`. `atelier/tests/native-apk82.js` est la partie Android de cet APK, avec son défaut connu.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
 - À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre, chacune avec un titre et une explication simples : titres avant l’installation, explications après, dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.

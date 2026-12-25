@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tests dans un vrai navigateur, avec des serveurs factices.
-#   atelier/tests/lancer.sh            tous les tests (15 min environ)
+#   atelier/tests/lancer.sh            tous les tests (5 à 15 min selon la machine, trois à la fois ; ENSEMBLE=1 pour un par un)
 #   atelier/tests/lancer.sh 46 53 54   seulement ceux-là
 # Il faut Python avec playwright, numpy et Pillow, et Chrome (sinon : CHROME=/chemin/vers/chrome).
 cd "$(dirname "$0")/../.."; R=$PWD; mkdir -p /tmp/essais /tmp/site; rm -rf /tmp/site/*; cp ./*.* /tmp/site/
@@ -13,10 +13,14 @@ s,n=re.subn(r'FREE=\{routes:3,points:9\}','FREE={routes:99,points:99}',s);assert
 P
 (cd /tmp/site && exec python3 -m http.server 8123 >/dev/null 2>&1) & A=$!; (exec python3 -m http.server 8124 >/dev/null 2>&1) & B=$!; trap 'kill $A $B' EXIT; sleep 1
 rate=0; cd atelier/tests; export PYTHONPATH="$PWD/commun${PYTHONPATH:+:$PYTHONPATH}"
-for t in ${@:-28 29 30 31 32 33 35 37 38 39 43 44 46 47 48 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 70 74 75 76 78 79 80 81 82 90 91 93 94 95 97 98}; do
-  timeout 300 python3 "t$t.py" ${ARG:-x} > "/tmp/essais/t$t.txt" 2>&1; l=$(grep -a "^errors\|Error:\|Traceback" "/tmp/essais/t$t.txt" | tail -1)
-  echo "t$t ${l:-pas de verdict, voir /tmp/essais/t$t.txt}"; case "$l" in "errors []") ;; *) rate=1 ;; esac
-done
+# Trois à la fois. Un test qui échoue est relancé une fois seul : certains ne supportent pas une machine chargée. On dit lesquels, pour les corriger
+un() {
+  timeout 300 python3 "t$1.py" ${ARG:-x} > "/tmp/essais/t$1.txt" 2>&1; l=$(grep -a "^errors\|Error:\|Traceback" "/tmp/essais/t$1.txt" | tail -1)
+  case "$l" in "errors []") echo "t$1 errors []$2" ;; *) [ -n "$2" ] && echo "t$1 ${l:-pas de verdict, voir /tmp/essais/t$1.txt}"; return 1 ;; esac
+}
+R1=$(mktemp); export -f un
+printf '%s\n' ${@:-28 29 30 31 32 33 35 37 38 39 43 44 46 47 48 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 70 74 75 76 78 79 80 81 82 90 91 93 94 95 97 98} | xargs -P "${ENSEMBLE:-3}" -I{} bash -c 'un {} || echo {} >> '"$R1"
+for t in $(sort "$R1"); do un "$t" " (échec à plusieurs, réussi seul : à surveiller)" || rate=1; done; rm -f "$R1"
 cd ../..
 if command -v osmium >/dev/null; then osmium cat atelier/tests/robot.osm -o /tmp/e.osm.pbf --overwrite; node atelier/tests/robot.mjs > /tmp/essais/robot.txt 2>&1 && echo "robot $(grep -c 'sortie' /tmp/essais/robot.txt) passages" || rate=1; else echo "robot : osmium absent (apt-get install osmium-tool), test sauté"; fi
 node atelier/tests/robot-escalade.mjs > /tmp/essais/robot-escalade.txt 2>&1 && echo "robot escalade $(grep -c "^ok" /tmp/essais/robot-escalade.txt) contrôles" || { echo "robot escalade en échec"; rate=1; }
