@@ -1,5 +1,5 @@
 {
- "version": 82,
+ "version": 83,
  "natif": 1,
  "fichiers": {
   "index.html": "d09447e5b37fc1e5beabd23f9077a30ec0962e1122fea0f9c56d31fd178a9a03",
@@ -15,6 +15,19 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 83,
+   "t": [
+    "Tes activités depuis la carte",
+    "Un seul accès au profil",
+    "Une carte 3D régulière"
+   ],
+   "d": [
+    "Ouvre le menu Activités, puis touche « Autre activité » pour en ajouter une.",
+    "Il s’ouvre en bas à droite, avec ta photo.",
+    "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon."
+   ]
+  },
   {
    "v": 82,
    "t": [
@@ -132,19 +145,6 @@
     "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place.",
     "Pistes et refuges aussi dans les Pyrénées, les Vosges, le Jura et le Massif central. Le satellite d’hiver reste réservé aux Alpes.",
     "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."
-   ]
-  },
-  {
-   "v": 73,
-   "t": [
-    "Propose une sortie à ton groupe : activité, date, rendez-vous, matériel",
-    "Groupes jusqu’à 100 personnes, avec des administrateurs",
-    "Un classement pour chaque activité, sauf l’alpinisme"
-   ],
-   "d": [
-    "Chacun répond « je viens », « peut-être » ou « non ». Tes amis voient l’annonce en ouvrant l’appli : il n’y a pas encore de notification.",
-    "Celui qui a créé le groupe nomme des administrateurs, qui l’aident à le gérer.",
-    "Les chiffres viennent des sorties enregistrées au GPS. Tu peux choisir de ne pas compter dans le classement."
    ]
   }
  ],
