@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v74
+- Vérifié pour la version : v75
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `798a692e1382`
+- Empreinte de `src/partage.js` : `64bef3b96d81`
 
 ## La règle
 
@@ -26,6 +26,7 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations) | Camptocamp | CC BY-SA 3.0 |
+| `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
 Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sorties, ni aux points des utilisateurs.
@@ -44,6 +45,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Module `COPIE` dans la page : lit `index.json` à l'ouverture, puis seulement les carreaux utiles, gardés sur l'appareil jusqu'à la copie suivante.
 - Un carreau absent de `cases` et de `trous` est vide. Un carreau de `trous`, une copie absente ou d'un autre format : l'appli demande en direct à Overpass, comme avant.
 - Fiche refuge : le refuge Camptocamp retenu est à moins de 150 m, ou à moins de 700 m avec un mot du nom en commun. Il complète l'équipement hors gardiennage et le site officiel quand Refuges.info ne dit rien, et donne la liste des courses.
+- Itinéraires VTT : ajoutés au sommaire sous `vtt`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
 
 ## S'il y a un souci
 
@@ -59,9 +61,11 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
-| `api.camptocamp.org` | refuges et courses | **copié** ; illisible en direct depuis une page web |
+| `api.camptocamp.org` | refuges, courses et itinéraires VTT | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
+| `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
+| `wa.me`, `www.instagram.com` | envoyer une sortie par message (WhatsApp, Instagram) | liens seulement |
 | `www.refuges.info` | refuges, fiches, photos, commentaires | direct : lisible par la page, change souvent, gardé 7 jours |
 | `data.geopf.fr` | cartes, photos, relief, lieux IGN | direct : trop lourd |
 | `wmts.geo.admin.ch`, `api3.geo.admin.ch` | cartes et lieux suisses | direct : trop lourd |
@@ -77,6 +81,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
 | `tirasoumi.github.io` | la page elle-même : l’appli Android y prend ses mises à jour | direct, seulement quand on touche le bouton |
+| `api.github.com` | les mêmes fichiers de mise à jour, quand le site sert encore l’ancienne page juste après une publication | direct, seulement à ce moment-là (60 demandes par heure et par adresse) |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 | `tirasoumi.github.io` | adresse du site, écrite dans les liens d’invitation aux groupes ; rien n’y est lu | non concerné : les groupes sont des données de comptes (Firestore) |
 
@@ -90,6 +95,9 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v75, VTT : **concerné**. Le robot copie aussi les itinéraires VTT décrits de Camptocamp (dossier `vtt/`), avec la partie `c2c`. À lancer une fois à la main après la publication.
+- v75 : mises à jour Android qui restent en place, photos : pas concerné.
+- v75 : notifications des sorties page fermée, annonce par message, invitation limitée dans le temps : pas concerné, ce sont des données de comptes (Firestore) et un script Google à part.
 - v74 : « Aller à ski » : les pistes viennent de la copie mensuelle, format inchangé ; un robot à part recopie les ouvertures de La Plagne (voir plus haut).
 - v74, toute la France : **concerné**. Zone élargie, deuxième extrait « France », objets communs aux deux extraits comptés une fois. Même format. Données déjà copiées le 24 décembre 2026.
 - v73 : sorties proposées à un groupe, rôles, classements par activité : pas concerné, ce sont des données de comptes (Firestore).
