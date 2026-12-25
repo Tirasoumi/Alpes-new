@@ -54,6 +54,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
+| `wa.me`, `www.instagram.com` | envoyer une sortie par message (WhatsApp, Instagram) | liens seulement |
 | `www.refuges.info` | refuges, fiches, photos, commentaires | direct : lisible par la page, change souvent, gardé 7 jours |
 | `data.geopf.fr` | cartes, photos, relief, lieux IGN | direct : trop lourd |
 | `wmts.geo.admin.ch`, `api3.geo.admin.ch` | cartes et lieux suisses | direct : trop lourd |
