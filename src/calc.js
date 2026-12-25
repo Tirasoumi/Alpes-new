@@ -36,7 +36,7 @@ const EOX=['it',c=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/d
 
 // ---------- Satellite hiver : images Sentinel-2 lues directement dans l'archive publique ----------
 const ABIME=new Set(); // quelques fichiers de l'archive sont vides : on prend l'image suivante
-const TIF=new Map(),BLK=new Map(),SCN=new Map(),SNW=new Map();let blkSize=0;
+const TIF=new Map(),BLK=new Map(),SCN=new Map();let blkSize=0;
 const part=async(u,a,b)=>{const r=await fetch(u,{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206)throw new Error(r.status);return r.arrayBuffer()};
 const once=(m,k,f)=>{if(!m.has(k)){const p=f();m.set(k,p);p.catch(()=>m.delete(k))}return m.get(k)};
 // En-tête d'un GeoTIFF optimisé : la grille pleine résolution puis ses réductions
@@ -49,7 +49,7 @@ const block=(u,l,i)=>{const k=u+l+'/'+i;if(BLK.has(k)){const v=BLK.get(k);BLK.de
  const v={size:0};v.p=(async()=>{const q=(await tif(u))[l],W=q.t*q.n,N=W*q.t,a=q.at[i],A=q.bits===16?new Uint16Array(N):new Uint8Array(N);if(!q.len[i])return A;
   const s=new Blob([await part(u,a,a+q.len[i]-1)]).stream().pipeThrough(new DecompressionStream('deflate')),b=await new Response(s).arrayBuffer();A.set(q.bits===16?new Uint16Array(b,0,N):new Uint8Array(b,0,N));
   if(q.pre===2){const m=q.n;for(let y=0;y<q.t;y++)for(let x=y*W+m,e=(y+1)*W;x<e;x++)A[x]+=A[x-m]}
-  v.size=A.byteLength;blkSize+=v.size;for(const[j,o]of BLK){if(blkSize<3e7)break;if(j!==k&&o.size){blkSize-=o.size;BLK.delete(j)}}return A})();
+  v.size=A.byteLength;blkSize+=v.size;for(const[j,o]of BLK){if(blkSize<4.5e7)break;if(j!==k&&o.size){blkSize-=o.size;BLK.delete(j)}}return A})();
  v.p.catch(()=>BLK.delete(k));BLK.set(k,v);return v.p};
 // Longitude, latitude vers la projection UTM des images (WGS84)
 const utm=(zone,lo,la)=>{const r=Math.PI/180,f=la*r,l=(lo-(zone*6-183))*r,e=.00669438,p=e/(1-e),s=Math.sin(f),c=Math.cos(f),N=6378137/Math.sqrt(1-e*s*s),T=(s/c)**2,C=p*c*c,A=l*c;
@@ -62,45 +62,12 @@ const scenes=(lo,la,fresh)=>{const a=Math.floor(lo*2)/2,b=Math.floor(la*2)/2;ret
  const F=await Promise.all(spans(fresh).map(async([d,e,cloud])=>{const r=await fetch(STAC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],bbox:[a,b,a+.5,b+.5],limit:150,datetime:d+'/'+e,query:{'eo:cloud_cover':{lt:cloud}},fields:{include:['id','properties.eo:cloud_cover','properties.datetime','properties.proj:epsg','properties.proj:code','properties.s2:nodata_pixel_percentage','properties.view:sun_azimuth','properties.view:sun_elevation','assets.visual.href','assets.green.href','assets.visual.proj:transform'],exclude:['links']}})});if(!r.ok)throw new Error(r.status);return(await r.json()).features}));
  const seen=new Set();return F.flat().map(f=>{const p=f.properties,t=f.assets.visual['proj:transform'];return{id:f.id,mgrs:f.id.split('_')[1],day:p.datetime.slice(0,10),cloud:p['eo:cloud_cover'],vide:p['s2:nodata_pixel_percentage']||0,zone:+String(p['proj:epsg']||p['proj:code']).slice(-2),x:t[2],y:t[5],rgb:f.assets.visual.href,g:f.assets.green.href,az:p['view:sun_azimuth'],el:p['view:sun_elevation']}}).filter(s=>{const k=s.mgrs+s.day;return!seen.has(k)&&seen.add(k)})})};
 const rank=(s,fresh)=>{const t=Date.parse(s.day),age=(Date.now()-t)/864e5;return s.vide*.08+(fresh?s.cloud+age*1.5:s.cloud+age/365*2+Math.abs(t-Date.parse(s.day.slice(0,4)+'-03-10'))/864e5*.08)};
-// Rendu : exposition, saturation, teinte des ombres, force des détails
-const PH={k:.3,lo:.36,hi:1.2,sat:.9,exp:2.05,pow:.7,det:.95,dets:.1,blue:.44};
-const FILM=Uint8Array.from({length:4096},(_,i)=>Math.round(255*(1-Math.exp(-PH.exp*(i/1600)**PH.pow)))),film=v=>FILM[v<=0?0:v>=2.55?4095:v*1600|0];
 const terra=async(c,signal)=>{const im=await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`,signal,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),[,g]=sheet256();g.drawImage(im,0,0);im.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H};
 // Agrandit une grille de 256 valeurs de côté quand la tuile est plus fine que le relief disponible
 const zoomed=(G,f,i,j)=>{if(f===256)return G;const O=new Float32Array(65536),v=f/256;for(let y=0;y<256;y++){const Y=Math.max(0,Math.min(255,j*f+(y+.5)*v-.5)),b=Y|0,b1=Math.min(255,b+1)*256,q=Y-b;for(let x=0;x<256;x++){const X=Math.max(0,Math.min(255,i*f+(x+.5)*v-.5)),a=X|0,a1=Math.min(255,a+1),p=X-a,B=b*256;O[y*256+x]=(G[B+a]*(1-p)+G[B+a1]*p)*(1-q)+(G[b1+a]*(1-p)+G[b1+a1]*p)*q}}return O};
-// Lumière reçue par chaque pente au moment de la photo. Les images publiées sont « corrigées du relief », ce qui grise les versants à l'ombre : on rétablit les ombres naturelles.
-const sunlit=async c=>{const[q,f,i,j]=up(c,14),H=await terra(q),w=wide(q.z,q.y),R=q.z>13?3:q.z>12?2:1,gx=new Float32Array(65536),gy=new Float32Array(65536); // écart large : pas de rayures dues au pas des altitudes
- for(let y=0;y<256;y++){const e=Math.max(0,y-R),d=Math.min(255,y+R),ky=1/((d-e)*w);for(let x=0;x<256;x++){const a=Math.max(0,x-R),b=Math.min(255,x+R),o=y*256+x;gx[o]=(H[y*256+b]-H[y*256+a])/((b-a)*w);gy[o]=(H[d*256+x]-H[e*256+x])*ky}}
- return(az,el)=>{const A=az*Math.PI/180,E=el*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),F=new Float32Array(65536);for(let o=0;o<65536;o++){const p=gx[o],q=gy[o],v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);F[o]=Math.max(PH.lo,Math.min(PH.hi,(Math.max(0,v)+PH.k)/(sz+PH.k)))}return zoomed(F,f,i,j)}};
-// Finesse de l'image lue : là où la photo aérienne apporte les détails, une réduction suffit et pèse quatre fois moins
-const level=(c,o)=>Math.max(o.d3?1:0,Math.min(4,(cover(SHAPES.it,c)==='full'||(o.d3?c.z===13:c.z>12)?14:15)-c.z));
-const satNeige=async(c,o)=>{const n=2**c.z,S=256,[t,g]=sheet256(),I=g.createImageData(S,S),D=I.data;
- const at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],light=sunlit(c).catch(()=>null),all=new Map();
- for(const l of await Promise.all((c.z>10?[[.5,.5],[0,0],[1,0],[0,1],[1,1]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),o.fresh))))for(const s of l)if(!ABIME.has(s.id))all.set(s.id,s);
- const lv=level(c,o),G=8,st=S/G;let hole=S*S,tries=0;
- for(const s of[...all.values()].sort((a,b)=>rank(a,o.fresh)-rank(b,o.fresh))){if(hole<(tries?40:1)||tries>15)break;
-  const P=[];let hit=false;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at(i/G,j/G)),a=(x-s.x)/10,b=(s.y-y)/10;P.push(a,b);if(a>=0&&b>=0&&a<10980&&b<10980)hit=true}
-  if(!hit)continue;
-  // Cette image recouvre-t-elle un endroit encore vide ? Sinon, inutile de la charger
-  if(tries){let use=false;for(let j=0;j<S&&!use;j+=8)for(let i=0;i<S;i+=8){if(D[(j*S+i)*4+3])continue;const q=((j/st|0)*(G+1)+(i/st|0))*2,a=P[q]+(P[q+2]-P[q])*(i%st)/st,b=P[q+1]+(P[q+(G+1)*2+1]-P[q+1])*(j%st)/st;if(a>=0&&b>=0&&a<10980&&b<10980){use=true;break}}if(!use)continue}
-  tries++;let H,K;try{[H,K]=await Promise.all([tif(s.rgb),tif(s.g)])}catch(e){if(e.message==='tiff')ABIME.add(s.id);else t.miss=true;continue}
-  const h=H[lv],k=K[lv],fx=h.w/10980,X=new Float32Array(S*S).fill(-1),Y=new Float32Array(S*S),ch=Math.ceil(h.w/h.t),ck=Math.ceil(k.w/k.t),W=h.w-1,need=new Set(),nk=new Set();let lx=1e9,ly=1e9,hx=-1,hy=-1;
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const o=y*S+x;if(D[o*4+3])continue;const i=x/st|0,j=y/st|0,u=x/st-i+.5/st,v=y/st-j+.5/st,q=(j*(G+1)+i)*2,w=q+(G+1)*2,m=(1-u)*(1-v),m1=u*(1-v),m2=(1-u)*v,m3=u*v;
-   const a=(P[q]*m+P[q+2]*m1+P[w]*m2+P[w+2]*m3)*fx-.5,b=(P[q+1]*m+P[q+3]*m1+P[w+1]*m2+P[w+3]*m3)*fx-.5;if(a<-.5||b<-.5||a>W+.5||b>W+.5)continue;const A=a<0?0:a>W?W:a,B=b<0?0:b>W?W:b;X[o]=A;Y[o]=B;if(A<lx)lx=A;if(A>hx)hx=A;if(B<ly)ly=B;if(B>hy)hy=B}
-  if(hx<0)continue;for(const[z,t,n]of[[need,h.t,ch],[nk,k.t,ck]])for(let b=ly/t|0;b<=(Math.min(W,(hy|0)+1)/t|0);b++)for(let a=lx/t|0;a<=(Math.min(W,(hx|0)+1)/t|0);a++)z.add(b*n+a);
-  const A={},B={};try{await Promise.all([...[...need].map(async i=>{A[i]=await block(s.rgb,lv,i)}),...[...nk].map(async i=>{B[i]=await block(s.g,lv,i)})])}catch{t.miss=true;continue}
-  // Teinte de l'image couleur, luminosité de la bande verte : la neige n'est pas brûlée. Interpolé entre les quatre pixels voisins.
-  const li=await light,F=li&&s.el?li(s.az,s.el):null,ht=h.t,kt=k.t;let R0=0,G0=0,L0=0,Q=0;
-  const add=(a,b,f)=>{const q=((b%ht)*ht+a%ht)*3,T=A[(b/ht|0)*ch+(a/ht|0)],r=T[q],v=T[q+1],l=T[q+2];if(!r&&!v&&!l)return;const e=B[(b/kt|0)*ck+(a/kt|0)][(b%kt)*kt+a%kt]*f*1e-4,w=v>248?0:PH.sat,m=(r+4)/(v+4),p=(l+4)/(v+4);
-   R0+=e*(1-w+w*(m>2?2:m));G0+=e;L0+=e*(1-w+w*(p>1.8?1.8:p));Q+=f};
-  for(let o=0;o<S*S;o++){const x=X[o];if(x<0)continue;const y=Y[o],a=x|0,b=y|0,u=x-a,v=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b;R0=G0=L0=Q=0;const p=(1-u)*(1-v),q=u*(1-v),r=(1-u)*v,z=u*v;if(p>0)add(a,b,p);if(q>0)add(a1,b,q);if(r>0)add(a,b1,r);if(z>0)add(a1,b1,z);if(Q<.01)continue;
-   const i=o*4,l=F?F[o]:1,e=l/Q,d=l<1?(1-l)*PH.blue:0;D[i]=film(R0*e*(1-d));D[i+1]=film(G0*e);D[i+2]=film(L0*e*(1+d));D[i+3]=255;hole--;if(o===32896)t.day=s.day}}
- if(hole===S*S)throw new Error('image');
- // Derniers vides : mosaïque Sentinel-2 sans nuages
- if(hole>40)try{const[q,f,i,j]=up(c,14),[,b]=sheet256();b.drawImage(await fetchTile(EOX[1](q)),i*f,j*f,f,f,0,0,S,S);const E=b.getImageData(0,0,S,S).data;for(let o=0;o<D.length;o+=4)if(!D[o+3]){D[o]=E[o];D[o+1]=E[o+1];D[o+2]=E[o+2];D[o+3]=255}}catch{t.miss=true}
- g.putImageData(I,0,0);return t};
 // ---------- Rendu net : la photo aérienne nationale, enneigée d'après le satellite ----------
-// Le satellite dit, tous les 10 à 20 m, quelle part du sol est sous la neige et dans quelle lumière ; la photo aérienne dit où sont les rochers, les arbres et les toits.
+// Le satellite dit, tous les 10 à 20 m, où est la neige, dans quelle lumière et de quelle couleur ; la photo aérienne dit où sont les rochers, les arbres et les toits.
+// Traitement « ombres éclaircies », choisi par Thibault le 24 décembre 2026. Version d'étude : atelier/essais/satellite-hiver
 const doux=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t)};
 const flou=(A,Z,r)=>{if(r<1)return A;const O=new Float32Array(Z*Z),T=new Float32Array(Z*Z),q=1/(2*r+1),M=Z-1;for(let y=0;y<Z;y++){const o=y*Z;let s=A[o]*r;for(let x=0;x<=r;x++)s+=A[o+(x<M?x:M)];for(let x=0;x<Z;x++){T[o+x]=s*q;const i=x+r+1,j=x-r;s+=A[o+(i<M?i:M)]-A[o+(j>0?j:0)]}}
  for(let x=0;x<Z;x++){let s=T[x]*r;for(let y=0;y<=r;y++)s+=T[(y<M?y:M)*Z+x];for(let y=0;y<Z;y++){O[y*Z+x]=s*q;const i=y+r+1,j=y-r;s+=T[(i<M?i:M)*Z+x]-T[(j>0?j:0)*Z+x]}}return O};
@@ -116,60 +83,88 @@ const haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,
 // Clarté (0 à 1) d'une tuile de photo aérienne ; -1 hors des trois pays
 const clair=(z,x,y)=>{garde(PIX,60);return once(PIX,z+'/'+x+'/'+y,async()=>{const t=await assemble(SOL,{z,x,y});if(t.miss)throw new Error('photo');let D;if(t.getContext)D=t.getContext('2d').getImageData(0,0,256,256).data;else{const[,g]=sheet256();g.drawImage(t,0,0);t.close?.();D=g.getImageData(0,0,256,256).data}
  const Y=new Float32Array(65536);for(let k=0;k<65536;k++)Y[k]=D[k*4+3]<255?-1:(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;return Y})};
-// Manteau neigeux d'une tuile (zoom 14 au plus) : part enneigée et lumière. Bandes verte et infrarouge moyen : la neige brille dans l'une et pas dans l'autre.
-const manteau=async(c,fresh,fin)=>{const n=2**c.z,m=32,S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),V=new Float32Array(N),K=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map(),res=wide(c.z,c.y);let miss=false,day='',az=0,el=0;
+// Adoucit à peu près comme un flou gaussien ; e et res en mètres
+const gau=(A,S,e,res)=>{const r=Math.round(1.1*e/res);return r<1?A:flou(flou(A,S,r),S,r)};
+const borne=(x,a,b)=>x<a?a:x>b?b:x;
+// Courbe d'exposition : garde du dessin dans la neige la plus claire
+const ton=x=>{x=(x>0?x:0)/1.25;return(x>.8?.8+.2*Math.tanh((x-.8)*4.5):x)**(1/1.9)};
+// Lumière reçue par chaque pente au passage du satellite. Les images publiées sont « corrigées du relief », ce qui grise les versants à l'ombre : on rétablit les ombres naturelles.
+const soleil=(h,S,res,az,el)=>{const A=(az||158)*Math.PI/180,E=(el||42)*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),w=1/(2*res),B=new Float32Array(S*S).fill(1);
+ if(h)for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,p=(h[x<S-1?k+1:k]-h[x?k-1:k])*w,q=(h[y<S-1?k+S:k]-h[y?k-S:k])*w,v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);B[k]=borne(((v>0?v:0)+.3)/(sz+.3),.36,1.25)}return B};
+// Manteau neigeux d'une tuile (zoom 14 au plus) et de ses abords : part enneigée, clarté et couleur. La neige brille dans la bande verte et pas dans l'infrarouge moyen.
+// Nuages au-dessus du secteur (carré d'environ 14 km), et non sur toute l'image de 110 km : tout le secteur garde ainsi la même date dès qu'une image y est dégagée
+const CIEL=new Map(),SCL=u=>u.replace(/B03(\.\w+)$/,'SCL$1');
+const ciel=(s,q)=>{garde(CIEL,400);return once(CIEL,s.id+'/'+q.x+'/'+q.y,async()=>{const n=2**q.z,L=await tif(SCL(s.g));let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=330)lv++;const{w,t}=L[lv],ch=Math.ceil(w/t);let nu=0,vu=0;
+ for(let j=0;j<24;j++)for(let i=0;i<24;i++){const[x,y]=utm(s.zone,lngOf((q.x+(i+.5)/24)/n),latOf((q.y+(j+.5)/24)/n)),a=Math.floor((x-s.x)/109800*w),b=Math.floor((s.y-y)/109800*w);if(a<0||b<0||a>=w||b>=w)continue;const v=(await block(SCL(s.g),lv,(b/t|0)*ch+(a/t|0)))[(b%t)*t+a%t];if(!v)continue;vu++;if(v===8||v===9)nu++}
+ return vu<30?null:100*nu/vu})};
+const trier=async(A,c,fresh)=>{A.sort((a,b)=>rank(a,fresh)-rank(b,fresh));if(!fresh||c.z<11)return A;const[q]=up(c,11),T=A.slice(0,10),N=await Promise.all(T.map(s=>ciel(s,q).catch(()=>null)));
+ const R=T.map((s,i)=>({s,r:N[i]===null?1e3+i:N[i]*3+(Date.now()-Date.parse(s.day))/864e5*1.5+s.vide*.02}));return[...R.sort((a,b)=>a.r-b.r).map(o=>o.s),...A.slice(10)]};
+const manteau=async(c,fresh)=>{const n=2**c.z,res=wide(c.z,c.y),m=borne(Math.ceil(530/res),16,80),S=256+2*m,N=S*S,F=new Float32Array(N).fill(-1),K=new Float32Array(N),V=new Float32Array(N),R=[0,1,2].map(()=>new Float32Array(N)),W=new Float32Array(N),at=(a,b)=>[lngOf((c.x+a)/n),latOf((c.y+b)/n)],e=m/256,all=new Map();let miss=false,day='';
  for(const l of await Promise.all((c.z>10?[[.5,.5],[-e,-e],[1+e,-e],[-e,1+e],[1+e,1+e]]:[0,.5,1].flatMap(a=>[0,.5,1].map(b=>[a,b]))).map(q=>scenes(...at(...q),fresh))))for(const s of l)if(!ABIME.has(s.id))all.set(s.id,s);
- const G=8,st=S/G,late=new Float32Array(N).fill(-1);let hole=N,tries=0;
- for(const s of[...all.values()].sort((a,b)=>rank(a,fresh)-rank(b,fresh))){if(hole<(tries?N*.012:1)||tries>9)break;
+ const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).then(h=>gau(h,S,30,res)).catch(()=>{miss=true;return null});
+ const G=8,st=S/G,late=new Uint8Array(N);let hole=N,tries=0;
+ for(const s of await trier([...all.values()],c,fresh)){if(hole<(tries?N*.012:1)||tries>9)break;
   const P=[];let lx=9,ly=9,hx=-9,hy=-9;for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){const[x,y]=utm(s.zone,...at((i*st-m)/256,(j*st-m)/256)),a=(x-s.x)/109800,b=(s.y-y)/109800;P.push(a,b);if(a<lx)lx=a;if(a>hx)hx=a;if(b<ly)ly=b;if(b>hy)hy=b}
   if(hx<0||hy<0||lx>=1||ly>=1)continue;const pos=(x,y,o)=>{const u=x/st,v=y/st,i=u|0,j=v|0,p=u-i,q=v-j,z=(j*(G+1)+i)*2+o,w=z+(G+1)*2;return(P[z]*(1-p)+P[z+2]*p)*(1-q)+(P[w]*(1-p)+P[w+2]*p)*q};
   if(tries){let use=false;for(let y=4;y<S&&!use;y+=8)for(let x=4;x<S;x+=8){if(F[y*S+x]>=0)continue;const a=pos(x,y,0),b=pos(x,y,1);if(a>=0&&b>=0&&a<1&&b<1){use=true;break}}if(!use)continue}
-  tries++;const R=[];try{for(const[u,min]of[[s.g,fin?10:20],[s.g.replace(/B03(\.\w+)$/,'B11$1'),20]]){const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
-   for(let b=cl(ly*q.w-1)/q.t|0;b<=(cl(hy*q.w+1)/q.t|0);b++)for(let a=cl(lx*q.w-1)/q.t|0;a<=(cl(hx*q.w+1)/q.t|0);a++){const i=b*ch+a;J.push(block(u,lv,i).then(d=>{A[i]=d}))}await Promise.all(J);R.push({w:q.w,W,ch,t:q.t,A})}}catch(e){if(e.message==='tiff')ABIME.add(s.id);else miss=true;continue}
+  tries++;const T=[],bande=b=>s.g.replace(/B03(\.\w+)$/,b+'$1');
+  // Vert au plus fin (10 m), les autres bandes à 20 m : la clarté vient du vert, la couleur des rapports entre bandes
+  try{for(const[u,min]of[[s.g,10],[bande('B11'),20],[bande('B04'),20],[bande('B02'),20],[s.g,20],[bande('SCL'),20]]){const L=await tif(u);let lv=0;while(lv<L.length-1&&109800/L[lv+1].w<=Math.max(min,res*1.6)+.5)lv++;const q=L[lv],W=q.w-1,ch=Math.ceil(q.w/q.t),A={},J=[],cl=v=>v<0?0:v>W?W:v;
+   for(let b=cl(ly*q.w-1)/q.t|0;b<=(cl(hy*q.w+1)/q.t|0);b++)for(let a=cl(lx*q.w-1)/q.t|0;a<=(cl(hx*q.w+1)/q.t|0);a++){const i=b*ch+a;J.push(block(u,lv,i).then(d=>{A[i]=d}))}await Promise.all(J);T.push({w:q.w,W,ch,t:q.t,A})}}catch(e){if(e.message==='tiff')ABIME.add(s.id);else miss=true;continue}
   const get=({w,W,ch,t,A},u,v)=>{let x=u*w-.5,y=v*w-.5;x=x<0?0:x>W?W:x;y=y<0?0:y>W?W:y;const a=x|0,b=y|0,p=x-a,r=y-b,a1=a<W?a+1:a,b1=b<W?b+1:b,i=(b/t|0)*ch,i1=(b1/t|0)*ch,j=a/t|0,j1=a1/t|0,k=(b%t)*t,k1=(b1%t)*t;return(A[i+j][k+a%t]*(1-p)+A[i+j1][k+a1%t]*p)*(1-r)+(A[i1+j][k1+a%t]*(1-p)+A[i1+j1][k1+a1%t]*p)*r};
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x;if(F[k]>=0)continue;const a=pos(x+.5,y+.5,0),b=pos(x+.5,y+.5,1);if(a<0||b<0||a>=1||b>=1)continue;const g=get(R[0],a,b);if(!g)continue;const i=get(R[1],a,b),d=(g-i)/(g+i+1),f=Math.max(0,Math.min(1,(d-.05)/.42))*Math.max(0,Math.min(1,(g-150)/500));
-   if(g>2600&&d<.32){if(late[k]<0){late[k]=f;V[k]=g*1e-4}continue} // brillant sans être de la neige : un nuage, sans doute
-   F[k]=f;K[k]=doux(.62,.82,d);V[k]=g*1e-4;hole--;if(!el&&k>N*.45){day=s.day;az=s.az;el=s.el}}}
- if(hole===N&&!late.some(v=>v>=0))throw new Error('image');for(let k=0;k<N;k++)if(F[k]<0)F[k]=late[k]<0?0:late[k];
- // Lumière : pente vue du soleil au moment de la photo, adoucie
- const H=await nappe(haut,Math.max(0,c.z-1),c,256,m).catch(()=>null),E=(el||42)*Math.PI/180,A=(az||158)*Math.PI/180,sx=Math.cos(E)*Math.sin(A),sy=-Math.cos(E)*Math.cos(A),sz=Math.sin(E),B=new Float32Array(N).fill(1);
- if(H){const h=flou(flou(H,S,Math.max(1,Math.round(7/res))),S,Math.max(1,Math.round(7/res))),w=1/(2*res);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,p=(h[x<S-1?k+1:k]-h[x?k-1:k])*w,q=(h[y<S-1?k+S:k]-h[y?k-S:k])*w,v=(sz-p*sx-q*sy)/Math.sqrt(1+p*p+q*q);B[k]=Math.min(1.25,(Math.max(0,v)+PH.k)/(sz+PH.k))}}
- const L=new Float32Array(N);for(let k=0;k<N;k++)L[k]=film(V[k]*B[k])/255;
- // Part enneigée : pixel satellite comparé à la neige la plus claire des environs. Lumière : celle de la neige seule, ombres portées comprises.
- const r1=Math.max(1,Math.round(35/res)),r2=Math.max(1,Math.round(30/res)),ref=flou(maxi(L,S,r1),S,r2),moy=flou(L,S,Math.round(8/res)),J=new Float32Array(N),part=new Float32Array(N),lum=new Float32Array(N),sol=new Float32Array(N);
- for(let k=0;k<N;k++)J[k]=V[k]*B[k];const Jm=flou(J,S,Math.round(6/res)),Jr=flou(maxi(J,S,r1),S,r2);
- for(let k=0;k<N;k++){const q=moy[k]/Math.max(.12,ref[k]);const s=K[k];part[k]=F[k]*(s+(1-s)*doux(.28,.8,q));const t=Math.max(s,doux(.8,.95,q)),e=Jm[k]*t+Jr[k]*(1-t);lum[k]=Math.min(1,(e/NT.exp)**NT.gam);sol[k]=Math.max(lum[k]*.9,.3+.55*Math.min(1.1,B[k])*(1-.5*F[k]))}
- return{part,lum,sol,S,m,day,miss}};
-const RAMPE=[[48,57,74],[98,115,140],[152,167,188],[211,217,226],[254,253,250]];
-const TEINTE=Uint8Array.from({length:768},(_,i)=>{const v=(i/3|0)/255*4,a=Math.min(3,v|0),t=v-a;return Math.round(RAMPE[a][i%3]*(1-t)+RAMPE[a+1][i%3]*t)});
-const NT={mic:.6,rk:.9,sat:.78,bord:.35,exp:1.28,gam:.74,con:1.12};
+  // Classement fourni avec l'image : 8 et 9 sont des nuages. On prend alors une image plus ancienne, où l'endroit est dégagé
+  const nuage=({w,W,ch,t,A},u,v)=>{const x=Math.min(W,u*w|0),y=Math.min(W,v*w|0),n=A[(y/t|0)*ch+(x/t|0)][(y%t)*t+x%t];return n===8||n===9};
+  const B=soleil(H,S,res,s.az,s.el),gd=borne(.3+((s.el||42)-22)*.0075,.3,.45);let pris=0;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x;if(F[k]>=0)continue;const a=pos(x+.5,y+.5,0),b=pos(x+.5,y+.5,1);if(a<0||b<0||a>=1||b>=1)continue;const g=get(T[0],a,b);if(!g)continue;const i=get(T[1],a,b),d=(g-i)/(g+i+1),f=borne((d-.05)/.42,0,1)*borne((g-150)/500,0,1),voile=g>2600&&d<.32||nuage(T[5],a,b); // brillant sans être de la neige : un nuage aussi, sans doute
+   if(voile&&late[k])continue;const g2=Math.max(get(T[4],a,b),20),o=B[k]*g*1e-4;
+   V[k]=g*1e-4;K[k]=d;W[k]=gd;R[0][k]=o*Math.min(4,get(T[2],a,b)/g2);R[1][k]=o;R[2][k]=o*Math.min(4,get(T[3],a,b)/g2);
+   if(voile){late[k]=1;continue}F[k]=f;late[k]=0;hole--;pris++}
+  if(!day&&pris>N*.45)day=s.day}
+ if(hole===N&&!late.some(v=>v))throw new Error('image');
+ // Endroits sans aucune image : signalés, puis remplis par la mosaïque sans nuages
+ const nul=new Uint8Array(N);let trou=false;for(let k=0;k<N;k++)if(F[k]<0){F[k]=0;if(!late[k]){nul[k]=1;trou=true;R[0][k]=R[1][k]=R[2][k]=.1;W[k]=.45}}
+ // Ombres éclaircies : l'écart de clarté entre versants est réduit, le dessin fin un peu renforcé
+ const X=new Float32Array(N),X2=new Float32Array(N),r=Math.max(1,Math.round(205/res));for(let k=0;k<N;k++){const y=Math.max(.004,.2126*R[0][k]+.7152*R[1][k]+.0722*R[2][k]);X[k]=Math.log2(y);X2[k]=X[k]*X[k]}
+ const mo=flou(X,S,r),ca=flou(X2,S,r),pa=new Float32Array(N),pb=new Float32Array(N);for(let k=0;k<N;k++){const v=Math.max(0,ca[k]-mo[k]*mo[k]);pa[k]=v/(v+.5);pb[k]=mo[k]*(1-pa[k])}
+ const ga=flou(pa,S,r),gb=flou(pb,S,r),ref=Math.log2(.85),lum=new Float32Array(N),C=[0,1,2].map(()=>new Float32Array(N)),ombre=new Float32Array(N);
+ for(let k=0;k<N;k++){const b=ga[k]*X[k]+gb[k],y=2**(ref+(b-ref)*W[k]+(X[k]-b)*1.25),Y=2**X[k],c0=R[0][k]/Y,c1=R[1][k]/Y,c2=R[2][k]/Y,bl=c2/Math.max(c0,.05),q=(.25+.65*borne((Y-.02)/.1,0,1))*(1-.5*doux(1.05,1.5,bl)); // neige à l'ombre : bleu du ciel, adouci
+  const a=ton(y*(1+(c0-1)*q)),d=ton(y*(1+(c1-1)*q)),e=ton(y*(1+(c2-1)*q)),l=Math.max(.02,.2126*a+.7152*d+.0722*e);lum[k]=l;C[0][k]=a/l;C[1][k]=d/l;C[2][k]=e/l;ombre[k]=doux(1.12,1.35,R[2][k]/Math.max(R[0][k],1e-4))}
+ // Part enneigée : au soleil, comparée à la neige la plus claire des environs ; à l'ombre (lumière bleue du ciel), à la neige à l'ombre des environs
+ const om=gau(ombre,S,10,res),px=d=>Math.max(1,Math.round(d/res)),vo=new Float32Array(N);for(let k=0;k<N;k++)vo[k]=om[k]>.5?V[k]:0;
+ const clr=gau(maxi(lum,S,px(30)),S,30,res),so=gau(maxi(vo,S,px(50)),S,40,res),part=new Float32Array(N);
+ for(let k=0;k<N;k++){const q=lum[k]/clr[k],t=doux(.72,.9,K[k])*doux(.2,.6,q),p=t+(1-t)*doux(.35,.92,q);part[k]=F[k]*(p*(1-om[k])+doux(.42,.85,V[k]/Math.max(so[k],.02))*om[k])}
+ return{part,lum,coul:C.map(A=>gau(A,S,12,res)),nul:trou?nul:null,S,m,day,miss}};
+// Lecture d'une grille entre ses points
+const bl=(G,w,X,V)=>{const a=X|0,b=V|0,p=X-a,r=V-b,k=b*w+a;return(G[k]*(1-p)+G[k+1]*p)*(1-r)+(G[k+w]*(1-p)+G[k+w+1]*p)*r};
+// Neige ou sol en un point de la photo : clarté du mélange. h : écart à la clarté moyenne mo des environs, v : variance, p : part enneigée
+const meler=(y,mo,v,p)=>{const h=y-mo,q=borne(p,.003,.997),plein=doux(.78,.97,p); // neige continue : la photo d'été ne doit presque plus y passer
+ let al=doux(.02,.08,p)/(1+Math.exp(-(h/Math.sqrt(v+6e-4)+.59*Math.log(q/(1-q)))/.6));al+=(1-al)*plein;return[al*.93*(1+.35*borne(h/(mo+.12),-.4,.25)*(1-plein))+(1-al)*(.04+.62*y),al]};
 const neige=async(c,o,signal)=>{const old=()=>assemble([...PHOTO,EOX],c,signal).then(t=>{t.miss=true;return t});if(c.z<9)return fetchTile(EOX[1](c),signal);
- const n=o.n,Z=256*n,seul=c.z<11||['fr','ch','it'].every(p=>cover(SHAPES[p],c)==='none');
- const sat=()=>{garde(SNW,12);return once(SNW,[!!o.fresh,!!o.d3,c.z,c.x,c.y].join('/'),()=>satNeige(c,o))};
- if(seul){let s;try{s=await sat()}catch{return old()}const[t,g]=sheet256(Z);g.drawImage(s,0,0,Z,Z);t.day=s.day;t.miss=!!s.miss;return t}
- const[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
+ const n=o.n,Z=256*n,seul=c.z<11||['fr','ch','it'].every(p=>cover(SHAPES[p],c)==='none'),[q,f,i0,j0]=up(c,14),d=Math.log2(n);garde(MANT,14);
  const photo=async()=>{const[t,g]=sheet256(Z),O=[];for(let i=0;i<n;i++)for(let j=0;j<n;j++)O.push(assemble(SOL,{z:c.z+d,x:c.x*n+i,y:c.y*n+j},signal).then(p=>{g.drawImage(p,i*256,j*256);if(p.miss)t.miss=true;p.close?.()}));await Promise.all(O);return t};
- const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,Rm=Math.max(1,Math.round(22*Nm/(res*Z))),mm=4*Rm+2;
- const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,c.z>14,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh,c.z>14)),photo(),nappe(clair,zm,c,Nm,mm)]);
+ const res=wide(c.z,c.y)/n,zm=c.z>14?c.z-1:c.z,Nm=c.z>14?128:256,rm=res*Z/Nm,Rm=Math.max(1,Math.round(22/rm)),mm=4*Rm+4;
+ const[a,b,e]=await Promise.allSettled([once(MANT,[!!o.fresh,q.z,q.x,q.y].join('/'),()=>manteau(q,o.fresh)),seul?sheet256(Z)[0]:photo(),seul?null:nappe(clair,zm,c,Nm,mm)]);
  if(signal?.aborted)throw new Error('annulé');if(a.status==='rejected'||b.status==='rejected')return old();
- const M=a.value,t=b.value,g=t.getContext('2d'),I=g.getImageData(0,0,Z,Z),D=I.data,A=new Float32Array(Z*Z);t.day=M.day;t.miss=!!t.miss||M.miss||e.status==='rejected';let vide=false;
- for(let k=0;k<Z*Z;k++)A[k]=(D[k*4]*.3+D[k*4+1]*.59+D[k*4+2]*.11)/255;const Y=flou(A,Z,Math.round(.8/res));
- // Clarté moyenne et contraste autour de chaque point, calculés sur une photo réduite qui déborde de la tuile : pas de raccord visible
- const W=Nm+2*mm,C=e.status==='fulfilled'?e.value:flou(new Float32Array(W*W).fill(.45),W,1),m1=flou(flou(C,W,Rm),W,Rm),v0=new Float32Array(W*W);for(let k=0;k<W*W;k++)v0[k]=(C[k]-m1[k])**2;const v1=flou(flou(v0,W,Rm),W,Rm);
- const bl=(G,w,X,V)=>{const a=X|0,b=V|0,p=X-a,r=V-b,k=b*w+a;return(G[k]*(1-p)+G[k+1]*p)*(1-r)+(G[k+w]*(1-p)+G[k+w+1]*p)*r},fs=f/Z,fm=Nm/Z;
- for(let y=0;y<Z;y++){const Vs=M.m+j0*f+(y+.5)*fs-.5,Vm=mm+(y+.5)*fm-.5;for(let x=0;x<Z;x++){const k=y*Z+x,i=k*4;if(D[i+3]<255){vide=true;continue}
-  const Xs=M.m+i0*f+(x+.5)*fs-.5,Xm=mm+(x+.5)*fm-.5,p=bl(M.part,M.S,Xs,Vs),l=bl(M.lum,M.S,Xs,Vs),h=Y[k]-bl(m1,W,Xm,Vm),mo=Y[k]-h;
-  let al=p<.012?0:p>.985?1:1/(1+Math.exp(-(h/Math.sqrt(bl(v1,W,Xm,Vm)*1.5+7e-4)+.59*Math.log(p/(1-p)))/NT.bord));
-  const r=h/(mo+.12),mic=1+NT.mic*(r<-.5?-.5:r>.25?.25:r),T=(Math.max(0,Math.min(1,l*mic))*255|0)*3,s=(.36+.74*bl(M.sol,M.S,Xs,Vs))*NT.rk*(.35+A[k])**(NT.con-1)*1.05,w=A[k]*255*(1-NT.sat);
-  for(let z=0;z<3;z++)D[i+z]=al*TEINTE[T+z]+(1-al)*(D[i+z]*NT.sat+w)*s}}
+ const M=a.value,t=b.value,g=t.getContext('2d'),I=g.getImageData(0,0,Z,Z),D=I.data,fs=f/Z,fm=Nm/Z,W=Nm+2*mm;t.day=M.day;t.miss=!!t.miss||M.miss||e.status==='rejected';let vide=false;
+ // Clarté moyenne, contraste et mélange autour de chaque point, calculés sur une photo réduite qui déborde de la tuile : pas de raccord visible
+ const C=e.status==='fulfilled'&&e.value,net=!!C;let m1,v1,bas;
+ if(net){for(let k=0;k<W*W;k++)if(C[k]<0)C[k]=.45;m1=flou(flou(C,W,Rm),W,Rm);const v0=new Float32Array(W*W);for(let k=0;k<W*W;k++)v0[k]=(C[k]-m1[k])**2;v1=flou(flou(v0,W,Rm),W,Rm);bas=new Float32Array(W*W);
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const k=y*W+x,X=M.m+i0*f+(x-mm+.5)*f/Nm-.5,Y=M.m+j0*f+(y-mm+.5)*f/Nm-.5;bas[k]=meler(C[k],m1[k],v1[k],bl(M.part,M.S,X,Y))[0]}
+  bas=flou(bas,W,Math.round(5/rm))}
+ for(let y=0;y<Z;y++){const Vs=M.m+j0*f+(y+.5)*fs-.5,Vm=mm+(y+.5)*fm-.5;for(let x=0;x<Z;x++){const i=(y*Z+x)*4,Xs=M.m+i0*f+(x+.5)*fs-.5;
+  if(M.nul&&M.nul[Math.round(Vs)*M.S+Math.round(Xs)]){if(seul||D[i+3]<255){D[i+3]=0;vide=true}continue}
+  const l=bl(M.lum,M.S,Xs,Vs);let k=1,al=1,P=null;
+  // Moyenné sur 10 m, le résultat redonne l'image satellite. La couleur vient d'elle ; celle de la photo ne teinte qu'un peu ce qui n'est pas enneigé
+  if(net&&D[i+3]===255){const Xm=mm+(x+.5)*fm-.5,Y=(D[i]*.3+D[i+1]*.59+D[i+2]*.11)/255,r=meler(Y,bl(m1,W,Xm,Vm),bl(v1,W,Xm,Vm),bl(M.part,M.S,Xs,Vs));k=borne(r[0]/Math.max(.03,bl(bas,W,Xm,Vm)),.25,1.9);al=r[1];P=Math.max(.05,Y)*255}
+  for(let z=0;z<3;z++)D[i+z]=255*l*bl(M.coul[z],M.S,Xs,Vs)*k*(P?1+(borne(D[i+z]/P,.7,1.4)-1)*.35*(1-al):1);D[i+3]=255}}
  g.putImageData(I,0,0);
- if(vide)try{const s=await sat();g.globalCompositeOperation='destination-over';g.drawImage(s,0,0,Z,Z);g.globalCompositeOperation='source-over'}catch{t.miss=true}
+ if(vide)try{const[Q,F,i,j]=up(c,14);g.globalCompositeOperation='destination-over';g.drawImage(await fetchTile(EOX[1](Q)),i*F,j*F,F,F,0,0,Z,Z);g.globalCompositeOperation='source-over'}catch{t.miss=true}
  return t};
 
 // ---------- Altitudes de la vue 3D : LiDAR HD de l'IGN en France à partir du zoom 14, complété ailleurs par Terrain Tiles ----------
 const bil=async(l,c,signal)=>{const w=40075016.7/2**c.z,m=20037508.343,r=await fetch(`https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${l}&STYLES=normal&FORMAT=image/x-bil;bits=32&CRS=EPSG:3857&BBOX=${[c.x*w-m,m-(c.y+1)*w,(c.x+1)*w-m,m-c.y*w]}&WIDTH=256&HEIGHT=256`,{signal});if(!r.ok)throw new Error(r.status);const b=await r.arrayBuffer();if(b.byteLength!==262144)throw new Error('bil');return new Float32Array(b)};
 const relief3=async(c,signal)=>{const[q,f,i,j]=up(c,14),H=zoomed(await terra(q,signal),f,i,j),how=c.z<14?'none':cover(SHAPES.fr,c);let miss=false;
- if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c,signal);let n=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else n++;if(n<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e;miss=true}
+ if(how!=='none')for(const l of['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93','ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'])try{const F=await bil(l,c,signal);let n=0;for(let k=0;k<65536;k++)if(F[k]>1&&F[k]<4900&&Math.abs(F[k]-H[k])<600)H[k]=F[k];else n++;if(n<2e3||how==='edge')break}catch(e){if(signal?.aborted)throw e;miss=true}
  const[t,g]=sheet256(),I=g.createImageData(256,256),D=I.data;for(let k=0;k<65536;k++){const v=H[k]+32768,e=Math.floor(v);D[k*4]=e>>8;D[k*4+1]=e&255;D[k*4+2]=(v-e)*256;D[k*4+3]=255}g.putImageData(I,0,0);t.miss=miss;return t};
 
 // ---------- Hors sentier : chemin le plus logique sur le relief, du point a au point b, pour chaque pondération [montée, descente] ----------
@@ -192,7 +187,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
-const TUILES='grossecarte-tuiles-9',MAXT=1500;
+const TUILES='grossecarte-tuiles-10',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
  const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';

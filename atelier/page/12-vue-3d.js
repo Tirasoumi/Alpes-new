@@ -22,7 +22,7 @@ let due=0;const mirror=()=>{if(!three||!gl||due)return;due=requestAnimationFrame
  gl.setPaintProperty('connus','line-opacity',tracing?.5:.95);gl.setPaintProperty('routes','line-opacity',tracing?.45:1)})};
 const STYLE3=()=>{const ras=(k,max,min=0)=>({type:'raster',tiles:[tile3(k)],tileSize:256,minzoom:min,maxzoom:max}),geo={type:'geojson',data:FC([])},txt=(size,o={})=>({'text-font':['Noto Sans Bold'],'text-size':size,...o}),halo=(c,h)=>({'text-color':c,'text-halo-color':h,'text-halo-width':1.6}),nom=['coalesce',['get','name:fr'],['get','name']];
  return{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
- sources:{fond:ras('fond',18),pentes:ras('pentes',16,9),ski:ras('ski',16,9),hiking:ras('hiking',17,7),cycling:ras('cycling',17,7),mtb:ras('mtb',17,7),dem:{type:'raster-dem',tiles:[tile3('dem')],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Relief : IGN LiDAR HD, Terrain Tiles'},connus:geo,
+ sources:{fond:ras('fond',18),pentes:ras('pentes',16,9),ski:ras('ski',16,9),hiking:ras('hiking',17,7),cycling:ras('cycling',17,7),mtb:ras('mtb',17,7),dem:{type:'raster-dem',tiles:[tile3('dem')],encoding:'terrarium',tileSize:128,maxzoom:17,attribution:'Relief : IGN LiDAR HD, Terrain Tiles'},connus:geo,
   noms:{type:'vector',url:'https://tiles.openfreemap.org/planet'},pistes:geo,remontees:geo,stations:geo,abris:geo,enr:geo,routes:geo,trace:geo,etapes:geo,points:geo,moi:geo},
  terrain:{source:'dem',exaggeration:1},
  sky:{'sky-color':'#4f8fd0','horizon-color':'#d5e7f5','fog-color':'#dbe7ef','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.85},
