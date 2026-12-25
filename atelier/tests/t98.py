@@ -8,7 +8,7 @@ with sync_playwright() as p:
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,device_scale_factor=int(os.environ.get('DPR','1')));pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8124/index.html')
     pg.evaluate("([d,t])=>{localStorage.clear();localStorage.zC=JSON.stringify(d);localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage['alpes.mes.ok']='non'}",[{**D0,'al':{}},TH]);pg.reload();pg.wait_for_timeout(1200)
-    def ph(n):pg.wait_for_timeout(200);pg.screenshot(path=f'{OUT}/t95-{TH}-{n}.png')
+    def ph(n):pg.wait_for_timeout(200);pg.screenshot(path=f'{OUT}/t98-{TH}-{n}.png')
     kl=lambda:pg.inner_text('#kl');gd=lambda:pg.inner_text('#gd')
     dit('avertissement au départ',pg.inner_text('#sec'),'c’est toi qui décides','112','conditions d’utilisation');ph('avertissement');egal('par-dessus tout',pg.evaluate("!!document.elementFromPoint(195,300).closest('#sec')"),True);egal('liens à 44 px',pg.evaluate("[...document.querySelectorAll('#sec a')].every(a=>a.offsetHeight>=44)"),True);egal('déborde',pg.evaluate("sec.scrollWidth-sec.clientWidth"),0)
     pg.reload();pg.wait_for_timeout(1000);egal('revient tant qu’il n’est pas lu',pg.is_visible('#sec'),True);pg.click('#sek');egal('fermé',pg.is_visible('#sec'),False);pg.reload();pg.wait_for_timeout(1000);egal('une seule fois',pg.is_visible('#sec'),False)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     osm=lambda:pg.evaluate("document.querySelectorAll('.leaflet-control-attribution a[href*=\"openstreetmap.org/copyright\"]').length")
     for a,n in(('rando',0),('piste',1),('rando',0)):pg.evaluate("a=>{localStorage.zU='1';localStorage['alpes.connus']=JSON.stringify([a]);localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:[a]}}})}",a);pg.reload();pg.wait_for_timeout(1500);egal('OpenStreetMap cité, '+a,osm(),n)
     # Les deux pages
-    for u,MO in(('mentions',('Hébergement','GitHub, Inc.','Conditions d’utilisation','112','15 ans','Camptocamp.org','Signaler')),('confidentialite',('Qui est responsable','Combien de temps','Tes droits','CNIL','15 ans'))):
-      pg.goto(f'http://localhost:8124/{u}.html');dit(u,pg.inner_text('body'),*MO);egal('fond '+u,pg.evaluate("getComputedStyle(document.documentElement).backgroundColor"),'rgb(7, 26, 34)' if TH=='nuit' else 'rgb(255, 255, 255)');egal('déborde '+u,pg.evaluate("document.documentElement.scrollWidth-innerWidth"),0);pg.screenshot(path=f'{OUT}/t95-{TH}-{u}.png',full_page=True)
+    for u,MO in(('mentions',('Hébergement','GitHub, Inc.','Conditions d’utilisation','112','15 ans','Camptocamp.org','Signaler','Groupes et classements','répondent de ce choix')),('confidentialite',('Qui est responsable','Combien de temps','Tes droits','CNIL','15 ans'))):
+      pg.goto(f'http://localhost:8124/{u}.html');dit(u,pg.inner_text('body'),*MO);egal('fond '+u,pg.evaluate("getComputedStyle(document.documentElement).backgroundColor"),'rgb(7, 26, 34)' if TH=='nuit' else 'rgb(255, 255, 255)');egal('déborde '+u,pg.evaluate("document.documentElement.scrollWidth-innerWidth"),0);pg.screenshot(path=f'{OUT}/t98-{TH}-{u}.png',full_page=True)
     c.close()
   print('errors',er)
