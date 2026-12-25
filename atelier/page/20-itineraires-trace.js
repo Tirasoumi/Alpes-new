@@ -89,6 +89,7 @@ const ACTS={
  rando:{detour:3,found:'Sentier balisé',name:'À pied',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
  trail:{detour:3,found:'Sentier connu',name:'Trail',on:'Sur sentiers',none:'sentier',pace:[9,800,1600],best:plus(foot({max_hiking_difficulty:4,use_hills:1,walkway_factor:.5,sidewalk_factor:1.5})),use:[BR('hiking-mountain')]},
  alpi:{detour:2.5,found:'Sentier connu',name:'Alpinisme',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]},
+ glace:{detour:2.5,found:'Sentier connu',name:'Cascade de glace',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]},
  route:{detour:Infinity,found:'Route',name:'Vélo de route',on:'Sur routes',none:'route cyclable',pace:[25,800],velo:true,elec:[25,1100],tar:true,best:g=>[['Valhalla',valhalla('bicycle',TAR,2,STREET)],...(g==='court'?[['Valhalla',valhalla('bicycle',{...TAR,shortest:true},1,STREET)]]:[['Valhalla',valhalla('bicycle',{...TAR,use_hills:0},1,STREET)]])],use:[['Valhalla',valhalla('bicycle',TAR)],BR('fastbike'),OS('bike')]},
  gravel:{detour:2.5,found:'Itinéraire gravel connu',name:'Gravel',on:'Sur chemins',none:'chemin cyclable',pace:[18,650],velo:true,elec:[18,1000],best:bike({bicycle_type:'Cross',use_roads:.2,use_hills:.6,avoid_bad_surfaces:.1}),use:[BR('trekking'),OS('bike')]},
  vtt:{detour:2.5,found:'Itinéraire VTT connu',name:'VTT',on:'Sur chemins',none:'chemin cyclable',pace:[13,550,1500],velo:true,elec:[13,1000,1500],voie:true,best:bike({bicycle_type:'Mountain',use_roads:0,use_hills:.9,avoid_bad_surfaces:0}),use:[BR('trekking'),OS('bike')]},
@@ -116,7 +117,7 @@ const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==nu
 const clock=h=>{const q=Math.max(1,Math.round(h*12))*5;return q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')};
 const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[cle(k)]?'Tes vitesses':'Hypothèses'}${elec.includes(k)?' en électrique':''} : ${nd.format(a)} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
-const SHY={ski:27,alpi:40},WALK=[4,300,500];
+const SHY={ski:27,alpi:40,glace:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
  const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=['temps','court','plat'];
  const R=await travail('hors',{a,b,ref:SHY[act]||32,V:want.map(v=>V[v])}),best=Math.min(...R.map(r=>r.steep))+.1;
@@ -271,7 +272,7 @@ for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true)
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
 // Itinéraires connus, par activité. Ski : IGN et swisstopo. Le reste : itinéraires balisés d'OpenStreetMap (Waymarked Trails)
-const NET={rando:['hiking'],trail:['hiking'],alpi:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
+const NET={rando:['hiking'],trail:['hiking'],alpi:[],glace:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 // Tracés touchables, avec leur nom : ils remplacent les images dès qu'ils sont chargés (zoom 12)
 const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';

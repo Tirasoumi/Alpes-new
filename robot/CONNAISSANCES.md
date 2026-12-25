@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v75
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `fa0fe88752ac`
+- Empreinte de `src/partage.js` : `fccf54a9d6dd`
 
 ## La règle
 
@@ -26,11 +26,15 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
+| `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
 | `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `grimpe/X-Y.json` | escalade, par carreau d'un demi-degré : sites `l` (falaise `s`, paroi `p`, blocs `b` : nom, position, altitude, nombre de voies annoncé, cotations, hauteurs, orientations, saison, marche d'approche, pluie, rocher, enfants, numéros des voies `r`) et leurs voies `v` (cotations libre et obligatoire, équipement, hauteur, orientations, exposition). Une voie sans site est rattachée au site du même nom tout proche, sinon à une paroi formée du début de son nom | Camptocamp | CC BY-SA 3.0 |
 | `voies/N.json` | textes des sites et des voies d'escalade, en 200 lots (numéro modulo 200) : résumé, description et longueurs, matériel, remarques, accès, périodes et interdictions. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
+| `cascades/X-Y.json` | par carreau d'un demi-degré : tous les itinéraires de cascade de glace. Numéro, nom, glace, hauteur, engagement, danger (X1 à X5), mixte, qualité, orientations, version, position, 1 pour du dry-tooling | Camptocamp | CC BY-SA 3.0 |
+| `glace/N.json` | descriptions des cascades, en 200 lots, même forme que `courses/` | Camptocamp | CC BY-SA 3.0 |
+| `topos/N.json` | topos papier, en 200 lots comme `courses/` : `r` numéro de la course ou du site vers les numéros des livres, `l` les livres (titre, auteur, éditeur, année, pages, ISBN, site, langues, épuisé). Ni couverture, ni contenu, ni topo numérique | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
 Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sorties, ni aux points des utilisateurs.
@@ -50,6 +54,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Un carreau absent de `cases` et de `trous` est vide. Un carreau de `trous`, une copie absente ou d'un autre format : l'appli demande en direct à Overpass, comme avant.
 - Alpinisme : le calque lit `c2c/` (refuges de départ) et `sommets/` (toutes les courses, regroupées par sommet ; carreaux dans `courses.cases` du sommaire), la fiche d'une course lit son lot dans `courses/`. Sans `courses` dans le sommaire, la fiche dit que la description n'est pas encore là et renvoie à Camptocamp.
 - Escalade : le calque lit `grimpe/` (carreaux dans `escalade.cases` du sommaire), une fiche lit son lot dans `voies/`. Sans `escalade` dans le sommaire, l'appli dit que les voies ne sont pas encore dans la copie : Camptocamp ne peut pas être lu depuis une page web, il n'y a donc pas de lecture en direct.
+- Cascade de glace : le calque lit `cascades/` (carreaux dans `cascades.cases` du sommaire), regroupé par secteur (le nom avant « : ») ; la fiche lit son lot dans `glace/`. Sans `cascades` dans le sommaire, l'appli dit qu'elles ne sont pas encore là.
+- Topos papier : `TOPO.bloc` lit le lot de la course ou du site dans `topos/`. Sans `topos` dans le sommaire, rien ne s’affiche.
 - Fiche refuge : le refuge Camptocamp retenu est à moins de 150 m, ou à moins de 700 m avec un mot du nom en commun. Il complète l'équipement hors gardiennage et le site officiel quand Refuges.info ne dit rien, et donne la liste des courses.
 - Itinéraires VTT : ajoutés au sommaire sous `vtt`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
 
@@ -57,6 +63,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 - Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges et les descriptions déjà connus sont gardés.
+- Topos : environ 1 300 livres relus à chaque passage (un quart d’heure à une demi-heure), parce qu’un lien ajouté entre un livre et une course ne change aucun numéro de version. S’il manque du temps ou du réseau, les liens d’avant sont gardés.
+- Cascades de glace : une demi-heure à une heure la première fois, puis seulement les fiches corrigées.
 - Descriptions : deux à trois heures la première fois. Ensuite, seules les fiches corrigées depuis (numéro de version) sont relues. Ce qui manque attend le passage suivant.
 - Escalade : travail à part (« escalade »), après le reste, limité à 5 h. La première lecture (environ 19 000 fiches) demande probablement plusieurs passages : la carte est complète dès le premier si les sites sont tous lus, les textes manquants arrivent au passage suivant. Pour ne pas attendre un mois : onglet Actions, « Robot des données », partie « escalade ». Le nombre qui manque est dans `escalade.manque` et dans `journal.txt`.
 - GitHub met en pause un programme mensuel si le dépôt ne bouge plus pendant 60 jours. Il suffit de le relancer dans l'onglet Actions.
@@ -69,8 +77,9 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
-| `api.camptocamp.org` | refuges, courses, descriptions et itinéraires VTT | **copié** ; illisible en direct depuis une page web |
-| `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
+| `api.camptocamp.org` | refuges, courses, itinéraires VTT, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
+| `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
+| `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
 | `wa.me`, `www.instagram.com` | envoyer une sortie par message (WhatsApp, Instagram) | liens seulement |

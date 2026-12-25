@@ -47,7 +47,7 @@ service cloud.firestore {
       // Course : sommet ou demi-tour, puis conditions, terrain, horaire et matériel, tous facultatifs
       function sortie(d) {
         return d.s in ['o', 'x'] && d.e.keys().hasOnly(['co', 'ter', 'ho', 'mat']) && d.e.get('co', 1) in [1, 2, 3]
-          && d.e.get('ter', []) is list && d.e.get('ter', []).size() <= 11 && d.e.get('ter', []).hasOnly(['sec', 'mou', 'nei', 'mol', 'gla', 'reg', 'pas', 'cre', 'rim', 'cor', 'pie'])
+          && d.e.get('ter', []) is list && d.e.get('ter', []).size() <= 11 && d.e.get('ter', []).hasOnly(['sec', 'mou', 'nei', 'mol', 'gla', 'reg', 'pas', 'cre', 'rim', 'cor', 'pie', 'epa', 'fin', 'cas', 'eau', 'vid', 'fis', 'cou', 'sta', 'cha', 'rel'])
           && d.e.get('ho', '') is string && d.e.get('ho', '').size() <= 120 && d.e.get('mat', '') is string && d.e.get('mat', '').size() <= 200 && d.t.size() <= 2000;
       }
       // Ce que l'auteur écrit : date passée, contenu, vignettes
@@ -213,7 +213,7 @@ service cloud.firestore {
       // Une sortie proposée au groupe : activité, date, heure, rendez-vous, ce qu'il faut prendre, et les réponses de chacun (rep)
       match /sorties/{s} {
         function libre(d) {
-          return d.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'route', 'gravel', 'vtt'] && d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          return d.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'route', 'gravel', 'vtt'] && d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
             && d.h is string && d.h.matches('^[0-2][0-9]:[0-5][0-9]$') && d.t is string && d.t.size() >= 2 && d.t.size() <= 60 && d.rv is string && d.rv.size() <= 80
             && (d.la == null && d.lo == null || d.la is number && d.la >= -90 && d.la <= 90 && d.lo is number && d.lo >= -180 && d.lo <= 180)
             && d.pre is string && d.pre.size() <= 600 && d.x is map && d.x.keys().hasOnly(['niv', 'sta', 'dej', 'all', 'cot', 'ref', 've'])
