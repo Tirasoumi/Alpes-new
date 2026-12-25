@@ -26,11 +26,14 @@ const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math
 const ALPES=[43.45,4.9,47.65,14],[AX0,AY1]=norm([ALPES[1],ALPES[0]]),[AX1,AY0]=norm([ALPES[3],ALPES[2]]),auxAlpes=(x,y)=>x>=AX0&&x<=AX1&&y>=AY0&&y<=AY1;
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
 // Assemble une tuile à partir des cartes nationales, chacune découpée à sa frontière
-const assemble=async(list,c,signal,Z=256)=>{const T=list.map(v=>({v,rs:SHAPES[v[0]]})).map(o=>({...o,how:o.rs?cover(o.rs,c):'full'})).filter(o=>o.how!=='none');
- if(T.length===1&&T[0].how==='full'&&c.z<=T[0].v[2]&&Z===256){const[,url,,paint]=T[0].v;try{return await(paint?paint(c,signal):fetchTile(url(c),signal))}catch(e){if(signal?.aborted)throw e;const t=cvs(256);ctx(t);t.miss=true;return t}}
+// Chaque carte : [contour, adresse, zoom le plus fin, calcul, cartes de secours, zoom le plus large]
+const assemble=async(list,c,signal,Z=256)=>{let T=list.filter(v=>c.z>=(v[5]||0)).map(v=>({v,rs:SHAPES[v[0]]})).map(o=>({...o,how:o.rs?cover(o.rs,c):'full'})).filter(o=>o.how!=='none');
+ T=T.filter((o,i)=>!T.slice(i+1).some(q=>q.how==='full')); // inutile de demander ce qu'une carte entière recouvre
+ const image=async(url,max,secours=[])=>{for(const s of[{url,max},...secours]){const u=up(c,s.max);try{return[await fetchTile(s.url(u[0]),signal),u]}catch(e){if(signal?.aborted)throw e;if(s===secours.at(-1)||!secours.length)throw e}}};
+ if(T.length===1&&T[0].how==='full'&&c.z<=T[0].v[2]&&Z===256){const[,url,max,paint,secours]=T[0].v;try{if(paint)return await paint(c,signal);const[im,u]=await image(url,max,secours);if(u[1]===256)return im;const t=cvs(256);ctx(t).drawImage(im,u[2]*im.width*u[1]/256,u[3]*im.width*u[1]/256,im.width*u[1]/256,im.width*u[1]/256,0,0,256,256);im.close?.();return t}catch(e){if(signal?.aborted)throw e;const t=cvs(256);ctx(t);t.miss=true;return t}}
  const t=cvs(Z),g=ctx(t);g.scale(Z/256,Z/256);
- await Promise.all(T.map(async({v:[,url,max,paint],rs,how})=>{const[q,,i,j]=up(c,max);let im;
-  try{im=paint?await paint(q,signal):await fetchTile(url(q),signal)}catch(e){if(signal?.aborted)throw e;t.miss=true;return}
+ await Promise.all(T.map(async({v:[,url,max,paint,secours],rs,how})=>{let[q,,i,j]=up(c,max),im;
+  try{if(paint)im=await paint(q,signal);else[im,[q,,i,j]]=await image(url,max,secours)}catch(e){if(signal?.aborted)throw e;t.miss=true;return}
   return()=>{g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore();im.close?.()}})).then(D=>D.forEach(d=>d?.())); // dessinées dans l'ordre de la liste, quel que soit l'ordre d'arrivée
  return t};
 // Photos aériennes nationales
@@ -202,10 +205,17 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
+// ---------- Pentes raides calculées, là où aucune carte officielle n'est libre ----------
+// Relief libre à 30 m environ, lu au plus au zoom 13 : plus fin, il n'apprend rien de plus. Comparé à la carte de l'IGN dans les Alpes, il voit à peu près trois pentes de plus de 30° sur quatre
+const RAIDES=[[45,203,135,186],[40,248,0,0],[35,248,111,33],[30,241,231,11]]; // couleurs de la carte des pentes de l'IGN
+const pente=async c=>{const zt=Math.max(12,Math.min(13,c.z)),k=2**Math.max(0,zt-c.z),N=256*k,m=2**Math.min(4,Math.max(0,c.z-zt)),H=await nappe(haut,zt,c,N,m),W=N+2*m,pas=2*m*wide(c.z,c.y)/k,S=RAIDES.map(([a,...q])=>[Math.tan(a*Math.PI/180)**2,...q]);
+ let[t,g]=sheet256(N);const I=g.createImageData(N,N),D=I.data;
+ for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o+=4){const i=(y+m)*W+x+m,dx=(H[i+m]-H[i-m])/pas,dy=(H[i+m*W]-H[i-m*W])/pas,p=dx*dx+dy*dy;for(const[s,r,v,b]of S)if(p>=s){D[o]=r;D[o+1]=v;D[o+2]=b;D[o+3]=255;break}}
+ g.putImageData(I,0,0);if(k>1){const[u,h]=sheet256();h.drawImage(t,0,0,256,256);t=u}return t};
 const TUILES='grossecarte-tuiles-10',MAXT=1500;
-const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
+const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem'||kind==='pente',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
- const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
+ const t=kind==='pente'?await pente(c):dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
  if(box&&!t.miss)(async()=>{const type=dem?'image/png':'image/webp',b=t.convertToBlob?await t.convertToBlob({type,quality:.86}):await new Promise(ok=>t.toBlob(ok,type,.86));await box.put(u,new Response(b,{headers:{'content-type':b.type,'x-day':day}}))})().catch(()=>{});
  return{bmp,day}};
 const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.length>MAXT)for(const q of k.slice(0,k.length-MAXT*.75))await b.delete(q);const d=new Date().toISOString().slice(0,10);for(const q of k){const p=new URL(q.url).pathname.split('/');if(p[1]==='neige'&&p[2]!=='hiver'&&p[2]!==d)await b.delete(q)}};

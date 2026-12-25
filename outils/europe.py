@@ -60,6 +60,11 @@ def rings(g,n):
   return R
 # Les autres pays débordent de 4 km environ : une crête frontière reste entière, et les chevauchements ne gênent pas (voir « clip » dans src/calc.js)
 eu={k.strip('_'):[n,rings(g.simplify(.004).buffer(.05,quad_segs=2).simplify(.008),3)] for k,(n,g) in P.items()}
+# Pays dont on montre les cartes ou les photos nationales : tracé rentré d'un kilomètre côté terre, pour ne jamais montrer le blanc que ces cartes laissent au-delà de leur frontière
+dedans={}
+for k in('no','cz','at','pl','nl','lu'):
+  g=P[k][1];voisins=unary_union([v for q,v in L.items() if not v.intersection(g).area>.5*min(v.area,g.area)]).intersection(g.buffer(.3))
+  dedans[k]=rings(g.simplify(.004).buffer(.05,quad_segs=2).difference(voisins.buffer(.01,quad_segs=2)).simplify(.003),3)
 # Italie et Espagne entières : le tracé précis des Alpes et des Pyrénées ne bouge pas
 entier={}
 for k in('it','es'): # débord en mer seulement
@@ -84,6 +89,6 @@ def serre(R): # chaque point en écart avec le précédent, en millièmes de deg
     for x,y in r:x,y=round(x*1000),round(y*1000);l+=[x-a,y-b];a,b=x,y
     o.append(l)
   return o
-eu={k:[v[0],serre(v[1])] for k,v in eu.items()}
+eu={k:[v[0],serre(v[1]),*([serre(dedans[k])] if k in dedans else [])] for k,v in eu.items()}
 for n,d in(('frontieres',new),('europe',eu)):
   open(D+n+'.json','w').write(S(d));print(n,len(S(d)),len(gzip.compress(S(d).encode())),{k:sum(map(len,v[1] if n=='europe' else v)) for k,v in d.items()})

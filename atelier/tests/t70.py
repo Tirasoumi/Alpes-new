@@ -20,7 +20,7 @@ with sync_playwright() as p:
     CARTE={'fr':'topo','ch':'topo','it':'topo','es':'topo'};HIV={'fr':'neige','ch':'neige','it':'neige','es':'sat'}
     for n,la,lo in(('Gavarnie',42.735,-.01),('Corse',42.22,9.05),('Sancy',45.53,2.81),('Vosges',48.04,7.01),('Saint-Malo',48.65,-2.02),('Paris',48.86,2.35),('Alpes',45.9,6.87)):
       va(la,lo,14,CARTE,300);egal('carte IGN, '+n,info(),'IGN 1/25 000')
-    va(42.62,.03,14,CARTE);egal('Espagne',info(),'OpenTopoMap');egal('Espagne, tuiles',any('opentopomap' in u for u in VU),True)
+    va(42.62,.03,14,CARTE);egal('Espagne',info(),'IGN Espagne');egal('Espagne, tuiles',any('ign.es' in u for u in VU),True)
     # Satellite hiver : calculé dans les Alpes, photos d'été ailleurs
     va(45.9,6.87,14,HIV,5000);egal('hiver aux Alpes : satellite lu',any('element84' in u for u in VU),True);egal('hiver aux Alpes : choix de date',pg.is_visible('#nd'),True)
     for n,la,lo in(('Pyrénées',42.78,-.15),('Corse',42.22,9.05)):

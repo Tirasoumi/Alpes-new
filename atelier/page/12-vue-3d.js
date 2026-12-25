@@ -1,7 +1,7 @@
 // ---------- Vue 3D ----------
 // MapLibre n'est chargé qu'à la première ouverture. La carte 2D reste la référence : la 3D recopie sa position, ses points et ses tracés.
-const DRAPE={fond:()=>affiches().sort((a,b)=>(b==='eu')-(a==='eu')).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
- pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
+const DRAPE={fond:()=>posees().map(f=>[f.shape,f.url,(f.url?f:NEIGE).max,peint(f),secoursDe(f),f.min]),
+ pentes:()=>pentesIci().map(f=>[f.shape,f.url,f.max,f.paint]),ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
 const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'?'?'+[...Object.values(choix),...mesPays].join('-'):''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};

@@ -25,7 +25,7 @@ with sync_playwright() as p:
     otm=lambda:any('opentopomap' in u for u in VU)
     # Au départ : France, Suisse, Italie, Espagne. L'Autriche se voit comme non choisie
     va(47.27,11.6,11);egal('Autriche pas choisie',info(),'Pays non choisi');egal('rien de chargé',otm(),False)
-    va(41.9,12.5,12);egal('Rome',info(),'OpenTopoMap');va(40.4,-3.7,12);egal('Madrid',info(),'OpenTopoMap');egal('Madrid, tuiles',otm(),True)
+    va(41.9,12.5,12);egal('Rome',info(),'OpenTopoMap');va(40.4,-3.7,12);egal('Madrid',info(),'IGN Espagne');egal('Madrid, tuiles',[otm(),any('ign.es' in u for u in VU)],[False,True])
     va(37.7,15,12,fonds={'fr':'neige','ch':'neige','it':'neige','es':'sat','eu':'sat'});egal('hiver en Sicile : satellite d’été',info(),'Satellite Sentinel-2');egal('Sicile, pas de date',pg.is_visible('#nd'),False)
     va(45.9,6.87,13,fonds={'fr':'topo','ch':'topo','it':'topo','es':'topo'})
     # Ma position hors des pays choisis : l'appli propose de choisir
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     va(50,10,4,['fr','ch','it','es','no','se','fi','pl','de','cz','at','hu','gr','gb','ie','is','pt','ro','bg','rs','hr','ua','by','dk','nl','be'],{'fr':'topo','ch':'topo','it':'topo','es':'topo','eu':'topo'},2500);pg.screenshot(path=f'{OUT}/t83-{TH}-europe.png');egal('zoom 4',pg.evaluate("JSON.parse(localStorage['alpes.view'])[2]"),4)
     pg.click('#fb');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t83-{TH}-profil.png')
     # Avalanche et pistes : l'appli dit ce qu'elle ne sait pas
-    va(49.2,20.1,11,['sk']);pg.click('#fb');pg.click('#pm button:has-text("avalanche")');pg.wait_for_timeout(900);egal('avalanche ailleurs','ne lit pas encore' in pg.inner_text('#gdb'),True)
+    va(49.2,20.1,11,['sk']);pg.click('#fb');pg.click('#pm button:has-text("avalanche")');pg.wait_for_timeout(900);egal('avalanche ailleurs','Aucun bulletin connu' in pg.inner_text('#gdb'),True)
     c.close()
   b.close()
 print('errors',er)

@@ -94,7 +94,11 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
+| `www.ign.es`, `cache.kartverket.no`, `ags.cuzk.gov.cz`, `gis.lmi.is` | cartes d'Espagne, Norvège, Tchéquie, Islande (et photos d'Espagne et de Tchéquie) | direct : images affichées à la demande ; licences ouvertes, source citée sur la carte |
+| `mapsneu.wien.gv.at`, `mapy.geoportal.gov.pl`, `service.pdok.nl`, `wmts.geoportail.lu` | photos aériennes d'Autriche, Pologne, Pays-Bas, Luxembourg | direct, comme ci-dessus ; Pologne et Luxembourg refusent nos machines d'essai, pas vues en vrai (Sentinel-2 prend la place si ça échoue) |
+| `sgx.geodatenzentrum.de` | TopPlusOpen, carte de secours de toute l'Europe (agence allemande BKG) | direct, seulement si OpenTopoMap ne répond pas |
 | `regions.avalanches.org`, `static.avalanche.report` | bulletins d'avalanche | direct : change tous les jours, jamais une copie vieille d'un mois |
+| `aludes.aragon.es`, `avalanche.report`, `avalanches.sk`, `bpa.icgc.cat`, `en.ilmatieteenlaitos.fi`, `en.vedur.is`, `lauegi.report`, `lavinprognoser.se`, `lawine.salzburg.at`, `lawinenwarndienst.bayern.de`, `lawinenwarndienst.ktn.gv.at`, `lawiny.gopr.pl`, `lawiny.topr.pl`, `meteo.arso.gov.si`, `oberoesterreich.avalanche-warnings.eu`, `warnung.vorarlberg.at`, `www.aemet.es`, `www.horskasluzba.cz`, `www.lawine-steiermark.at`, `www.lawinenwarndienst-niederoesterreich.at`, `www.meteo.ad`, `www.meteo.gov.ua`, `www.meteoromania.ro`, `www.sais.gov.uk`, `www.varsom.no` | bulletins officiels des autres pays | liens seulement ; les niveaux viennent du réseau EAWS, comme en France |
 | `meteofrance.com`, `whiterisk.ch`, `bollettini.aineva.it`, `www.avalanches.org` | bulletins officiels | liens seulement |
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org` | liens et licences | liens seulement |
