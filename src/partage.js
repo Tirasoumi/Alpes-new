@@ -2,7 +2,7 @@
 // Le robot se relance tout seul quand ce fichier change, et l'appli ignore une copie dont le FORMAT n'est pas le sien.
 const PARTAGE=(()=>{
  const FORMAT=1; // à augmenter dès que la forme des fichiers écrits plus bas change
- const DONNEES='https://raw.githubusercontent.com/Tirasoumi/Alpes-new/donnees/',ZONE=[41.2,-5.3,51.2,14]; // sud, ouest, nord, est : l'emprise de l'appli
+ const DONNEES='https://raw.githubusercontent.com/Tirasoumi/Alpes-new/donnees/',ZONE=[41.2,-5.3,51.2,14],EUROPE=[27,-32,71.5,45]; // sud, ouest, nord, est : ce que le robot copie de Camptocamp ; d'OpenStreetMap (pistes, remontées, refuges)
  const N=2048; // carreaux du ski : 14 km de côté environ
  const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]},lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
  const coin=(x0,y0,x1,y1,n=N)=>[latOf((y1+1)/n),lngOf(x0/n),latOf(y0/n),lngOf((x1+1)/n)].map(v=>v.toFixed(5)).join();
@@ -12,7 +12,7 @@ const PARTAGE=(()=>{
  const qPistes=(B,t=25)=>`[out:json][timeout:${t}];(way["piste:type"="downhill"](${B});way["aerialway"~"^(${REMONTEES})$"](${B});way["railway"="funicular"](${B}););out tags geom qt;relation["piste:type"="downhill"]["route"](${B});out body;`;
  const qStations=(B,t=25)=>`[out:json][timeout:${t}];(nwr["landuse"="winter_sports"]["name"](${B});relation["site"="piste"]["name"](${B}););out tags bb;`;
  // Les mêmes choix, pour trier un extrait complet d'OpenStreetMap : filtres d'osmium, puis tri fin
- const FILTRE=['w/piste:type=downhill','w/aerialway='+REMONTEES.replace(/\|/g,','),'w/railway=funicular','r/piste:type=downhill','nwr/landuse=winter_sports','r/site=piste'],MONTE=new Set(REMONTEES.split('|'));
+ const FILTRE=['w/piste:type=downhill','w/aerialway='+REMONTEES.replace(/\|/g,','),'w/railway=funicular','r/piste:type=downhill','nwr/landuse=winter_sports','r/site=piste','nwr/tourism=alpine_hut,wilderness_hut'],MONTE=new Set(REMONTEES.split('|'));
  const estPiste=e=>{const t=e.tags||{};return e.type==='way'?t['piste:type']==='downhill'||MONTE.has(t.aerialway)||t.railway==='funicular':e.type==='relation'&&t['piste:type']==='downhill'&&!!t.route},estStation=e=>{const t=e.tags||{};return!!t.name&&(t.landuse==='winter_sports'||e.type==='relation'&&t.site==='piste')};
  // Range la réponse par carreau : p pistes, r remontées, q itinéraires de pistes. Un objet à cheval va dans chaque carreau traversé
  const pistes=(E,cles)=>{const G=new Map(cles.map(k=>[k,{p:[],r:[],q:[]}])),c=v=>Math.round(v*1e5)/1e5,Q=[];
@@ -23,6 +23,9 @@ const PARTAGE=(()=>{
  const propre=n=>{const t=texte(n).replace(/^(domaines? skiables?|domaine|stations?( de ski)?|skigebiet|ski ?area|ski ?resort|comprensorio( sciistico)?)\s+(alpin\s+)?(de |du |des |d['’]|di |del |della )?/i,m=>/des $/i.test(m)?'Les ':'').trim();return grand(t).slice(0,60)};
  const stations=(E,cles)=>{const G=new Map(cles.map(k=>[k,[]]));for(const e of E){const t=e.tags||{},b=e.bounds||(e.lat!=null?{minlat:e.lat,maxlat:e.lat,minlon:e.lon,maxlon:e.lon}:null),nom=propre(t['name:fr']||t.name);if(!b||!nom||/nordique|langlauf|fondo/i.test(t.name))continue;
    G.get(norm([(b.minlon+b.maxlon)/2,(b.minlat+b.maxlat)/2]).map(v=>Math.floor(v*N)).join('/'))?.push({n:nom,b:[b.minlat,b.minlon,b.maxlat,b.maxlon],u:t.website||t['contact:website']||''})}return G};
+ // Refuges et cabanes : i numéro (n point, w contour, r ensemble), n nom, k genre (r refuge, c cabane sans gardien), m position, a altitude, p places, u site, t téléphone, o ouverture. Ni ruine, ni cabane privée
+ const estAbri=e=>{const t=e.tags||{};return/^(alpine|wilderness)_hut$/.test(t.tourism)&&!/^(private|no)$/.test(t.access||'')&&!['ruins','abandoned','disused','demolished'].some(k=>t[k]==='yes')};
+ const abris=E=>{const G=new Map();for(const e of E){const t=e.tags,b=e.bounds,m=e.lat!=null?[e.lat,e.lon]:b?[(b.minlat+b.maxlat)/2,(b.minlon+b.maxlon)/2]:null;if(!m)continue;const o={i:e.type[0]+e.id,n:texte(t['name:fr']||t.name).slice(0,80),k:t.tourism==='alpine_hut'?'r':'c',m:m.map(v=>+v.toFixed(5)),a:Math.round(parseFloat(t.ele))||0,p:parseInt(t.capacity||t['capacity:beds']||t.beds)||0,u:/^https?:\/\/[^\s"<>]+$/.test(texte(t.website||t['contact:website']||t.url).split(';')[0])?texte(t.website||t['contact:website']||t.url).split(';')[0]:'',t:texte(t.phone||t['contact:phone']).split(';')[0].slice(0,25),o:texte(t.opening_hours).slice(0,80)};for(const k in o)if(!o[k])delete o[k];const k=CARREAU(...m);G.set(k,[...(G.get(k)||[]),o])}return G};
  // ----- Camptocamp : refuges et courses, par carreaux d'un demi-degré comme Refuges.info -----
  const C2C='https://api.camptocamp.org/',ABRIS='hut,gite,shelter,bivouac',CARREAU=(lat,lon)=>Math.floor(lon*2)+'/'+Math.floor(lat*2);
  const ACTES={skitouring:'ski',snow_ice_mixed:'neige',mountain_climbing:'alpi',rock_climbing:'escalade',ice_climbing:'glace',hiking:'rando',snowshoeing:'raquettes',paragliding:'parapente',mountain_biking:'vtt',via_ferrata:'via',slacklining:'slack'};
@@ -84,5 +87,5 @@ const PARTAGE=(()=>{
   if(!o.t||!o.i&&!o.n&&(!o.y||/num[ée]rique|omegaroc/i.test(o.t+r+o.u)))return null;for(const k in o)if(!o[k])delete o[k];return o};
  // Ce que le livre décrit dans la zone : numéros des courses et des sites
  const couvre=d=>['routes','waypoints'].flatMap(k=>(d.associations?.[k]||[]).filter(x=>{const m=point(x);return m&&m[0]>=ZONE[0]&&m[0]<=ZONE[2]&&m[1]>=ZONE[1]&&m[1]<=ZONE[3]}).map(x=>x.document_id));
- return{voie,lieu,falaise,ranger,GLACE,cascade,vtt,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{voie,lieu,falaise,ranger,GLACE,cascade,vtt,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,EUROPE,estAbri,abris,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;

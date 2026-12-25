@@ -16,8 +16,12 @@ on:
     paths: ['src/partage.js', 'robot/collecte.mjs']
 permissions:
   contents: write
+# Lancé depuis une autre branche que main, le robot écrit à part (« donnees-europe ») : la copie que l'appli en ligne lit ne bouge pas
+env:
+  DEST: ${{ github.ref == 'refs/heads/main' && 'donnees' || 'donnees-europe' }}
+  NODE_OPTIONS: --max-old-space-size=8192
 concurrency:
-  group: robot
+  group: robot-${{ github.ref == 'refs/heads/main' && 'main' || 'essai' }}
   cancel-in-progress: true
 jobs:
   collecte:
@@ -31,17 +35,17 @@ jobs:
       - name: Osmium (tri des données OpenStreetMap)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - name: Copie précédente
-        run: git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
+        run: git clone -q --depth 1 --branch "$DEST" "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d" || git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
       - name: Pistes de ski, puis refuges et courses, puis descriptions des courses
         env:
           GH_TOKEN: ${{ github.token }}
           PARTIE: ${{ inputs.partie || 'tout' }}
         run: |
           publier() {
-            # Une seule version sur la branche « donnees » : l'historique du dépôt ne grossit pas
+            # Une seule version sur la branche des données : l'historique du dépôt ne grossit pas
             rm -rf "$RUNNER_TEMP/p" && cp -r "$RUNNER_TEMP/d" "$RUNNER_TEMP/p" && rm -rf "$RUNNER_TEMP/p/.git" && cd "$RUNNER_TEMP/p"
-            git init -q -b donnees && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
-            git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
+            git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+            git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
             cd "$GITHUB_WORKSPACE"
           }
           # « s » est ce qui est laissé de côté à chaque passage
@@ -60,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Copie précédente
-        run: git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d"
+        run: git clone -q --depth 1 --branch "$DEST" "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d"
       - name: Sites et voies d'escalade
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,6 +73,6 @@ jobs:
           cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/avant.txt" || true
           rate=0; node robot/collecte.mjs "$RUNNER_TEMP/d" --seul escalade || rate=1
           cat "$RUNNER_TEMP/d/journal.txt" >> "$RUNNER_TEMP/avant.txt"; cp "$RUNNER_TEMP/avant.txt" "$RUNNER_TEMP/d/journal.txt"
-          cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b donnees && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
-          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
+          cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
           test $rate -eq 0

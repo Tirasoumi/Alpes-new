@@ -12,7 +12,10 @@ const P = createRequire(import.meta.url)('../src/partage.js');
 const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4].split(',') : [];
 const seul = process.argv[3] === '--seul' ? process.argv[4] : '';
 const AGENT = 'GrosseCarte-robot/1 (+https://github.com/Tirasoumi/Alpes-new)';
-const EXTRAITS = ['alps', 'france'].map(n => ['', n + '/'].map(d => `https://download.geofabrik.de/europe/${d}${n}-latest.osm.pbf`)); // deux adresses possibles : Geofabrik range peu à peu chaque pays dans son dossier
+// Tous les pays de l'appli, du plus grand au plus petit : 30 Go en tout, un seul à la fois sur le disque
+const PAYS_OSM = 'france germany poland italy netherlands spain czech-republic united-kingdom norway sweden austria finland ukraine switzerland portugal belgium romania greece denmark hungary slovakia croatia slovenia serbia belarus bosnia-herzegovina bulgaria lithuania latvia estonia ireland-and-northern-ireland albania luxembourg iceland moldova macedonia montenegro kosovo cyprus andorra liechtenstein malta faroe-islands isle-of-man guernsey-jersey azores monaco'.split(' ');
+const ILES = { canaries: 'https://download.geofabrik.de/africa/canary-islands-latest.osm.pbf' };
+const EXTRAITS = [...PAYS_OSM.map(n => ['', n + '/'].map(d => `https://download.geofabrik.de/europe/${d}${n}-latest.osm.pbf`)), ...Object.values(ILES).map(u => [u, u])]; // deux adresses possibles : Geofabrik range peu à peu chaque pays dans son dossier
 const C2C = process.env.C2C || P.C2C, PAUSE = +(process.env.PAUSE ?? 500), DEBUT = Date.now(), LIMITE = +(process.env.LIMITE_MIN || 150) * 6e4;
 const attendre = ms => new Promise(r => setTimeout(r, ms)), jour = new Date().toISOString().slice(0, 10), journal = [];
 const dire = t => { const l = `${new Date().toISOString().slice(11, 19)} ${t}`; journal.push(l); console.log(l) };
@@ -26,15 +29,16 @@ async function demander(url, o = {}, ms = 60000) {
   return r.json();
 }
 
-// ----- OpenStreetMap : les extraits « Alpes » et « France » de Geofabrik, triés par osmium l'un après l'autre puis réunis. Deux téléchargements, sans charger le serveur Overpass -----
+// ----- OpenStreetMap : les extraits de Geofabrik, un par pays, triés par osmium l'un après l'autre puis réunis, sans charger le serveur Overpass. Trois pays au plus peuvent manquer : leur copie précédente reste -----
+const MANQUE = [];
 const net = v => v.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
 async function osm(pbf) {
   const tmp = mkdtempSync(join(tmpdir(), 'osm-')), run = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'] });
   try {
     const F = [];
     for (const [i, u] of (pbf ? pbf.split(',') : EXTRAITS).entries()) {
-      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); let e; for (let t = 0; t < 6; t++) { if (t && t % 2 === 0) await attendre(6e4); try { run('curl', ['-fsSL', '--connect-timeout', '30', '-A', AGENT, '-o', f, u[t % 2]]); e = null; break } catch (x) { e = x; dire(`  ${u[t % 2]} : curl ${x.status}`) } } if (e) throw new Error('extrait introuvable ou serveur injoignable'); dire(`  extrait reçu : ${Math.round(statSync(f).size / 1e6)} Mo`) }
-      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F[i]]); if (!pbf) rmSync(f) // la place manque pour garder les deux
+      let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); let e; for (let t = 0; t < 6; t++) { if (t && t % 2 === 0) await attendre(6e4); try { run('curl', ['-fsSL', '--connect-timeout', '30', '-A', AGENT, '-o', f, u[t % 2]]); e = null; break } catch (x) { e = x; dire(`  ${u[t % 2]} : curl ${x.status}`) } } const nom = u[0].split('/').pop().replace('-latest.osm.pbf', ''); if (e) { MANQUE.push(nom); if (MANQUE.length > 3) throw new Error('extraits introuvables ou serveur injoignable'); continue } dire(`  ${nom} : ${Math.round(statSync(f).size / 1e6)} Mo`) }
+      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F.at(-1)]); if (!pbf) rmSync(f) // la place manque pour garder les deux
     }
     run('osmium', ['merge', ...F, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
     run('osmium', ['cat', join(tmp, 'f.osm.pbf'), '--no-progress', '-f', 'opl,add_metadata=false', '-o', join(tmp, 'f.opl')]);
@@ -43,23 +47,30 @@ async function osm(pbf) {
     for await (const l of createInterface({ input: createReadStream(join(tmp, 'f.opl')), crlfDelay: Infinity })) {
       const id = +l.slice(1, l.indexOf(' ') < 0 ? undefined : l.indexOf(' ')), F = {}; for (const c of l.split(' ').slice(1)) F[c[0]] = c.slice(1);
       const tags = {}; if (F.T) for (const kv of F.T.split(',')) { const i = kv.indexOf('='); tags[net(kv.slice(0, i))] = net(kv.slice(i + 1)) }
-      if (l[0] === 'n') { const n = { lat: +F.y, lon: +F.x }; N.set(id, n); const e = { type: 'node', id, tags, ...n }; if (P.estStation(e)) E.push(e) }
-      else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e)) E.push(e) }
-      else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e)) E.push(e) }
+      if (l[0] === 'n') { const n = { lat: +F.y, lon: +F.x }; N.set(id, n); const e = { type: 'node', id, tags, ...n }; if (P.estStation(e) || P.estAbri(e)) E.push(e) }
+      else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e) || g.length && P.estAbri(e)) E.push(e) }
+      else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e) || P.estAbri(e)) E.push(e) }
     }
-    return [...new Map(E.map(e => [e.type + e.id, e])).values()]; // un objet présent dans les deux extraits ne compte qu'une fois
+    return [...new Map(E.map(e => [e.type + e.id, e])).values()]; // un objet présent dans plusieurs extraits ne compte qu'une fois
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 async function ski(I) {
-  const [s, o, n, e] = P.ZONE, a = P.norm([o, n]).map(v => Math.floor(v * P.N)), b = P.norm([e, s]).map(v => Math.floor(v * P.N)), K = []; for (let x = a[0]; x <= b[0]; x++) for (let y = a[1]; y <= b[1]; y++) K.push(x + '/' + y);
+  const [s, o, n, e] = P.EUROPE, a = P.norm([o, n]).map(v => Math.floor(v * P.N)), b = P.norm([e, s]).map(v => Math.floor(v * P.N)), K = []; for (let x = a[0]; x <= b[0]; x++) for (let y = a[1]; y <= b[1]; y++) K.push(x + '/' + y);
   const E = await osm(process.env.OSM_PBF), cases = [], np = new Set(), nr = new Set();
-  const G = P.pistes(E.filter(P.estPiste), K), avant = (I.ski?.cases || []).length, plein = [...G].filter(([, v]) => v.p.length || v.r.length);
+  const G = P.pistes(E.filter(P.estPiste), K), avant = (I.ski?.cases || []).length, vu = new Set([...G.values()].flatMap(v => [...v.p, ...v.r].map(w => w.id)));
+  // Un pays n'a pas pu être lu : ce que la copie précédente a de plus est gardé un mois de plus
+  if (MANQUE.length) for (const k of I.ski?.cases || []) { const v = lire(`ski/${k.replace('/', '-')}.json`, null), g = G.get(k); if (!v || !g) continue; for (const c of ['p', 'r']) g[c].push(...v[c].filter(w => !vu.has(w.id))); g.q.push(...v.q.filter(q => !g.q.some(x => x.m.join() === q.m.join()))) }
+  const plein = [...G].filter(([, v]) => v.p.length || v.r.length);
   if (!plein.length || plein.length < avant / 2) throw new Error(`${plein.length} carreaux au lieu de ${avant}, copie précédente gardée`);
   rmSync(join(D, 'ski'), { recursive: true, force: true });
   for (const [k, v] of plein) { cases.push(k); v.p.forEach(w => np.add(w.id)); v.r.forEach(w => nr.add(w.id)); ecrire(`ski/${k.replace('/', '-')}.json`, v) }
-  const T = {}; for (const [k, v] of P.stations(E.filter(P.estStation), K)) if (v.length) T[k] = v; ecrire('stations.json', T);
-  I.ski = { date: jour, cases: cases.sort(), trous: [], stations: Object.values(T).flat().length, st: jour };
-  dire(`Ski : ${cases.length} carreaux, ${np.size} pistes, ${nr.size} remontées, ${I.ski.stations} stations`);
+  const T = {}; for (const [k, v] of P.stations(E.filter(P.estStation), K)) if (v.length) T[k] = v;
+  if (MANQUE.length) for (const [k, v] of Object.entries(lire('stations.json', {}))) if (!T[k]) T[k] = v; ecrire('stations.json', T);
+  I.ski = { date: jour, cases: cases.sort(), trous: [], zone: P.EUROPE, manque: MANQUE, stations: Object.values(T).flat().length, st: jour };
+  dire(`Ski : ${cases.length} carreaux, ${np.size} pistes, ${nr.size} remontées, ${I.ski.stations} stations${MANQUE.length ? `. Pas lus, copie précédente gardée : ${MANQUE.join(', ')}` : ''}`);
+  const A = P.abris(E.filter(P.estAbri)), deja = new Set([...A.values()].flat().map(a => a.i)); if (MANQUE.length) for (const k of I.abris?.cases || []) { const v = lire(`abris/${k.replace('/', '-')}.json`, []).filter(a => !deja.has(a.i)); if (v.length) A.set(k, [...(A.get(k) || []), ...v]) }
+  rmSync(join(D, 'abris'), { recursive: true, force: true }); for (const [k, v] of A) ecrire(`abris/${k.replace('/', '-')}.json`, v);
+  I.abris = { date: jour, cases: [...A.keys()].sort(), zone: P.EUROPE, nombre: [...A.values()].flat().length }; dire(`Refuges et cabanes d'OpenStreetMap : ${I.abris.nombre}`);
 }
 
 // ----- Camptocamp, une demande à la fois -----
@@ -221,10 +232,10 @@ async function topos(I) {
 }
 
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'abris', 'c2c', 'vtt', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
 for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['courses', courses], ['topos', topos], ['cascades', cascades], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` : itinéraires VTT de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\`, \`abris/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` : itinéraires VTT de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);
