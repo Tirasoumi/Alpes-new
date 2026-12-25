@@ -185,7 +185,7 @@ window.addEventListener('pointermove',e=>{const g=grab;if(!g||e.pointerId!==g.id
 for(const t of['pointerup','pointercancel'])window.addEventListener(t,e=>{if(!grab||e.pointerId!==grab.id)return;const g=release();if(!g||g.del)return;if(g.moved&&t==='pointerup')g.end(g.m.getLatLng());else{draw();if(t==='pointerup'){if(g.w)bubble(g.w);if(g.sur)poserSur(g.sur)}}},true);
 const draw=()=>{if(grab?.on)return;release();bubble(null);gRoute.clearLayers();gPts.clearLayers();
  segs.forEach((s,i)=>{const p=(s.pts||s.raw||[wps[i],wps[i+1]]).map(q=>[q[0],q[1]]);
-  L.polyline(p,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(gRoute);L.polyline(p,{color:teint('--carte'),weight:4,opacity:s.pts?1:.5,dashArray:!s.pts?'4 8':s.off?'11 7':null,interactive:false}).addTo(gRoute)});
+  L.polyline(p,{color:teint('--bord'),weight:8,opacity:.9,interactive:false}).addTo(gRoute);L.polyline(p,{color:teint('--carte'),weight:4,opacity:s.pts?1:.5,dashArray:!s.pts?'4 8':s.off?'11 7':null,interactive:false}).addTo(gRoute)});
  if(tracing)wps.forEach((w,i)=>{const m=L.marker(w,{keyboard:false,icon:L.divIcon({className:'wp '+role(i),html:`<i>${{first:GO,last:END}[role(i)]||''}</i>`,iconSize:[40,40]})}).addTo(gPts);
   m.on('click',()=>{if(mode!=='free'&&Date.now()-freed>400)bubble(bub===w?null:w)});
   lifted(m,w,q=>{i=wps.indexOf(w)<0?i:wps.indexOf(w);keep();wps=wps.with?wps.with(i,[q.lat,q.lng]):wps.map((v,j)=>j===i?[q.lat,q.lng]:v);

@@ -24,20 +24,22 @@ const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toStr
 const where=()=>user?'dans ton compte':'sur cet appareil';
 const gPins=L.layerGroup().addTo(map);
 // Dossiers de points. Le choix de ce qui est affiché reste propre à l'appareil.
-const TINTS={noir:'#0c1a28',rouge:'#c81e37',bleu:'#0a56c4',vert:'#17803a',orange:'#b35900',violet:'#7b2cbf'};
+// Couleurs claires bordées de sombre : ce qui est à l'utilisateur ne se confond jamais avec une piste (foncée, bordée de blanc).
+// Les clés sont celles des dossiers déjà enregistrés, elles ne changent pas
+const TINTS={noir:'#00b5ea',rouge:'#ff7db8',bleu:'#93a8ff',vert:'#4fe0b0',orange:'#ffc233',violet:'#dc9dff'},TINOM={noir:'Cyan',rouge:'Rose',bleu:'Lavande',vert:'Menthe',orange:'Jaune',violet:'Lilas'};
 let masked=new Set();try{const o=JSON.parse(store.get('masques'));if(Array.isArray(o))masked=new Set(o)}catch{}
 const mask=(id,off)=>{off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
 const folderOf=p=>folders.find(f=>f.id===p.dossier);
 const keyOf=p=>folderOf(p)?.id||'';
 const tint=f=>TINTS[f?.color]||TINTS.noir;
-const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#fff"/></svg>`;
+const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0 1 26 0c0 8-7 14-13 24z" fill="${c}" stroke="var(--bord)" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="var(--bord)"/></svg>`;
 // Itinéraires enregistrés : tous ceux des dossiers cochés, à la couleur du dossier
 const gSaved=L.layerGroup().addTo(map),lines=new Map();
 const lineOf=p=>{const k=p.id+'|'+p.maj;if(!lines.has(k)){let o=[];try{for(const v of JSON.parse(p.data).segs)for(const q of v.pts){const l=o[o.length-1];if(!l||l[0]!==q[0]||l[1]!==q[1])o.push(q)}}catch{o=[]}lines.set(k,o)}return lines.get(k)};
 const stats=p=>`${nk.format(p.km||0)} km${p.up!=null?` · D+ ${nf.format(p.up)} m`:''}${p.act==='piste'||ACTS[p.act]?' · '+nomAct(p.act):''}`;
 let look=null; // itinéraire dont la fiche est ouverte
 const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of look?.known?[...routes,look]:routes){if(masked.has(keyOf(p))&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
-  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:'#fff',weight:w+3,opacity:.85}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);
+  const c=p.known?KN[p.known.k]:tint(folderOf(p)),w=p.id===look?.id?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known?'#fff':teint('--bord'),weight:w+3,opacity:.9}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w}).addTo(gSaved);
   const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;
   L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
   L.marker(l[l.length>>1],{interactive:false,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
@@ -79,7 +81,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
   const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
     if(folders.some(x=>x.id!==f.id&&flat(x.name)===flat(v))){inp.value=f.name;say('Un autre dossier porte déjà ce nom.',4000);return}setTimeout(()=>edit({name:v}))}});
   B.replaceChildren(el('div',{className:'row'},el('button',{type:'button','aria-label':'Retour aux dossiers',onclick:()=>{openF=null;shelf()}},'‹'),f?inp:el('h2',{},name)),
-   ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':k,'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
+   ...(f?[el('div',{className:'sw',role:'group','aria-label':'Couleur'},...Object.entries(TINTS).map(([k,c])=>{const i=el('i');i.style.background=c;return el('button',{type:'button','aria-label':TINOM[k],'aria-pressed':String(tint(f)===c),onclick:()=>edit({color:k})},i)}))]:[]),
    el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
    some?el('ul',{},...ways.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);sheet(p,false,true)}},p.name,el('small',{},stats(p))))),...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Dossier vide. Choisis-le en enregistrant un itinéraire ou un point.'),
