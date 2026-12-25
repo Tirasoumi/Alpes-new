@@ -39,6 +39,10 @@ with sync_playwright() as p:
     va(45.4999,6.6803,2);va(45.5045,6.6821,2,20000);va(45.5099,6.6839,3,20000);va(45.5085,6.678,3,20000);va(45.504,6.672,3,20000);va(45.4990,6.6704,2,20000);va(45.4979,6.67,3,1000);egal('arrivé',[pg.is_visible('#gui'),'Tu es arrivé : Télésiège But' in pg.inner_text('#msg')],[False,True])
     # Page rechargée en route
     va(45.4999,6.6802);ouvre(bulletin(),False);pg.click('#kl .bt');va(45.49995,6.68);pg.reload();pg.wait_for_timeout(1500);pg.clock.run_for(3000);dit('reprise proposée',pg.inner_text('#msg'),'Guidage interrompu vers Télésiège But');pg.click('#msg button');dit('reprise',fini(False),'Vers Télésiège But')
+    # Appli Android : la position passe par le service, et le guidage avance page cachée
+    pg.evaluate("()=>{window.Native={niveau:2,suivre:async f=>{window.__gps=f;return()=>{window.__stop=1}},notifications:()=>{},reglages:()=>{}}}");pg.click('#kl .bt');pg.wait_for_timeout(300);dit('Android : verrouillage permis',gui(),'Tu peux verrouiller le téléphone')
+    cache(True);[(pg.evaluate("([a,b])=>__gps({la:a,lo:b,acc:8,t:Date.now()})",q),pg.clock.run_for(60000)) for q in((45.49995,6.68),(45.504,6.68),(45.5095,6.68),(45.504,6.672))];t=pg.evaluate("document.querySelector('#gui').textContent");dit('Android : avance verrouillé',t,'Suis','Piste Bleuet')
+    cache(False);pg.click('#gui .cx');egal('Android : suivi coupé',pg.evaluate('window.__stop'),1);pg.evaluate("()=>{delete window.Native}")
     c.clear_permissions();pg.click('#kl .bt');pg.wait_for_timeout(800);egal('position refusée',[pg.is_visible('#gui'),'a besoin de ta position' in pg.inner_text('#msg')],[False,True]);c.close()
   b.close()
 print('errors',er)
