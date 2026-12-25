@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v75
+- Vérifié pour la version : v76
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `64bef3b96d81`
+- Empreinte de `src/partage.js` : `1219365f3f62`
 
 ## La règle
 
@@ -25,7 +25,9 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'extraits complets) | | |
 | `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
-| `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations) | Camptocamp | CC BY-SA 3.0 |
+| `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
+| `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
+| `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
@@ -44,13 +46,15 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 - Module `COPIE` dans la page : lit `index.json` à l'ouverture, puis seulement les carreaux utiles, gardés sur l'appareil jusqu'à la copie suivante.
 - Un carreau absent de `cases` et de `trous` est vide. Un carreau de `trous`, une copie absente ou d'un autre format : l'appli demande en direct à Overpass, comme avant.
+- Alpinisme : le calque lit `c2c/` (refuges de départ) et `sommets/` (toutes les courses, regroupées par sommet ; carreaux dans `courses.cases` du sommaire), la fiche d'une course lit son lot dans `courses/`. Sans `courses` dans le sommaire, la fiche dit que la description n'est pas encore là et renvoie à Camptocamp.
 - Fiche refuge : le refuge Camptocamp retenu est à moins de 150 m, ou à moins de 700 m avec un mot du nom en commun. Il complète l'équipement hors gardiennage et le site officiel quand Refuges.info ne dit rien, et donne la liste des courses.
 - Itinéraires VTT : ajoutés au sommaire sous `vtt`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
 
 ## S'il y a un souci
 
 - Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
-- Camptocamp ne répond plus : les refuges déjà connus sont gardés.
+- Camptocamp ne répond plus : les refuges et les descriptions déjà connus sont gardés.
+- Descriptions : deux à trois heures la première fois. Ensuite, seules les fiches corrigées depuis (numéro de version) sont relues. Ce qui manque attend le passage suivant.
 - GitHub met en pause un programme mensuel si le dépôt ne bouge plus pendant 60 jours. Il suffit de le relancer dans l'onglet Actions.
 - L'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». Effacer la branche `donnees` retire la copie.
 
@@ -61,7 +65,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
-| `api.camptocamp.org` | refuges, courses et itinéraires VTT | **copié** ; illisible en direct depuis une page web |
+| `api.camptocamp.org` | refuges, courses, descriptions et itinéraires VTT | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches et les guides | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
@@ -95,6 +99,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v76 : alpinisme : **concerné**. Nouvelle partie « courses » : descriptions (`courses/`) et toutes les courses par carreau (`sommets/`), fiches de Camptocamp. Les sorties publiées dans l'appli vivent dans Firebase, le robot n'y touche pas. À lancer à la main après la publication.
 - v75, VTT : **concerné**. Le robot copie aussi les itinéraires VTT décrits de Camptocamp (dossier `vtt/`), avec la partie `c2c`. À lancer une fois à la main après la publication.
 - v75 : mises à jour Android qui restent en place, photos : pas concerné.
 - v75 : notifications des sorties page fermée, annonce par message, invitation limitée dans le temps : pas concerné, ce sont des données de comptes (Firestore) et un script Google à part.

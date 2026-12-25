@@ -1,6 +1,6 @@
 // Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges, courses et itinéraires VTT (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
-//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,vtt]
+//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,vtt,courses]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -104,11 +104,42 @@ async function camptocamp(I) {
   dire(`Camptocamp : ${faits} refuges relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${nc} liens vers des courses`);
 }
 
+// ----- Camptocamp : description des courses d'alpinisme. Une fiche inchangée n'est pas relue ; ce qui manque attend le passage suivant -----
+async function courses(I) {
+  const L = new Map(), H = new Map(), S = new Map(), A = {}, F = {}; let lues = 0, gardees = 0, rates = 0, suite = 0, echec = null;
+  // Les courses qui partent d'un refuge, puis toutes celles de la zone : beaucoup se font sans refuge
+  for (const k of I.c2c?.cases || []) { const f = lire(`c2c/${k.replace('/', '-')}.json`, { h: [], c: {} }); for (const h of f.h) for (const i of h.r) { const c = f.c[i]; if (!c || !P.ALPINISME(c)) continue; L.set(c[0], c[8]); H.set(c[0], [...(H.get(c[0]) || []), [h.i, h.n, k, h.t]]) } }
+  try {
+    const T = new Map();
+    for (const act of P.ALPI) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=${act}&bbox=${bb}&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) T.set(x.document_id, x) }
+    if (T.size < (I.courses?.placees || 0) / 2) throw new Error(`${T.size} courses au lieu de ${I.courses.placees}`);
+    let n = 0; for (const [id, d] of T) { const c = P.placee(d, (H.get(id) || []).slice(0, 4)); if (!c[1] || !c[9]) continue; L.set(id, c[8]); const k = P.CARREAU(...c[9]); S.set(k, [...(S.get(k) || []), c]); n++ }
+    if (!n) throw new Error('liste vide');
+    rmSync(join(D, 'sommets'), { recursive: true, force: true }); for (const [k, v] of S) ecrire(`sommets/${k.replace('/', '-')}.json`, v);
+    I.courses = { ...I.courses, placees: n, cases: [...S.keys()].sort() }; dire(`Courses d'alpinisme : ${n}, posées sur ${S.size} carreaux`);
+  } catch (x) { echec = x; for (const k of I.courses?.cases || []) for (const c of lire(`sommets/${k.replace('/', '-')}.json`, [])) if (!L.has(c[0])) L.set(c[0], c[8]) }
+  if (!L.size) throw new Error('aucune course connue, copie précédente gardée');
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`courses/${n}.json`, {}));
+  dire(`Descriptions : ${L.size} courses d'alpinisme, ${Object.keys(A).length} déjà copiées`);
+  const garde = id => { if (A[id]) { F[id] = A[id]; gardees++ } else rates++ };
+  for (const [id, v] of L) {
+    if (A[id] && A[id].v === v || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id)); suite = 0; if (f) { F[id] = f; lues++; if (lues % 500 === 0) dire(`  ${lues} descriptions lues`) } else rates++ }
+    catch (x) { if (x.code !== 404) suite++; if (suite === 1 || suite === 16) dire(`  course ${id} : ${x.message}`); if (x.code === 404) rates++; else garde(id) }
+  }
+  const N = Object.keys(F).length; if (!N) throw new Error('aucune description lue');
+  const G = {}; for (const [id, f] of Object.entries(F)) (G[P.LOT(+id)] ||= {})[id] = f;
+  rmSync(join(D, 'courses'), { recursive: true, force: true }); for (let n = 0; n < P.LOTS; n++) ecrire(`courses/${n}.json`, G[n] || {});
+  I.courses = { ...I.courses, date: jour, nombre: N, manque: rates };
+  dire(`Descriptions : ${lues} lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+  if (echec) throw new Error(`liste des courses non relue, copie précédente gardée : ${echec.message}`);
+}
+
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
-for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt]]) { if (sauf.includes(k)) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'courses', 'sommets']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['courses', courses]]) { if (sauf.includes(k)) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\` et \`vtt/\` : refuges, courses et itinéraires VTT de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`vtt/\`, \`sommets/\` et \`courses/\` : refuges, courses, descriptions et itinéraires VTT de Camptocamp.org (textes remis en forme, sans images ni liens, tracés allégés), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

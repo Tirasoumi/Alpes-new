@@ -1,4 +1,9 @@
 {
+  "76": [
+    ["Alpinisme : choisis ta course", "Par cotation, dénivelé et orientation. La carte montre les refuges et les sommets, avec leur nombre de courses."],
+    ["La description dans l’appli", "Itinéraire, matériel et accès de chaque course, d’après Camptocamp. Tu peux aussi y noter ton horaire."],
+    ["Publie ta sortie", "Sur la fiche d’une course : sommet ou demi-tour, conditions, récit et photos."]
+  ],
  "75": [
   ["Les mises à jour restent en place quand tu fermes l’appli", "Jusqu’ici, l’appli Android revenait à son ancienne version après une fermeture. La photo de profil et celles des refuges passent mieux aussi."],
   ["Sois prévenu des sorties de ton groupe, même page fermée", "Profil, Mes groupes, puis ton groupe. Ça marche dans le navigateur, pas encore dans l’appli Android ; sur iPhone, ajoute d’abord la page à l’écran d’accueil."],

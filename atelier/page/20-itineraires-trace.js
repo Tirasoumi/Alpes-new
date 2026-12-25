@@ -271,7 +271,7 @@ for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true)
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
 // Itinéraires connus, par activité. Ski : IGN et swisstopo. Le reste : itinéraires balisés d'OpenStreetMap (Waymarked Trails)
-const NET={rando:['hiking'],trail:['hiking'],alpi:['hiking'],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
+const NET={rando:['hiking'],trail:['hiking'],alpi:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 // Tracés touchables, avec leur nom : ils remplacent les images dès qu'ils sont chargés (zoom 12)
 const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';

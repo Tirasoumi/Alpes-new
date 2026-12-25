@@ -44,6 +44,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
 | `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), ouvertures du jour |
+| `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `50`, `51` | guides Camptocamp, avalanche |
