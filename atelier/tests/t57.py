@@ -97,7 +97,7 @@ with sync_playwright() as p:
     egal(th+' annonce : explique les trois versions franchies',pg.locator('#mjl li b').count(),6);fermer(pg)
     S['F']=site(NUM+4,natif=99);relance(pg);attend_pop(pg);dit(th+' annonce : APK nécessaire',pg.inner_text('#mjq'),'fichier APK');egal(th+' annonce : pas de téléchargement',pg.is_visible('#mjo'),False);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop-apk.png')
     S['F']=site(NUM+5);relance(pg);pg.evaluate("document.querySelector('#enr').hidden=false");pg.wait_for_timeout(5000);egal(th+' annonce : pas pendant un enregistrement',pop(pg),False);
-    relance(pg);pg.evaluate("document.querySelector('#pil').hidden=false");pg.wait_for_timeout(4500);egal(th+' annonce : pas pendant un partage de position',pop(pg),False)
+    relance(pg);pg.wait_for_timeout(800);pg.evaluate("document.querySelector('#pil').hidden=false");pg.wait_for_timeout(4500);egal(th+' annonce : pas pendant un partage de position',pop(pg),False)
     pg.add_init_script('Cloud.mesGroupes=async()=>[]');pg.goto('https://localhost/?i#groupe=ABCDE23456');pg.wait_for_function('window.pret');pg.wait_for_timeout(4500);egal(th+' annonce : pas par-dessus une invitation',pop(pg),False);egal(th+' annonce : page sans erreur',pg.err,[]);pg.context.close()
   S['F']=site(NUM)
   # Nouvel APK posé par-dessus une version plus ancienne : mêmes explications, avec les vrais textes
