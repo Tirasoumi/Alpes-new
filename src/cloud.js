@@ -110,7 +110,17 @@ export const creerGroupe = async (nom, sejour, pseudo) => {
   await b.commit(); return g;
 };
 // Le groupe derrière un code, ou rien
-export const chercherCode = async c => { const d = await getDoc(code(c)); return d.exists() ? { id: d.data().g, nom: d.data().nom, code: c } : null; };
+// Un code temporaire passé n'est plus lisible : c'est comme s'il n'existait pas
+export const chercherCode = async c => { const d = await getDoc(code(c)).catch(e => { if (e.code === 'permission-denied') return null; throw e; }); return d?.exists() && !(d.data().fin?.toMillis() <= Date.now()) ? { id: d.data().g, nom: d.data().nom, code: c } : null; };
+// Code temporaire, valable jusqu'à fin (en ms). Il ne donne plus rien après, ni si le code du groupe change. Au passage, les invitations passées sont effacées
+const invitations = g => collection(db, 'groupes', g, 'invitations');
+const oterInvitations = L => { const b = writeBatch(db); L.forEach(d => { b.delete(code(d.id)); b.delete(d.ref); }); return b.commit(); };
+export const inviter = async (G, fin) => {
+  const c = nouveauCode(), b = writeBatch(db), f = Timestamp.fromMillis(fin);
+  b.set(code(c), { g: G.id, nom: G.nom, fin: f }); b.set(doc(invitations(G.id), c), { k: G.code, fin: f }); await b.commit();
+  getDocs(query(invitations(G.id), where('fin', '<=', Timestamp.fromMillis(Date.now() - 36e5)), limit(20))).then(s => s.size && oterInvitations(s.docs)).catch(() => {});
+  return c;
+};
 export const rejoindre = async (i, pseudo) => {
   if ((await getDoc(monGroupe(i.id))).exists() && await getDoc(membre(i.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) return;
   const photo = await maPhoto(), b = writeBatch(db);
@@ -145,6 +155,7 @@ export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(d
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
 export const retirer = async (G, u) => { const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
+  const I = (await getDocs(invitations(g))).docs; for (let i = 0; i < I.length; i += 200) await oterInvitations(I.slice(i, i + 200));
   const L = (await getDocs(sorties(g))).docs; for (let i = 0; i < L.length; i += 200) { const e = writeBatch(db); L.slice(i, i + 200).forEach(x => { e.delete(trace(g, x.id)); e.delete(x.ref); }); await e.commit(); }
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
   M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
