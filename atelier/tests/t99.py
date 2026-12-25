@@ -1,0 +1,41 @@
+# Envoyer un tracé vers Garmin : le bon chemin selon l'appareil (Android, iPhone, ordinateur, appli Android), et un fichier lisible
+import os,re
+import xml.etree.ElementTree as ET
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t31.py')).read().split('\nwith sync_playwright')[0])
+OUT=os.environ.get('OUT','/tmp/essais');os.makedirs(OUT,exist_ok=True);er=[]
+def egal(n,a,b):
+  print('ok ' if a==b else 'NON',n,'' if a==b else (a,b));a==b or er.append(n)
+def dit(n,t,*m):egal(n,[x for x in m if x not in t],[])
+AND='Mozilla/5.0 (Linux; Android 15; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'
+IOS='Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
+PARTAGE="window.__p=[];navigator.canShare=d=>!!d.files;navigator.share=async d=>{__p.push([d.files[0].name,d.files[0].type,await d.files[0].text()])};"
+NATIF="window.__p=[];window.Native={share:async(n,t)=>{__p.push(['share',n,t])}};window.Capacitor={Plugins:{Filesystem:{writeFile:async o=>{if(window.__vieux)throw new Error('refusé');__p.push(['ecrit',o])}}}};"
+pts=[[45.90+i*.001,6.88+i*.0005,1500+i*20] for i in range(30)]
+IT={'name':'Lac Blanc & retour <été>'};from xml.sax.saxutils import escape
+SOURCE='<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+escape(IT['name'])+'</name><type>hiking</type><trkseg>'+''.join(f'<trkpt lat="{a:.6f}" lon="{o:.6f}"><ele>{z}</ele></trkpt>' for a,o,z in pts)+'</trkseg></trk></gpx>'
+def lu(t):
+  x=ET.fromstring(t.encode());N='{http://www.topografix.com/GPX/1/1}';return x.find(N+'trk/'+N+'name').text,len(x.findall('.//'+N+'trkpt')),x.find('.//'+N+'ele').text
+BON=(IT['name'],30,'1500');NOM='Lac Blanc retour été.gpx'
+with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+  def ouvre(ua=None,init='',th='jour',large=False):
+    c=b.new_context(viewport={'width':1200 if large else 390,'height':800},has_touch=not large,accept_downloads=True,device_scale_factor=2,**({'user_agent':ua} if ua else {}));pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)))
+    pg.add_init_script("if(!localStorage['alpes.theme']){localStorage['alpes.theme']='%s';localStorage['alpes.view']='[45.915,6.887,14]'}"%th);pg.add_init_script(init);pg.route(re.compile('^https'),rt)
+    pg.goto('http://localhost:8124/index.html');pg.wait_for_timeout(1500);pg.set_input_files('#gi',{'name':'lac.gpx','mimeType':'application/gpx+xml','buffer':SOURCE.encode()});pg.click('#io');pg.wait_for_selector('#sv:not([hidden])');pg.wait_for_timeout(900);return pg
+  def page_(pg,n,th):
+    t=pg.inner_text('#gd');egal(n+' : zones à toucher',pg.evaluate("[...document.querySelectorAll('#gd button,#gd a')].filter(e=>e.offsetParent&&e.offsetHeight<44).map(e=>e.textContent)"),[]);egal(n+' : rien ne déborde',pg.evaluate("gd.scrollWidth-gd.clientWidth"),0)
+    pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t99-{n}-{th}.png');return t
+  for th in ('jour','nuit'):
+    pg=ouvre(AND,th=th);s=pg.locator('#sga');pg.screenshot(path=f'{OUT}/t99-moitie-{th}.png');s.scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t99-fiche-{th}.png');s.click();t=page_(pg,'android',th)
+    dit('android',t,'Lac Blanc & retour <été>','Enregistrer le tracé','Téléchargements','Envoyer à l’appareil')
+    with pg.expect_download() as d:pg.click('#gd .bt')
+    egal('fichier',(d.value.suggested_filename,lu(open(d.value.path()).read())),(NOM,BON));pg.click('#gdx');egal('retour à la fiche',pg.evaluate("[gd.hidden,sv.hidden]"),[True,False])
+    pg=ouvre(IOS,PARTAGE,th);pg.click('#sga');t=page_(pg,'iphone',th);dit('iphone',t,'Partager le tracé','Garmin Connect');egal('pas de téléchargement',"Téléchargements" in t,False)
+    pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('partagé',(q[0][:2],lu(q[0][2])),([NOM,'application/gpx+xml'],BON))
+    pg=ouvre(th=th,large=True);pg.click('#sga');t=page_(pg,'ordinateur',th);dit('ordinateur',t,'Importer','Ouvrir mes parcours Garmin');egal('lien',pg.get_attribute('#gdb a[href*=garmin]','href'),'https://connect.garmin.com/modern/courses')
+  # iPhone qui ne sait pas partager ce fichier : téléchargement
+  pg=ouvre(IOS,"navigator.canShare=()=>false;");pg.click('#sga');dit('iphone sans partage',pg.inner_text('#gd'),'Enregistrer le tracé')
+  # Appli Android : écrit dans les téléchargements ; Android trop ancien : liste de partage
+  pg=ouvre(AND,NATIF);pg.click('#sga');pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('appli : écrit',(q[0][0],q[0][1]['path'],q[0][1]['directory'],q[0][1]['encoding'],lu(q[0][1]['data'])),('ecrit','Download/'+NOM,'EXTERNAL_STORAGE','utf8',BON));dit('appli : dit',pg.inner_text('#msg'),NOM,'téléchargements')
+  pg.evaluate("__vieux=1;__p=[]");pg.click('#gd .bt');pg.wait_for_timeout(200);q=pg.evaluate('__p');egal('appli ancienne : partage',(q[0][:2],lu(q[0][2])),(['share',NOM],BON))
+print('errors',er)

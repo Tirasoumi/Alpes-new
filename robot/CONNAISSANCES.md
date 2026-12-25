@@ -83,6 +83,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
 | `www.google.com` | lien « S’y rendre » vers le rendez-vous d’une sortie de groupe (Google Maps) | lien seulement |
+| `connect.garmin.com` | importer un tracé dans ses parcours Garmin (l’appli n’y envoie rien) | lien seulement |
 | `wa.me`, `www.instagram.com` | envoyer une sortie par message (WhatsApp, Instagram) | liens seulement |
 | `www.refuges.info` | refuges, fiches, photos, commentaires | direct : lisible par la page, change souvent, gardé 7 jours |
 | `data.geopf.fr` | cartes, photos, relief, lieux IGN | direct : trop lourd |

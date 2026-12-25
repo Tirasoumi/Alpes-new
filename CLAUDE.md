@@ -53,6 +53,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
+| `43-garmin` | envoyer un tracé vers Garmin Connect par fichier : iPhone par partage, Android par les téléchargements, ordinateur par le site |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp, avalanche |
