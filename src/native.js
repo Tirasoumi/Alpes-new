@@ -9,7 +9,9 @@ const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin
 // La nouvelle page est rangée dans un dossier de l'appli, puis ouverte à l'essai. Android ne la retient que si elle a démarré ;
 // sinon la page d'avant revient, tout de suite ou à la prochaine ouverture. Un nouvel APK remet toujours sa propre page.
 const NOTE = 'alpes.maj', RANGE = { path: 'maj', directory: Directory.Data };
-const base = async () => (await WebView.getServerBasePath()).path;
+// Android rend l'adresse d'un dossier avec un « / » final : sans l'ôter, le ménage ne reconnaît plus la version en cours et l'efface
+const net = p => p.replace(/\/+$/, '');
+const base = async () => net((await WebView.getServerBasePath()).path);
 const ouvrir = p => p.startsWith('/') ? WebView.setServerBasePath({ path: p }) : WebView.setServerAssetPath({ path: p });
 const noter = o => o ? localStorage.setItem(NOTE, JSON.stringify(o)) : localStorage.removeItem(NOTE);
 const menage = async () => {
@@ -25,7 +27,7 @@ const verdict = async () => {
   let n = null;
   try { n = JSON.parse(localStorage.getItem(NOTE)); } catch { /* note illisible : rien à juger */ }
   if (!n) return null;
-  if (n.dossier && await base() === n.dossier) {
+  if (n.dossier && await base() === net(n.dossier)) {
     if (await demarree()) { await WebView.persistServerBasePath(); noter(null); await menage(); return { ok: n.version }; }
     noter({ echec: n.version });
     await ouvrir(n.avant);
@@ -56,7 +58,7 @@ window.Native = {
       await menage();
       const path = `maj/v${version}-${Date.now()}`;
       for (const [nom, o] of Object.entries(tout)) await Filesystem.writeFile({ path: `${path}/${nom}`, data: await en64(o), directory: Directory.Data, recursive: true });
-      const dossier = decodeURIComponent(new URL((await Filesystem.getUri({ path, directory: Directory.Data })).uri).pathname);
+      const dossier = net(decodeURIComponent(new URL((await Filesystem.getUri({ path, directory: Directory.Data })).uri).pathname));
       noter({ version, dossier, avant: await base() });
       await WebView.setServerBasePath({ path: dossier });
     }

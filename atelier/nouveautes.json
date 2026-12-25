@@ -1,4 +1,10 @@
 {
+ "75": [
+  ["Les mises à jour restent en place quand tu fermes l’appli", "Jusqu’ici, l’appli Android revenait à son ancienne version après une fermeture. La photo de profil et celles des refuges passent mieux aussi."],
+  ["Sois prévenu des sorties de ton groupe, même page fermée", "Profil, Mes groupes, puis ton groupe. Ça marche dans le navigateur, pas encore dans l’appli Android ; sur iPhone, ajoute d’abord la page à l’écran d’accueil."],
+  ["Envoie ta sortie par WhatsApp, SMS, e-mail ou Instagram", "Le lien invite aussi à rejoindre le groupe, sept jours au plus et jamais après le jour de la sortie."],
+  ["VTT : itinéraires décrits, trajet par la route, pente en couleur", "Touche un itinéraire VTT pour le lire. En traçant : « Par la route » et « Montrer la pente ». Vélo électrique : Profil, Mes vitesses."]
+ ],
  "74": [
   ["Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur", "Bouton +, puis « Aller à ski par les pistes ». Choisis le plus rapide, le plus de descente ou le plus d’une couleur."],
   ["À La Plagne, le trajet évite ce que la station annonce fermé", "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place."],

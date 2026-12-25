@@ -35,6 +35,16 @@ const PARTAGE=(()=>{
   return[d.document_id,[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),(d.activities||[]).map(a=>ACTES[a]).filter(Boolean).join(),cot,d.height_diff_up||0,d.elevation_max||0,QUAL[d.quality]??1,(d.orientations||[]).join(),version(d,l)]};
  // Un refuge : ce qui sert à compléter la fiche, puis les numéros de ses courses
  const refuge=(d,R)=>{const oui=v=>v==null?undefined:!!v;return{i:d.document_id,n:texte(loc(d).title),m:point(d),a:d.elevation||0,t:d.waypoint_type,g:d.custodianship||'',p:d.capacity_staffed||0,h:d.capacity||0,u:texte(d.url),e:{mat:oui(d.matress_unstaffed),couv:oui(d.blanket_unstaffed),gaz:oui(d.gas_unstaffed),poele:oui(d.heating_unstaffed)},r:R}};
+ // ----- Camptocamp : itinéraires VTT décrits, avec leur tracé, par carreaux d'un demi-degré -----
+ // Texte simple : retire les titres, listes, liens et images de leur mise en forme
+ const clair=(v,max=4000)=>{let t=texte(v).replace(/\r/g,'').replace(/\[img[^\]]*\][\s\S]*?\[\/img\]|\[img[^\]]*\]|!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1').replace(/\[\[([^\]]*)\]\]/g,'$1').replace(/\[([^\]]+)\]\((?:https?:|\/)[^)]*\)/g,'$1').replace(/\[url=[^\]]*\]([\s\S]*?)\[\/url\]/g,'$1').replace(/\[\/?[a-z]+[^\]]*\]/g,'').replace(/<[^>]*>/g,'')
+  .replace(/^[ \t]*#{1,6}(.*)$/gm,(_,x)=>'\n'+x.replace(/#+/g,' : ').replace(/\{[^}]*\}/g,'')).replace(/\*\*|__/g,'').replace(/^[ \t]*[-*][ \t]+/gm,'• ').replace(/[ \t]+/g,' ').replace(/ +:( +:)+/g,' :').replace(/^ +| +$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
+  if(t.length>max){const c=t.slice(0,max);t=c.slice(0,Math.max(c.lastIndexOf('. ')+1,c.lastIndexOf('\n'),max*.8))+'…'}return t};
+ // Allège un tracé : retire les points à moins de 8 m de la ligne qui s'en passe
+ const alleger=l=>{if(l.length<3)return l;const c=Math.cos(l[0][0]*Math.PI/180),q=l.map(p=>[p[1]*111195*c,p[0]*111195]),g=new Uint8Array(l.length),S=[[0,l.length-1]];g[0]=g[l.length-1]=1;
+  while(S.length){const[a,b]=S.pop(),x=q[b][0]-q[a][0],y=q[b][1]-q[a][1],n=x*x+y*y;let m=8,k=0;for(let i=a+1;i<b;i++){const u=q[i][0]-q[a][0],v=q[i][1]-q[a][1],t=n?Math.max(0,Math.min(1,(u*x+v*y)/n)):0,d=Math.hypot(u-t*x,v-t*y);if(d>m){m=d;k=i}}if(k){g[k]=1;S.push([a,k],[k,b])}}return l.filter((_,i)=>g[i])};
+ const vtt=d=>{const l=loc(d),R=20037508.342789244;let L=[];try{const g=JSON.parse(d.geometry.geom_detail);L=(g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]).map(m=>alleger(m.map(([x,y])=>[+latOf(.5-y/R/2).toFixed(5),+lngOf(.5+x/R/2).toFixed(5)]))).filter(m=>m.length>1)}catch{}
+  return{i:d.document_id,n:[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),a:(d.activities||[]).map(a=>ACTES[a]).filter(Boolean),l:L,s:clair(l.summary,600),d:clair(l.description),r:clair(l.remarks,1500),u:texte(d.mtb_up_rating),v:texte(d.mtb_down_rating),e:texte(d.hiking_mtb_exposition),h:d.height_diff_up||0,z:d.elevation_max||0,p:d.mtb_height_diff_portages||0,q:QUAL[d.quality]??1}};
  // Une course d'alpinisme posée sur la carte (sommets/) : la même ligne, puis sa position (souvent le sommet) et ses refuges [numéro, nom, carreau, type]
  const placee=(d,R=[])=>[...course(d),point(d),R];
  // ----- Description d'une course, rangée à part (courses/N.json) : seulement l'alpinisme -----
@@ -49,5 +59,5 @@ const PARTAGE=(()=>{
  const fiche=d=>{const l=['fr','en','it','de','es','ca'].map(k=>(d.locales||[]).find(l=>l.lang===k)).find(Boolean)||(d.locales||[])[0];if(!l)return null;
   const o={v:version(d,l),l:l.lang,s:simple(l.summary),d:simple(l.description),g:simple(l.gear),r:simple(l.remarks),z:d.elevation_min,dz:d.difficulties_height,dd:d.height_diff_difficulties,gl:d.glacier_gear,j:(d.durations||[]).join()}
   const A=(d.associations?.waypoints||[]).filter(w=>w.waypoint_type==='access').map(w=>[texte(loc(w).title),w.elevation||0]).filter(a=>a[0]);if(A.length)o.ac=A.slice(0,4);for(const k in o)if(o[k]==null||o[k]==='')delete o[k];return o};
- return{placee,ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{vtt,placee,ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;
