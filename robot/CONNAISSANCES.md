@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v81
+- Vérifié pour la version : v82
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `86598b0c402c`
 
@@ -113,6 +113,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v82 : nouveau style, barre du bas, page profil, fiches et sauvegardes : pas concerné.
 - v81 : avis des utilisateurs, compteur et suivi de l'utilisation : pas concerné.
 - v80 : fiches d'alpinisme, d'escalade et de cascade qui coulissent sur téléphone : pas concerné.
 - v80 : ordre des voies sans cotation dans les listes d’escalade : pas concerné.

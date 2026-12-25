@@ -48,7 +48,7 @@ with sync_playwright() as p:
       pg.click('#pib');dit('explication',gd(),'dernière position','Jamais ton trajet','17 h 30','112','verrouiller ton téléphone' if APP else 'Garde cette page ouverte');zones('explication');ph('explication');egal('toujours rien',zp(),None)
       if APP:
         pg.evaluate("window.__refus='REFUSE'");bt('Partager jusqu').click();pg.wait_for_timeout(200);dit('localisation refusée',msg(),'n’a pas accès','Ouvrir les réglages');egal('pas de partage',pg.evaluate("localStorage['alpes.partage']||''"),'');pg.evaluate("window.__refus=''")
-      bt('Partager jusqu’à 17 h 30').click();pg.wait_for_timeout(900);egal('la carte est là',pg.is_visible('#gd'),False);dit('pastille allumée',pg.inner_text('#pil'),'Position partagée jusqu’à 17 h 30','Couper');dessus('partage');fin=pg.evaluate("JSON.parse(localStorage['alpes.partage']).fin")
+      bt('Partager jusqu’à 17 h 30').click();pg.wait_for_timeout(900);egal('la carte est là',pg.is_visible('#gd'),False);dit('pastille allumée',pg.inner_text('#pil').replace('\xa0',' '),'Position partagée jusqu’à 17 h 30','Couper');dessus('partage');fin=pg.evaluate("JSON.parse(localStorage['alpes.partage']).fin")
       egal('fin à 17 h 30',fin,int(dt.datetime(2026,12,27,16,30,tzinfo=dt.timezone.utc).timestamp()*1000))
       if APP:
         egal('Android démarre',pg.evaluate("[__dem.g,__dem.nom,__dem.jeton,__dem.u,__dem.fin,__envois]"),['g0','La Plagne','j','u',fin,0])
@@ -81,7 +81,7 @@ with sync_playwright() as p:
       pg.click('#pib');pg.wait_for_timeout(500);dit('coupé',msg(),'Partage coupé. Ta position est effacée');egal('effacée',[zp(),pg.evaluate("localStorage['alpes.partage']")],[None,'']);dit('pastille éteinte',pg.inner_text('#pil'),'Position non partagée')
       if APP:egal('Android coupé',pg.evaluate('__nat.actif'),False)
       # Fin de journée
-      pg.click('#pib');pg.wait_for_timeout(500);dit('rallumé',pg.inner_text('#pil'),'17 h 30');pg.clock.fast_forward(3*3600*1000);pg.clock.run_for(41000);pg.wait_for_timeout(400);egal('arrêt tout seul',[zp(),'non partagée' in pg.inner_text('#pil')],[None,True]);egal('positions finies : personne',pg.locator('.gmb').count(),0);dit('personne',carte(),'Personne ne partage sa position')
+      pg.click('#pib');pg.wait_for_timeout(500);dit('rallumé',pg.inner_text('#pil').replace('\xa0',' '),'17 h 30');pg.clock.fast_forward(3*3600*1000);pg.clock.run_for(41000);pg.wait_for_timeout(400);egal('arrêt tout seul',[zp(),'non partagée' in pg.inner_text('#pil')],[None,True]);egal('positions finies : personne',pg.locator('.gmb').count(),0);dit('personne',carte(),'Personne ne partage sa position')
       # Retiré du groupe pendant qu'on partage
       if not APP:
         pg.click('#pib');pg.wait_for_timeout(400);egal('le soir, deux heures',pg.evaluate("Math.round((JSON.parse(localStorage['alpes.partage']).fin-Date.now())/6e4)"),120);pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);delete d.G.g0.m.u;localStorage.zG=JSON.stringify(d);[...__ecoutes].forEach(f=>f())})()");pg.wait_for_timeout(400);egal('retiré : tout s’arrête',[pg.is_visible('#pil'),pg.is_visible('#gca'),pg.evaluate("localStorage['alpes.partage']"),pg.evaluate('__lit()')],[False,False,'',0]);dit('prévenu',msg(),'Tu ne fais plus partie')

@@ -34,7 +34,7 @@ const POS=(()=>{
  const reglage=G=>{if(GRAND(G)&&S?.g!==G.id)return el('section',{},el('h2',{},'Pas de position partagée ici'),el('p',{className:'so'},'Elle ne se partage que dans un groupe de 20 personnes au plus : entre gens qui se connaissent.'));const on=S?.g===G.id,b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(on),'aria-label':'Partager ma position',onclick:async()=>{b.disabled=true;if(S?.g===G.id)await couper();else await partager(G.id,G.nom);b.disabled=false}},el('i',{}));
   return el('section',{className:'prt'},el('div',{},el('h2',{},'Partager ma position'),el('p',{className:'so'},on?`Le groupe te voit. Ça s’arrête tout seul à ${heure(S.fin)}.`:S?`Tu partages avec « ${S.nom} ». Un seul groupe à la fois.`:'Éteint. Personne ne voit où tu es.')),b)};
  const dire=()=>{pilule();peindre();lists();GR.redire()};
- const pilule=()=>{const p=$('pil');p.hidden=!S&&!K;p.classList.toggle('on',!!S);if(p.hidden)return;const t=S?`Position partagée jusqu’à ${heure(S.fin)}`:'Position non partagée';if(p.children[1].textContent!==t)p.children[1].textContent=t;$('pib').textContent=S?'Couper':'Partager'};
+ const pilule=()=>{const p=$('pil');p.hidden=!S&&!K;p.classList.toggle('on',!!S);if(p.hidden)return;const t=S?`Position partagée jusqu’à ${heure(S.fin).replace(/ /g,'\u00a0')}`:'Position non partagée';if(p.children[1].textContent!==t)p.children[1].textContent=t;$('pib').textContent=S?'Couper':'Partager'};
  $('pib').onclick=()=>{if(S)couper();else if(K)partager(K.id,K.nom)};
  // ----- Le groupe sur la carte -----
  // Les positions ne sont lues que carte du groupe à l'écran

@@ -1,4 +1,10 @@
 {
+ "82": [
+  ["Une carte dégagée", "Tes activités dans un seul bouton, les outils à droite, et une barre en bas : Explorer, Tracer, Enregistrer, Profil."],
+  ["Un nouveau profil", "Ta montée de la saison avance sur la crête de la Grande Casse. Fais défiler pour voir ton profil et tes sorties."],
+  ["Des fiches qui coulissent", "Fais glisser la fiche d’un itinéraire pour l’agrandir ou la réduire, puis touche Démarrer."],
+  ["Tes itinéraires en images", "Chaque sauvegarde a sa petite carte, et un œil pour la montrer ou la cacher."]
+ ],
  "81": [
   ["Donne ton avis", "Dans ton profil, « Donner mon avis » : une idée, un problème ou un merci. La réponse s’affiche au même endroit."],
   ["Un compteur d’utilisation, que tu peux couper", "L’appli compte les fonctions utilisées, sans nom ni position, pour savoir quoi améliorer. Pour refuser : Profil, Réglages, Compter mon utilisation."]
