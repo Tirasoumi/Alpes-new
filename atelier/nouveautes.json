@@ -1,8 +1,31 @@
 {
- "73": ["Propose une sortie à ton groupe : activité, date, rendez-vous, matériel", "Groupes jusqu’à 100 personnes, avec des administrateurs", "Un classement pour chaque activité, sauf l’alpinisme"],
- "72": ["Un seul pseudo, le même dans tes groupes et sur les refuges", "Une photo de profil, vue seulement par les membres de tes groupes"],
- "71": ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Ce message t’annonce chaque nouvelle version et ce qu’elle apporte"],
- "70": ["Des groupes d’amis : crée le tien et invite avec un lien ou un QR code", "Partage ta position avec ton groupe, sur la carte"],
- "69": ["Un bouton dans les réglages pour mettre à jour l’appli Android"],
- "68": ["Refuges : lis et publie des passages, avec photos et équipements"]
+ "74": [
+  ["Aller à ski : le trajet par pistes et remontées, sans dépasser ta couleur", "Bouton +, puis « Aller à ski par les pistes ». Choisis le plus rapide, le plus de descente ou le plus d’une couleur."],
+  ["À La Plagne, le trajet évite ce que la station annonce fermé", "Ailleurs, et si le bulletin manque, l’appli te dit que les ouvertures sont inconnues. Vérifie toujours sur place."],
+  ["Toute la France sur la carte, Corse comprise", "Pistes et refuges aussi dans les Pyrénées, les Vosges, le Jura et le Massif central. Le satellite d’hiver reste réservé aux Alpes."],
+  ["Les nouveautés expliquées après chaque mise à jour", "Cette fenêtre s’ouvre une seule fois, juste après l’installation. Elle te dit ce qui a changé et où le trouver."]
+ ],
+ "73": [
+  ["Propose une sortie à ton groupe : activité, date, rendez-vous, matériel", "Chacun répond « je viens », « peut-être » ou « non ». Tes amis voient l’annonce en ouvrant l’appli : il n’y a pas encore de notification."],
+  ["Groupes jusqu’à 100 personnes, avec des administrateurs", "Celui qui a créé le groupe nomme des administrateurs, qui l’aident à le gérer."],
+  ["Un classement pour chaque activité, sauf l’alpinisme", "Les chiffres viennent des sorties enregistrées au GPS. Tu peux choisir de ne pas compter dans le classement."]
+ ],
+ "72": [
+  ["Un seul pseudo, le même dans tes groupes et sur les refuges", "Tu le choisis à la création du compte et tu le changes dans Profil. Il se met aussi à jour sur tes passages déjà publiés."],
+  ["Une photo de profil, vue seulement par les membres de tes groupes", "Elle est facultative et s’ajoute dans Profil. Ta photo Google n’est jamais reprise."]
+ ],
+ "71": [
+  ["Le classement de ton groupe, avec les trophées du jour et tes séjours passés", "Seules les sorties enregistrées au GPS comptent. Le groupe voit tes chiffres, jamais tes tracés."],
+  ["Un message t’annonce chaque nouvelle version et ce qu’elle apporte", "À l’ouverture, tu choisis de télécharger ou de passer. Une version passée n’est plus proposée, mais le bouton des réglages reste là."]
+ ],
+ "70": [
+  ["Des groupes d’amis : crée le tien et invite avec un lien ou un QR code", "Tout se passe dans Profil, puis Mes groupes. Seuls les membres voient qui en fait partie."],
+  ["Partage ta position avec ton groupe, sur la carte", "Le partage reste éteint tant que tu ne l’allumes pas, et s’arrête tout seul. Le groupe voit ta dernière position, jamais ton trajet."]
+ ],
+ "69": [
+  ["Un bouton dans les réglages pour mettre à jour l’appli Android", "Il est dans Profil, puis Réglages. Si une nouvelle version ne démarre pas, celle d’avant revient."]
+ ],
+ "68": [
+  ["Refuges : lis et publie des passages, avec photos et équipements", "Touche un refuge sur la carte, puis l’onglet Communauté. Tu y vois ce que les autres ont trouvé sur place."]
+ ]
 }
