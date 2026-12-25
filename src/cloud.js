@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
 import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
@@ -101,11 +101,11 @@ const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'group
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => LETTRES[v % 32]).join('');
 const fiche = (pseudo, photo, c) => ({ a: pseudo, code: c, le: serverTimestamp(), ...(photo ? { p: Bytes.fromUint8Array(photo) } : {}) });
 export const maPhoto = async () => { const d = await getDoc(doc(col('moi'), 'photo')); return d.exists() ? d.data().b.toUint8Array() : null; };
-export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res, tout: d.data().tout }));
+export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res, tout: d.data().tout, arch: d.data().arch === true }));
 // sejour : rien pour un groupe à l'année
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
-  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', n: 1, le: serverTimestamp() });
+  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
   b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true, tout: true });
   await b.commit(); return g;
 };
@@ -149,16 +149,30 @@ export const suivreGroupe = (g, next, perdu, fail) => {
   }, non)];
   return () => { fini = true; clearTimeout(att); S.forEach(f => f()); };
 };
+// Mes archives à moi : le groupe continue sans changement pour les autres, et ne me prévient plus
+export const rangerGroupe = (g, oui) => { const b = writeBatch(db); b.set(monGroupe(g), { arch: oui }, { merge: true }); if (oui) b.set(notif(), { g: arrayRemove(g) }, { merge: true }); return b.commit(); };
 export const oublierGroupe = g => deleteDoc(monGroupe(g));
 export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }, { merge: true }); } return b.commit(); };
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+// Photo du groupe, à part pour ne pas la relire à chaque nouvelle : G.ph dit laquelle, et une photo déjà reçue vient de l'appareil. Sans ph : seulement ce que l'appareil a déjà
+const photoG = g => doc(db, 'groupes', g, 'plus', 'photo');
+export const photoGroupe = async (g, ph) => {
+  const d = await getDocFromCache(photoG(g)).catch(() => null), v = d?.exists() && d.data();
+  if (v && (!ph || v.v === ph)) return v.b.toUint8Array(); if (!ph) return null;
+  const n = await getDoc(photoG(g)); return n.exists() ? n.data().b.toUint8Array() : null;
+};
+// photo : rien pour garder l'actuelle, null pour l'enlever
+export const personnaliser = async (G, de, ac, photo) => {
+  const b = writeBatch(db), v = { de, ac }; if (photo !== undefined) { v.ph = photo ? Date.now() : 0; if (photo) b.set(photoG(G.id), { b: Bytes.fromUint8Array(photo), v: v.ph }); else b.delete(photoG(G.id)); }
+  b.update(groupe(G.id), v); await b.commit();
+};
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
 export const retirer = async (G, u) => { const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
   const I = (await getDocs(invitations(g))).docs; for (let i = 0; i < I.length; i += 200) await oterInvitations(I.slice(i, i + 200));
   const L = (await getDocs(sorties(g))).docs; for (let i = 0; i < L.length; i += 200) { const e = writeBatch(db); L.slice(i, i + 200).forEach(x => { e.delete(trace(g, x.id)); e.delete(x.ref); }); await e.commit(); }
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
-  M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
+  M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(photoG(g)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
 };
 // Le créateur qui part passe la main à un administrateur, sinon au plus ancien membre ; seul, il emporte le groupe
 export const quitter = async g => {
@@ -231,9 +245,10 @@ export const annulerSortie = (g, s, et) => updateDoc(doc(sorties(g), s), { et, m
 export const effacerSortie = (g, s) => { const b = writeBatch(db); b.delete(trace(g, s)); b.delete(doc(sorties(g), s)); return b.commit(); };
 export const traceSortie = async (g, s) => { const d = await getDoc(trace(g, s)); return d.exists() ? d.data().g : null; };
 // Prévient quand une sortie est proposée dans un de mes groupes, tant que l'appli est ouverte. next({ g, nom, ds })
-export const suivreAnnonces = next => {
+// etat reçoit aussi ce qu'il faut pour ranger un groupe dans les archives. Un groupe que j'ai rangé moi-même n'annonce plus rien
+export const suivreAnnonces = (next, etat) => {
   let fini = false; const S = [];
-  mesGroupes().then(L => { if (!fini) for (const x of L) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
+  mesGroupes().then(L => { if (!fini) for (const x of L) if (!x.arch) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v) etat?.({ id: x.id, nom: v.nom, sj: v.sj, tp: v.tp, arc: v.arc }); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
   return () => { fini = true; S.forEach(f => f()); };
 };
 // ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
