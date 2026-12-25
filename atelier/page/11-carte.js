@@ -39,6 +39,6 @@ let auPanneau=null;const panel=n=>{auPanneau?.();document.body.classList.remove(
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=()=>panel('');
 for(const[b,p]of[['op','set'],['mb','mas']])$(b).onclick=()=>{if($(p).hidden)say('');panel($(p).hidden?p:'')};
-let shut=false,klSeul=false;map.on('click',()=>{klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
+let shut=false,klSeul=false;map.on('click',()=>{if(document.body.classList.contains('iso')){shut=true;klSeul=false;return}klSeul=!$('kl').hidden&&$('set').hidden&&$('mas').hidden&&$('prof').hidden&&$('sv').hidden&&!$('res').textContent;shut=!$('kl').hidden||!$('set').hidden||!$('mas').hidden||!$('prof').hidden||!$('sv').hidden||!!$('res').textContent;panel('');sheet(null,true);seek(false)});
 $('k').value=key===SHARED?'':key;$('k').onchange=e=>{key=e.target.value.trim()||SHARED;store.set('key',key===SHARED?'':key);say('');layers()};
 

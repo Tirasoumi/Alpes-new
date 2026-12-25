@@ -201,3 +201,6 @@ svg:has(>use[href="#i-poele"]){--iO:var(--feu)}
 :is(#kl .cx,#sv #sc,#pin #pc,#route :is(#rq,#rx),#rdb #rdx){width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:var(--case);color:var(--ink);box-shadow:none}#kl#kl.long .cx{box-shadow:0 0 0 4px var(--bg)}
 #pin #pn{flex:1;min-width:0;width:auto}#pin #pc svg{width:20px;height:20px;vertical-align:middle}#gd:has(.bng) header{color:#ffffff}
 #sv .row:first-child{align-items:flex-start}#sv #sn{flex:1;height:auto;min-height:44px;max-height:92px;field-sizing:content;resize:none;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--champ);color:var(--ink);font:inherit;font-weight:700;font-size:17px;line-height:1.4}#sv #sf{width:100%;height:44px;flex:none}
+/* Alpinisme : le tracé d'une course, seul sur la carte tant que sa fiche est ouverte */
+body.iso :is(.leaflet-kn-pane,.leaflet-saved-pane,.leaflet-aski-pane,.leaflet-shadow-pane,#chips,#nd),body.iso .leaflet-marker-pane>:not(.me),body.iso #gl .maplibregl-marker:not(.crk){display:none!important}
+.crk{pointer-events:none;cursor:default}#kl .vts{margin:0 6px 4px;font-size:13px;color:var(--soft)}#kl.mini>:not(.cx,.sd,.vtr,.vts){display:none}
