@@ -19,7 +19,7 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 ## Formes et écrans
 
 - **Style « Relief »**, choisi par Thibault le 25 décembre 2026 parmi dix, puis ses huit améliorations :
-  1. **Carte dégagée** : la recherche et le portrait en haut, une seule pastille « Activités » avec son menu, les outils dans une colonne à droite, et en bas une barre de quatre : Explorer, Tracer, Enregistrer, Profil. Un nombre sur « Fond de carte » dit combien de calques sont allumés.
+  1. **Carte dégagée** : la recherche seule en haut, une seule pastille « Activités » avec son menu, les outils dans une colonne à droite, et en bas une barre de quatre : Explorer, Tracer, Enregistrer, Profil. Le profil ne s’ouvre que par la barre du bas, où le portrait remplace la silhouette (demande de Thibault : un seul accès). Un nombre sur « Fond de carte » dit combien de calques sont allumés.
   2. **Fiche en trois hauteurs** (réduite, moitié, plein écran) : le nom, trois grands chiffres et « Démarrer » d'abord, les détails ensuite.
   3. **Fond de carte** : trois grandes images, les calques en interrupteurs, le choix pays par pays replié.
   4. **Enregistrement** : l'altitude en très grand, une grande « Pause ». Bouger la carte le réduit. Une altitude inconnue est dite, jamais remplacée.
