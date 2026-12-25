@@ -1,6 +1,6 @@
 // Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges et courses (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
-//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,courses,topos]
+//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,courses,topos,cascades]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -115,6 +115,26 @@ async function courses(I) {
   if (echec) throw new Error(`liste des courses non relue, copie précédente gardée : ${echec.message}`);
 }
 
+// ----- Camptocamp : cascades de glace de la zone (cascades/), puis leurs descriptions (glace/), relues seulement si elles ont changé -----
+async function cascades(I) {
+  const T = new Map(), S = new Map(), A = {}, G = {}; let lues = 0, gardees = 0, rates = 0, suite = 0;
+  for (const act of P.GLACE) for (let d = 0, t = 1; d < t && d < 9900; d += 100) { const r = await camp(`routes?act=${act}&bbox=${emprise()}&offset=${d}&limit=100&pl=fr`); t = r.total; if (!r.documents.length) throw new Error(`liste coupée à ${d} sur ${t}`); for (const x of r.documents) { const c = P.cascade(x); if (c[1] && c[10]) T.set(c[0], c) } }
+  if (!T.size || T.size < (I.cascades?.placees || 0) / 2) throw new Error(`${T.size} cascades au lieu de ${I.cascades?.placees || 'quelques-unes'}, copie précédente gardée`);
+  for (let n = 0; n < P.LOTS; n++) Object.assign(A, lire(`glace/${n}.json`, {}));
+  dire(`Cascades de glace : ${T.size}, ${Object.keys(A).length} descriptions déjà copiées`);
+  const poser = (id, f) => { (G[P.LOT(id)] ||= {})[id] = f }, garde = id => { if (A[id]) { poser(id, A[id]); gardees++ } else rates++ };
+  for (const [id, c] of T) {
+    const k = P.CARREAU(...c[10]); S.set(k, [...(S.get(k) || []), c]);
+    if (A[id] && A[id].v === c[9] || tard() || suite > 15) { garde(id); continue }
+    try { const f = P.fiche(await camp('routes/' + id)); suite = 0; if (f) { poser(id, f); lues++ } else rates++ }
+    catch (x) { if (x.code === 404) { rates++; continue } if (++suite === 1 || suite === 16) dire(`  cascade ${id} : ${x.message}`); garde(id) }
+  }
+  for (const d of ['cascades', 'glace']) rmSync(join(D, d), { recursive: true, force: true });
+  for (const [k, v] of S) ecrire(`cascades/${k.replace('/', '-')}.json`, v); for (let n = 0; n < P.LOTS; n++) ecrire(`glace/${n}.json`, G[n] || {});
+  I.cascades = { date: jour, placees: T.size, cases: [...S.keys()].sort(), nombre: lues + gardees, manque: rates };
+  dire(`Cascades de glace : ${lues} descriptions lues, ${gardees} gardées de la fois d'avant, ${rates} manquantes`);
+}
+
 // ----- Camptocamp : topos papier et ce qu'ils décrivent. On part des livres : un lien ajouté à un livre ne change pas la version de la course -----
 async function topos(I) {
   const T = new Map(), R = {}, L = {}, A = { r: {}, l: {} }, V = {}; let lus = 0, gardes = 0, rates = 0, suite = 0;
@@ -138,10 +158,10 @@ async function topos(I) {
 }
 
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'courses', 'sommets', 'topos']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
-for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['courses', courses], ['topos', topos]]) { if (sauf.includes(k)) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'courses', 'sommets', 'topos', 'cascades', 'glace']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['courses', courses], ['topos', topos], ['cascades', cascades]]) { if (sauf.includes(k)) continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\` et \`courses/\` : refuges, courses et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\` et \`glace/\` : refuges, courses, cascades de glace et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

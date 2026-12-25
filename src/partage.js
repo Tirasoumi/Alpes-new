@@ -49,6 +49,9 @@ const PARTAGE=(()=>{
  const fiche=d=>{const l=['fr','en','it','de','es','ca'].map(k=>(d.locales||[]).find(l=>l.lang===k)).find(Boolean)||(d.locales||[])[0];if(!l)return null;
   const o={v:version(d,l),l:l.lang,s:simple(l.summary),d:simple(l.description),g:simple(l.gear),r:simple(l.remarks),z:d.elevation_min,dz:d.difficulties_height,dd:d.height_diff_difficulties,gl:d.glacier_gear,j:(d.durations||[]).join()}
   const A=(d.associations?.waypoints||[]).filter(w=>w.waypoint_type==='access').map(w=>[texte(loc(w).title),w.elevation||0]).filter(a=>a[0]);if(A.length)o.ac=A.slice(0,4);for(const k in o)if(o[k]==null||o[k]==='')delete o[k];return o};
+ // ----- Cascade de glace (cascades/) : une ligne par itinéraire -----
+ // Numéro, nom, glace, hauteur de glace, engagement, danger, mixte, qualité de la fiche, orientations, version, position, 1 pour du dry-tooling
+ const GLACE=['ice_climbing'],cascade=d=>{const l=loc(d),n=[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : ');return[d.document_id,n,texte(d.ice_rating),d.height_diff_difficulties||0,texte(d.engagement_rating),texte(d.risk_rating),texte(d.mixed_rating),QUAL[d.quality]??1,(d.orientations||[]).join(),version(d,l),point(d),/dry.?tool/i.test(n)?1:0]};
  // ----- Topos papier : ce que Camptocamp dit d'un livre, et les courses ou sites qu'il décrit. Jamais la couverture, qui n'est pas libre -----
  // ISBN sans tirets, en 13 chiffres ; vide si la clé de contrôle est fausse
  const isbn=v=>{let t=texte(v).split(/[,;/]/)[0].toUpperCase().replace(/[^0-9X]/g,'');const cle=x=>String((10-[...x].reduce((s,c,i)=>s+c*(i%2?3:1),0)%10)%10);if(t.length===10){if([...t].reduce((s,c,i)=>s+(c==='X'?10:+c)*(10-i),0)%11)return'';t='978'+t.slice(0,9);return t+cle(t)}return/^97[89]\d{10}$/.test(t)&&cle(t.slice(0,12))===t[12]?t:''};
@@ -57,5 +60,5 @@ const PARTAGE=(()=>{
   if(!o.t||!o.i&&!o.n&&(!o.y||/num[ée]rique|omegaroc/i.test(o.t+r+o.u)))return null;for(const k in o)if(!o[k])delete o[k];return o};
  // Ce que le livre décrit dans la zone : numéros des courses et des sites
  const couvre=d=>['routes','waypoints'].flatMap(k=>(d.associations?.[k]||[]).filter(x=>{const m=point(x);return m&&m[0]>=ZONE[0]&&m[0]<=ZONE[2]&&m[1]>=ZONE[1]&&m[1]<=ZONE[3]}).map(x=>x.document_id));
- return{placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{placee,GLACE,cascade,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;

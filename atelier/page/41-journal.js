@@ -5,10 +5,11 @@ const TERRAIN={
  ski:{pou:'Poudreuse',moq:'Moquette',cro:'Croûtée',dur:'Dure, gelée',lou:'Lourde',ven:'Travaillée par le vent',pla:'Plaques à vent',cou:'Coulées récentes',peu:'Peu de neige',cre:'Crevasses ouvertes'},
  pied:{sec:'Sentier sec',bou:'Boue',gli:'Glissant',nev:'Névés',nei:'Sentier enneigé',ver:'Verglas',abi:'Sentier abîmé',arb:'Arbres en travers',tor:'Torrent difficile à passer',bal:'Balisage peu visible',pie:'Chutes de pierres'},
  alpi:{sec:'Rocher sec',mou:'Rocher mouillé',nei:'Neige portante',mol:'Neige molle',gla:'Glace vive',reg:'Bon regel',pas:'Pas de regel',cre:'Crevasses ouvertes',rim:'Rimaye difficile',cor:'Corniches',pie:'Chutes de pierres'},
+ glace:{epa:'Glace épaisse',fin:'Glace fine',cas:'Glace cassante',eau:'Eau qui coule',vid:'Creuse ou décollée',fis:'Fissurée',cou:'Sous la neige',sta:'Stalactites au-dessus',cha:'Pentes chargées au-dessus',rel:'Relais visibles'},
  route:{pro:'Route propre',gra:'Gravillons',deg:'Revêtement abîmé',mou:'Route mouillée',tra:'Travaux',fer:'Route fermée',cir:'Beaucoup de voitures',ven:'Vent fort'},
  vtt:{sec:'Sec',bou:'Boue',gli:'Glissant',cai:'Pierres instables',orn:'Ornières',arb:'Arbres en travers',por:'Portage',nei:'Neige',fer:'Passage fermé'}};
 const RESSENTI={1:'Facile',2:'Bien',3:'Dur',4:'Épuisant'};
-const solDe=p=>({piste:'piste',ski:'ski',alpi:'alpi',route:'route',gravel:'vtt',vtt:'vtt'})[p.act]||'pied',LIMITE={ski:'Skis aux pieds dès',pied:'Neige à partir de',alpi:'Neige à partir de'};
+const solDe=p=>({piste:'piste',ski:'ski',alpi:'alpi',glace:'glace',route:'route',gravel:'vtt',vtt:'vtt'})[p.act]||'pied',LIMITE={ski:'Skis aux pieds dès',pied:'Neige à partir de',alpi:'Neige à partir de'};
 const logOf=p=>{try{const v=JSON.parse(p.log||'[]');return(Array.isArray(v)?v:[]).filter(e=>e&&e.id&&/^\d{4}-\d\d-\d\d$/.test(e.d)).sort((a,b)=>b.d.localeCompare(a.d))}catch{return[]}};
 const jour=(d,o={day:'numeric',month:'long',year:'numeric'})=>new Date(d+'T12:00').toLocaleDateString('fr-FR',o),trajet=id=>routes.find(p=>p.id===id);
 const poser=(id,L)=>{const p=trajet(id);if(!p)return false;const q={...p,log:JSON.stringify(L.slice(0,300)),maj:Date.now()};if(!saveItem('routes',q))return false;if(look?.id===id){look=q;carnetFiche(q)}rows();return true};

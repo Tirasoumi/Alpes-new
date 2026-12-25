@@ -19,17 +19,18 @@ $('vs').onchange=()=>{vk=$('vs').value;speedBox()};$('vr').onclick=()=>setPace(n
 const tune=k=>{vk=k;$('fb').onclick();rub('vit');speedBox()};
 const netOn=k=>favs().some(a=>known3.has(a)&&NET[a].includes(k))||k==='ski'&&tracing&&act==='ski';
 const nets=()=>{tracks();netsNow()};
-const ICO=k=>{const e=document.createElement('span');e.innerHTML=AD({route:'route',gravel:'gravel',vtt:'vtt',sommet:'sommet',piste:'ski',ski:'skirando',trail:'trail',rando:'rando',alpi:'alpi'}[k]||k);return e.firstChild};
+const ICO=k=>{const e=document.createElement('span');e.innerHTML=AD({route:'route',gravel:'gravel',vtt:'vtt',sommet:'sommet',piste:'ski',ski:'skirando',trail:'trail',rando:'rando',alpi:'alpi',glace:'cascade'}[k]||k);return e.firstChild};
 // Pastilles sous la recherche, choix du profil et ordre des activités à la création suivent les préférences
 // Camptocamp n'autorise pas la lecture depuis un autre site : on y ouvre la zone affichée
-const C2C={alpi:['alpinisme','mountain_climbing,snow_ice_mixed'],ski:['ski de rando','skitouring']};
+const C2C={alpi:['alpinisme','mountain_climbing,snow_ice_mixed'],ski:['ski de rando','skitouring'],glace:['cascade de glace','ice_climbing']};
+const CHOISIR={alpi:['Choisir une course',()=>CO.choisir()],glace:['Choisir une cascade',()=>GLA.choisir()]},MODE={alpi:'Refuges et sommets, avec leur nombre de courses : touche-les. Zoome pour en voir plus.',glace:'Cascades de glace, par secteur : touche un repère. L’appli ne sait pas si elles sont formées.'};
 const c2c=k=>{const b=map.getBounds(),m=p=>{const q=L.CRS.EPSG3857.project(p);return[Math.round(q.x),Math.round(q.y)]};window.open(`https://www.camptocamp.org/routes?bbox=${[...m(b.getSouthWest()),...m(b.getNorthEast())].join(',')}&act=${C2C[k][1]}`,'_blank','noopener')};
 let lastF=null;const prefs=()=>{const F=favs(),k0=F.join();pullPace();speedBox();if(k0!==lastF){lastF=k0;document.querySelectorAll('#chips [data-k]').forEach(b=>b.remove());
-  $('mb').before(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),nomAct(k));b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))say(k==='alpi'?'Refuges et sommets, avec leur nombre de courses : touche-les. Zoome pour en voir plus.':ABOUT[NET[k][0]],5000)};return b}));
+  $('mb').before(...F.map(k=>{const b=document.createElement('button');b.dataset.k=k;b.append(ICO(k),nomAct(k));b.onclick=()=>{known3.has(k)?known3.delete(k):known3.add(k);store.set('connus',JSON.stringify([...known3]));prefs();if(known3.has(k))say(MODE[k]||ABOUT[NET[k][0]],5000)};return b}));
   $('pg').replaceChildren(...Object.keys(NET).map(k=>{const b=document.createElement('button');b.type='button';b.dataset.p=k;b.setAttribute('aria-pressed',F.includes(k));b.append(ICO(k),nomAct(k));b.onclick=()=>{const f=favs();setFavs(f.includes(k)?f.filter(x=>x!==k):[...f,k])};return b}));
   for(const k of[...F.filter(k=>ACTS[k]),...Object.keys(ACTS).filter(k=>!F.includes(k))])$('rg').append(document.querySelector(`[data-a=${k}]`))}
  document.querySelectorAll('#chips [data-k]').forEach(b=>b.setAttribute('aria-pressed',known3.has(b.dataset.k)));
- $('cc').replaceChildren(...F.filter(k=>C2C[k]&&known3.has(k)).map(k=>{const b=document.createElement('button'),q=document.createElement('button'),d=document.createElement('div');b.dataset.c=k;b.append(ICO(k),k==='alpi'?'Choisir une course':'Camptocamp ↗');if(k!=='alpi')b.setAttribute('aria-label',`Courses de ${C2C[k][0]} de cette zone sur Camptocamp`);b.onclick=()=>{if(k==='alpi')return CO.choisir();if(store.get('tutoc2c'))return c2c(k);guide('c2c',k)};q.className='q';q.textContent='?';q.setAttribute('aria-label',`Comprendre les cotations : ${C2C[k][0]}`);q.onclick=()=>guide(k==='ski'?'ski':'alpi');d.append(b,q);return d}));nets();STA.maj();CO.maj();mirror()};
+ $('cc').replaceChildren(...F.filter(k=>C2C[k]&&known3.has(k)).map(k=>{const b=document.createElement('button'),q=document.createElement('button'),d=document.createElement('div');b.dataset.c=k;b.append(ICO(k),CHOISIR[k]?.[0]||'Camptocamp ↗');if(!CHOISIR[k])b.setAttribute('aria-label',`Courses de ${C2C[k][0]} de cette zone sur Camptocamp`);b.onclick=()=>{if(CHOISIR[k])return CHOISIR[k][1]();if(store.get('tutoc2c'))return c2c(k);guide('c2c',k)};q.className='q';q.textContent='?';q.setAttribute('aria-label',`Comprendre les cotations : ${C2C[k][0]}`);q.onclick=()=>guide(k);d.append(b,q);return d}));nets();STA.maj();CO.maj();GLA.maj();mirror()};
 // Première connexion : le compte n'a pas encore d'activités, on les demande
 const welcome=()=>{if(!$('wel').hidden)return;let f=[];$('wo').disabled=true;const end=()=>{$('wel').hidden=true;setFavs(f);if($('kl').hidden)panel('')};
  $('wg').replaceChildren(...Object.keys(NET).map(k=>{const b=document.createElement('button');b.type='button';b.dataset.w=k;b.setAttribute('aria-pressed',false);b.append(ICO(k),nomAct(k));b.onclick=()=>{const on=!f.includes(k);f=on?[...f,k]:f.filter(x=>x!==k);b.setAttribute('aria-pressed',on);$('wo').disabled=!f.length};return b}));
@@ -55,7 +56,7 @@ $('ra').onsubmit=e=>{e.preventDefault();if(!pick.act)return;
  // Recalcule ce qui suivait le réseau ; ce qui est dessiné à la main ne bouge pas
  const n=same?0:segs.filter(v=>v.snap||v.miss).length;if(n)segs=segs.map(v=>v.snap||v.miss?{snap:true,wild:v.wild,pts:null}:v);kind();draw();if(n){say('Tracé recalculé.',3000);run()}};
 new ResizeObserver(()=>document.body.style.setProperty('--rh',$('route').offsetHeight+'px')).observe($('route'));
-const trace=on=>{if(on){card(null);sheet(null,true)}tracing=on;if(!on)step=0;kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();CO.maj();draw()};
+const trace=on=>{if(on){card(null);sheet(null,true)}tracing=on;if(!on)step=0;kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();CO.maj();GLA.maj();draw()};
 // Tout oublier : rien ne reste d'un tracé abandonné ou enregistré
 const blank=()=>{wps=[];segs=[];past=[];rid=null;act=null;dos='';$('gn').value='';mode='snap'};
 const create=()=>{if(full('routes'))return gate('routes',create);blank();setMode('snap');pick={act:ACTS[store.get('activite')]?store.get('activite'):null,goal};step=1;trace(true);lists()};
