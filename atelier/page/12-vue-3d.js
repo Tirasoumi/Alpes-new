@@ -1,6 +1,6 @@
 // ---------- Vue 3D ----------
 // MapLibre n'est chargé qu'à la première ouverture. La carte 2D reste la référence : la 3D recopie sa position, ses points et ses tracés.
-const DRAPE={fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
+const DRAPE={fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.relief||f.url,(f.url?f:NEIGE).max,peint(f)]}),
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
 const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'?'?'+Object.values(choix).join('-'):''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
@@ -98,7 +98,7 @@ const view3D=async on=>{if(on===three)return;if(on)MESURE.vu('3d');
   try{if(!gl)start3();else{const c=map.getCenter();gl.resize();gl.jumpTo({center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70});gl.once('idle',degage)}}catch(e){three=false;gl=null;$('gl').hidden=true;$('gl').textContent='';return say('La vue 3D ne marche pas sur cet appareil (WebGL indisponible).',7000)}
   say(store.get('vu3d')?'':'Deux doigts vers le haut ou le bas pour incliner, en tournant pour pivoter.',6000);store.set('vu3d','1')}
  else{three=false;$('gl').hidden=true}
- document.body.classList.toggle('three',three);$('td').setAttribute('aria-pressed',three);$('td').textContent=three?'2D':'3D';$('td').setAttribute('aria-label',three?'Revenir à la carte à plat':'Vue en 3D');$('cp').hidden=!three;layers();netsNow();drawKn();STA.refaire();REF.refaire();PISTER.refaire();POS.refaire();CO.maj();GLA.maj();ESC.maj();if(three){turn();mirror()}};
+ document.body.classList.toggle('three',three);$('td').setAttribute('aria-pressed',three);$('td').textContent=three?'2D':'3D';$('td').setAttribute('aria-label',three?'Revenir à la carte à plat':'Vue en 3D');$('cp').hidden=!three;layers();what();netsNow();drawKn();STA.refaire();REF.refaire();PISTER.refaire();POS.refaire();CO.maj();GLA.maj();ESC.maj();if(three){turn();mirror()}};
 $('td').onclick=()=>view3D(!three);$('cp').onclick=()=>gl.easeTo({bearing:0,pitch:70});
 const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.69,6.62],['Vanoise',45.39,6.79],['Chartreuse',45.36,5.83],['Belledonne',45.18,5.98],['Vercors',44.95,5.5],['Écrins',44.92,6.36],['Queyras',44.72,6.87],['Dévoluy',44.68,5.9],['Ubaye',44.42,6.75],['Mercantour',44.13,7.3],['Valais',46.02,7.65],['Oberland bernois',46.54,7.98],['Engadine et Bernina',46.42,9.88],['Grand Paradis',45.52,7.27],['Dolomites',46.5,11.9],['Ortles',46.51,10.54],['Alpes juliennes',46.42,13.45],
  ['Ossau',42.8431,-.4382],['Vignemale et Gavarnie',42.7740,-.1476],['Néouvielle',42.8352,.1151],['Luchonnais',42.7014,.5455],['Couserans',42.7979,1.0857],['Canigou',42.5188,2.4568],
