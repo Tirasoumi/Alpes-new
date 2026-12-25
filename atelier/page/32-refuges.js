@@ -1,6 +1,6 @@
 // ---------- Refuges.info : refuges, cabanes et gîtes décrits par les contributeurs du site (licence CC BY-SA) ----------
 // Lus par carreaux d'un demi-degré, seulement quand le calque est allumé, et gardés sept jours
-const ABRI={10:['Refuge gardé','#b3124f','refuge'],7:['Cabane non gardée','#17364f','cabane'],9:['Gîte d’étape','#6b8296','gite']};
+const ABRI={10:['Refuge gardé','#00b5ea','refuge'],7:['Cabane non gardée','#17364f','cabane'],9:['Gîte d’étape','#5f7d89','gite']};
 // Équipements : nom, dessin, mots qui les trahissent dans une fiche
 const MATOS={
  couv:['Couvertures','couv',/couvertures?\b|couettes?\b/gi],

@@ -9,7 +9,7 @@ const ENR=(()=>{
  const garder=()=>store.set('enr',JSON.stringify(E)),bloc=()=>{const b=Math.floor((P.length-1)/BLOC);store.set('enr.'+b,JSON.stringify(P.slice(b*BLOC,(b+1)*BLOC)))},vider=()=>{try{localStorage.removeItem('alpes.enr');for(let b=0;localStorage.getItem('alpes.enr.'+b)!=null;b++)localStorage.removeItem('alpes.enr.'+b)}catch{}};
  const compter=q=>{const l=P[P.length-2];if(l&&!q[5])D+=dist(l,q);if(q[2]!=null){H=H==null||q[5]?q[2]:H+(q[2]-H)*.2;if(ref==null)ref=H;else if(H-ref>=8){U+=H-ref;ref=H}else if(H-ref<=-8)ref=H}if(q[5])ligne.push([]);ligne[ligne.length-1]?.push([q[0],q[1]])};
  const poserPt=q=>{P.push(q);compter(q);bloc();if(!document.hidden){dessiner();suivreCarte(q)}};
- const dessiner=()=>{gE.clearLayers();if(!E)return;if(!three){const l=ligne.filter(x=>x.length>1),o={interactive:false,smoothFactor:1.5};L.polyline(l,{...o,color:'#fff',weight:7,opacity:.85}).addTo(gE);L.polyline(l,{...o,color:teint('--carte'),weight:4}).addTo(gE)}n0++;mirror()};
+ const dessiner=()=>{gE.clearLayers();if(!E)return;if(!three){const l=ligne.filter(x=>x.length>1),o={interactive:false,smoothFactor:1.5};L.polyline(l,{...o,color:teint('--bord'),weight:7,opacity:.9}).addTo(gE);L.polyline(l,{...o,color:teint('--carte'),weight:4}).addTo(gE)}n0++;mirror()};
  const ici=q=>{if(dot)dot.setLatLng(q);else dot=L.marker(q,{interactive:false,icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map)};
  const suivreCarte=q=>{ici([q[0],q[1]]);if(!suivi||tracing||look||cur||!$('prof').hidden)return;const p=map.latLngToContainerPoint([q[0],q[1]]),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-s.y/2)>s.y*.18)map.panTo([q[0],q[1]])};
  map.on('dragstart',()=>{suivi=false});

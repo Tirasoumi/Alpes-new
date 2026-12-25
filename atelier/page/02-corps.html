@@ -44,8 +44,8 @@
 <div class="row"><div id="st" aria-live="polite"></div><button id="ru" class="ic" aria-label="Annuler la dernière action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="rs">Enregistrer</button></div><small id="hy"></small></div></div>
 <div id="kl" class="card" role="group" aria-label="Itinéraires à cet endroit" hidden></div>
 <form id="sv" class="card" hidden>
-<div class="row"><input id="sn" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"><select id="sf" aria-label="Dossier"></select><button id="sc" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-<input id="sz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden><button id="sy" hidden>Enregistrer les changements</button>
+<div class="row"><textarea id="sn" rows="1" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"></textarea><button id="sc" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+<select id="sf" aria-label="Dossier"></select><input id="sz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden><button id="sy" hidden>Enregistrer les changements</button>
 <div><b id="si"></b><small id="sj"></small></div>
 <div id="jb" hidden></div><div id="kd" hidden></div>
 <div id="pr" role="slider" tabindex="0" aria-label="Profil altimétrique" aria-valuemin="0"></div><small id="pl" aria-live="off"></small>
@@ -58,11 +58,11 @@
 <label id="iw" hidden><input type="checkbox" id="ic" checked><span></span></label>
 <div class="row"><button id="io">Importer</button><button id="ix" type="button">Annuler</button></div></form>
 <form id="pin" class="card" hidden>
-<input id="pn" aria-label="Nom du point" placeholder="Nom du point" autocomplete="off" maxlength="80">
+<div class="row"><input id="pn" aria-label="Nom du point" placeholder="Nom du point" autocomplete="off" maxlength="80"><button id="pc" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <textarea id="pt" rows="2" aria-label="Note" placeholder="Note (facultatif)" maxlength="1000"></textarea>
 <select id="pf" aria-label="Dossier"></select><input id="nf" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>
 <small id="pi"></small>
-<div class="row"><button id="ps">Enregistrer</button><button id="pd" type="button">Supprimer</button><button id="pc" type="button">Fermer</button></div></form>
+<div class="row"><button id="ps">Enregistrer</button><button id="pd" type="button">Supprimer</button></div></form>
 <div id="bub" hidden><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span></span></button></div>
 <div id="mire" aria-hidden="true"></div>
 <div id="vis" role="dialog" aria-label="Placer le rendez-vous" hidden><i aria-hidden="true"></i><div><p>Déplace la carte pour mettre le repère sur le rendez-vous.</p><button id="via" type="button">Annuler</button><button id="viv" type="button">Placer ici</button></div></div>
