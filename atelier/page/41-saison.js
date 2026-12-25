@@ -1,40 +1,33 @@
-// ---------- Accueil du profil : ce qui a été monté depuis le 1er septembre remplit le mont Blanc, puis le profil glisse par-dessus ----------
-// Images et altitudes : outils/montblanc.py. Les remontées mécaniques ne comptent pas : en ski de piste, seule la descente est comptée.
+// ---------- Accueil du profil : ce qui a été monté depuis le 1er septembre avance sur la crête de la Grande Casse, puis le profil glisse par-dessus ----------
+// Image et crête : outils/grandecasse.py. Les remontées mécaniques ne comptent pas : en ski de piste, seule la descente est comptée.
 const SAISON=(()=>{
- const HAUT=4806,W=390,H=844,VUE='data:image/webp;base64,/*MONT_BLANC*/',ALT='data:image/webp;base64,/*MONT_BLANC_ALT*/',calme=matchMedia('(prefers-reduced-motion:reduce)');
- let alt=null,pente=null,part=null,dessine=null,tour=0;
+ const HAUT=3855,W=390,H=844,PAS=3,VUE='data:image/webp;base64,/*GRANDE_CASSE*/',CRETE=/*CRETE*/,calme=matchMedia('(prefers-reduced-motion:reduce)');
+ let part=null,tour=0;
  // ----- Les chiffres -----
  const compter=()=>{const j=new Date(),auj=j.toLocaleDateString('sv'),de=`${j.getFullYear()-(j.getMonth()<8?1:0)}-09-01`,S={n:0,up:0,dn:0,km:0};
   for(const p of routes)for(const e of logOf(p)){if(e.d<de||e.d>auj)continue;const g=e.g&&gpsDe(p),s=p.act==='piste';S.n++;if(s)S.dn+=g?.n||0;else S.up+=(g?g.u:p.up)||0;S.km+=(g?(s?g.ds||0:g.d)/1000:!s&&p.km)||0}
   S.n+=ESC.seances().filter(s=>s.d>=de&&s.d<=auj).length;S.up=Math.round(S.up);S.dn=Math.round(S.dn);S.desc=!S.up&&S.dn>0;S.m=S.up||S.dn;return S};
  const sorties=()=>{const auj=new Date().toLocaleDateString('sv');return routes.flatMap(p=>logOf(p).map(e=>[p,e])).filter(([,e])=>e.d<=auj).sort((a,b)=>b[1].d.localeCompare(a[1].d))};
- // ----- La montagne : altitude de chaque point de l'image, adoucie, et sa pente à l'écran pour garder un trait régulier -----
- // Sur la crête, l'image mêle montagne et ciel : ces points-là, bien plus bas que leurs voisins, ne comptent pas.
- const lire=async()=>{if(alt)return;const i=new Image();i.src=ALT;await i.decode();const c=el('canvas',{width:W,height:H}),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const d=x.getImageData(0,0,W,H).data,a=new Float32Array(W*H),g=new Float32Array(W*H);
-  for(let y=0;y<H;y++)for(let X=0;X<W;X++){const o=y*W+X;if(!d[o*4])continue;const V=[];let s=0,n=0;for(let v=-2;v<3;v++)for(let u=-2;u<3;u++){const p=y+v,q=X+u;if(p>=0&&p<H&&q>=0&&q<W)V.push(d[(p*W+q)*4])}const m=Math.max(...V)-25;for(const t of V)if(t&&t>=m){s+=t;n++}a[o]=800+(s/n-1)*4050/254}
-  for(let y=0;y<H;y++)for(let X=0;X<W;X++){const o=y*W+X,b=y<H-1&&a[o+W]?a[o]-a[o+W]:0,r=X<W-1&&a[o+1]?a[o]-a[o+1]:0;g[o]=Math.max(3,Math.min(40,Math.hypot(b,r)))}
-  pente=g;alt=a};
- const moyenne=y=>{let s=0,n=0;for(let X=0;X<W;X++){const v=alt[Math.max(0,Math.min(H-1,y))*W+X];if(v){s+=v;n++}}return n?s/n:HAUT};
- const T=[[0,0,190,245,200],[400,0,140,184,190],[1300,6,66,86,205],[4000,4,30,40,220]];
- // Colorie sous le niveau z. e : points par point d'image, 1 pendant l'animation, 2 à l'arrêt
- const peindre=(z,e)=>{const c=$('coc'),w=W*e,h=H*e;c.width=w;c.height=h;if(z<=0)return;const x=c.getContext('2d'),I=x.createImageData(w,h),D=I.data;
-  for(let y=0;y<h;y++)for(let X=0;X<w;X++){const a=X/e|0,b=y/e|0,o=b*W+a;let v=alt[o],p=pente[o];if(!v)continue;if(e>1){const r=a<W-1&&alt[o+1]||v,s=b<H-1&&alt[o+W]||v;if(Math.abs(r-v)<120&&Math.abs(s-v)<120)v+=(r-v)*(X/e-a)+(s-v)*(y/e-b)}
-   const k=(z-v)/p,t=Math.max(0,Math.min(1,2.1-Math.abs(k)));if(k<=0&&!t)continue;let r=255,g=255,l=255,q=255*t;if(k>0){let i=1;while(i<3&&z-v>T[i][0])i++;const A=T[i-1],B=T[i],f=Math.min(1,(z-v-A[0])/(B[0]-A[0])),m=n=>A[n]+(B[n]-A[n])*f;r=m(1)+(255-m(1))*t;g=m(2)+(255-m(2))*t;l=m(3)+(255-m(3))*t;q=m(4)+(255-m(4))*t}
-   const O=(y*w+X)*4;D[O]=r;D[O+1]=g;D[O+2]=l;D[O+3]=q}
-  x.putImageData(I,0,0)};
- // L'étiquette se pose sur la ligne, à gauche, ou plus à droite quand la montagne n'est plus assez haute à gauche
- const etiquette=(z,k,haut)=>{const t=$('cop');if(t.hidden)return;let X=30,y=-1;for(;X<300&&y<0;X+=6)for(let v=0;v<H;v++){const a=alt[v*W+X];if(a&&a<=z){if(v&&alt[(v-1)*W+X]||a>z-60)y=v;break}}if(y<0){X=290;y=160}
-  const L=$('cou').clientWidth;t.style.left=Math.max(16,Math.min(L-t.offsetWidth-16,X*k-24))+'px';t.style.top=Math.max(76,Math.min($('cob').offsetTop-t.offsetHeight-6,y*k+haut-t.offsetHeight-8))+'px';$('com').hidden=X>200&&z>4200};
- const placer=async anime=>{const n=++tour;if($('prof').hidden||$('cou').hidden||part===null)return;try{await lire()}catch{return}if(n!==tour||$('prof').hidden||$('cou').hidden)return;
-  const k=$('cou').clientWidth/W,texte=$('cob').offsetTop,haut=Math.max(-(156*k-92),Math.min(0,texte-.6*H*k)),bas=Math.max(900,Math.min(3400,moyenne(Math.round((texte-16-haut)/k)))),fin=part>0?bas+(HAUT-bas)*part:0,cle=[Math.round(fin),k,haut].join();
-  $('cof').style.top=haut+'px';$('com').style.top=haut+156*k-44+'px';if(cle===dessine&&!anime)return;dessine=cle;$('cop').style.visibility='hidden';const arrive=()=>{peindre(fin,2);if(fin)etiquette(fin,k,haut);$('cop').style.visibility=''};if(!fin||!anime||calme.matches)return arrive();
-  const t0=performance.now(),pas=t=>{if(n!==tour)return;const f=Math.min(1,(t-t0)/1100);if(f===1)return arrive();peindre(bas-300+(fin-bas+300)*(1-(1-f)**3),1);requestAnimationFrame(pas)};requestAnimationFrame(pas)};
+ // ----- La crête : le trait avance jusqu'à la part f, le reste du chemin est en pointillé -----
+ const LONG=CRETE.reduce((L,y,i)=>[...L,i?L[i-1]+Math.hypot(PAS,y-CRETE[i-1]):0],[]),FIN=CRETE.length-1,trace=P=>P.length>1?'M'+P.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'):'';
+ const point=f=>{const but=LONG[FIN]*f,i=Math.max(1,LONG.findIndex(v=>v>=but)),t=(but-LONG[i-1])/(LONG[i]-LONG[i-1]);return[i,[(i-1+t)*PAS,CRETE[i-1]+(CRETE[i]-CRETE[i-1])*t]]};
+ const tracer=f=>{const[i,q]=point(f),P=CRETE.map((y,k)=>[k*PAS,y]),fait=trace([...P.slice(0,i),q]),[a,b,c]=$('cos').querySelectorAll('path'),[r]=$('cos').querySelectorAll('g');a.setAttribute('d',trace([q,...P.slice(i)]));for(const x of[b,c])x.setAttribute('d',f?fait:'');r.setAttribute('transform',`translate(${q})`);r.style.display=f?'':'none';return q};
+ const placer=anime=>{const n=++tour;if($('prof').hidden||$('cou').hidden||part===null)return;
+  const k=$('cou').clientWidth/W,S=CRETE[FIN],haut=Math.max(-(S*k-124),Math.min(0,$('cob').offsetTop-.5*H*k)),t=$('cop'),L=$('cou').clientWidth;
+  $('cof').style.top=haut+'px';const m=$('com');m.hidden=false;m.style.top=haut+S*k-46+'px';m.style.left=Math.min(L-m.offsetWidth-14,FIN*PAS*k-m.offsetWidth/2)+'px';
+  const arrive=()=>{const q=tracer(part);if(t.hidden)return;t.style.visibility='';
+   // L'étiquette se pose sous la crête, à droite du point : elle ne cache ni le trait, ni le chemin qui reste, ni le nom
+   const x=Math.max(14,Math.min(L-t.offsetWidth-14,q[0]*k-24)),dessous=CRETE.filter((y,c)=>c*PAS*k>=x-6&&c*PAS*k<=x+t.offsetWidth+6);bas=Math.max(q[1]*k+18,Math.max(...dessous)*k+12)+haut;
+   // Écran trop court pour la poser dessous sans toucher le titre : au-dessus de la crête, à la place du nom
+   const place=bas+t.offsetHeight+6<=$('cob').offsetTop;m.hidden=!place;t.style.left=x+'px';t.style.top=(place?bas:Math.min(q[1],...dessous)*k+haut-t.offsetHeight-14)+'px'};
+  if(!part||!anime||calme.matches)return arrive();t.style.visibility='hidden';
+  const t0=performance.now(),pas=x=>{if(n!==tour)return;const f=Math.min(1,(x-t0)/1100);if(f===1)return arrive();tracer(Math.max(.001,part*(1-(1-f)**3)));requestAnimationFrame(pas)};requestAnimationFrame(pas)};
  // ----- Les mots -----
- const rang=n=>n===1?'1er':n+'e',b=t=>el('b',{},t);
+ const rang=n=>n===1?'1re':n+'e',b=t=>el('b',{},t);
  const couverture=S=>{const m=v=>nf.format(v)+' m',N=Math.floor(S.m/HAUT),r=S.m%HAUT,[fait,faire,nom]=S.desc?['descendu','descendre','descente']:['grimpé','monter','montée'];part=S.m?r/HAUT:0;
-  $('cot').textContent=!S.n?'Ta saison commence ici':!S.m?'Ta saison en montagne':N?`Déjà ${N} Mont Blanc ${fait}${N>1?'s':''} cette saison`:`Ta ${nom} cette saison`;
+  $('cot').textContent=!S.n?'Ta saison commence ici':!S.m?'Ta saison en montagne':N?`Déjà ${N} Grande Casse ${fait}e${N>1?'s':''} cette saison`:`Ta ${nom} cette saison`;
   $('con').replaceChildren(nf.format(S.n&&!S.m?S.n:S.m),el('small',{},S.n&&!S.m?S.n>1?'sorties':'sortie':'m'));
-  $('coe').replaceChildren(...(!S.n?['Enregistre ta première sortie : ce que tu montes remplira le mont Blanc.']:!S.m?['Enregistre une sortie au GPS : ce que tu montes remplira le mont Blanc.']:['Encore ',b(m(HAUT-r)),` à ${faire} pour finir ton ${rang(N+1)} Mont\u00a0Blanc.`]));
+  $('coe').replaceChildren(...(!S.n?['Enregistre ta première sortie : plus tu montes, plus le trait avance sur la crête de la Grande Casse.']:!S.m?['Enregistre une sortie au GPS : plus tu montes, plus le trait avance sur la crête de la Grande Casse.']:['Encore ',b(m(HAUT-r)),` à ${faire} pour finir ta ${rang(N+1)} Grande\u00a0Casse.`]));
   $('coz').hidden=!!S.m;$('cop').hidden=!S.m;$('cop').replaceChildren(b(m(r)),` ${fait}s sur ${nf.format(HAUT)}`)};
  const profil=S=>{const cle=[AVIS.pseudo,user?.uid,favs().join()].join('|');$('pmo').hidden=!user;if($('pmo').dataset.k!==cle){$('pmo').dataset.k=cle;$('pmt').textContent=AVIS.pseudo||'Mon profil';$('pmq').textContent=maj1(favs().map(k=>nomAct(k).toLowerCase()).join(', '))||'Choisis tes activités plus bas'}
   $('pst').replaceChildren(...[[nf.format(S.n),S.n>1?'sorties':'sortie'],[nf.format(S.m)+' m',S.desc?'de descente':'de montée'],[nf.format(S.km)+' km','parcourus']].map(([v,t])=>el('div',{},b(v),t)))};

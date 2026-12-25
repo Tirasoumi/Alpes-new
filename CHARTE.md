@@ -23,13 +23,13 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
   2. **Fiche en trois hauteurs** (réduite, moitié, plein écran) : le nom, trois grands chiffres et « Démarrer » d'abord, les détails ensuite.
   3. **Fond de carte** : trois grandes images, les calques en interrupteurs, le choix pays par pays replié.
   4. **Enregistrement** : l'altitude en très grand, une grande « Pause ». Bouger la carte le réduit. Une altitude inconnue est dite, jamais remplacée.
-  5. **Profil** : deux temps. D'abord un accueil plein écran : ce qui a été monté depuis le 1er septembre remplit le mont Blanc de cyan, et une phrase dit ce qui reste. Puis, en faisant défiler, le profil glisse par-dessus : portrait, trois chiffres, dernière sortie en photo, sorties d'avant, menus. Le bleu est une jauge, jamais une position ni une altitude : dire « grimpés sur 4 806 », pas « tu es ici » (refusé). Remontées mécaniques jamais comptées.
+  5. **Profil** : deux temps. D'abord un accueil plein écran : ce qui a été monté depuis le 1er septembre avance en cyan sur la crête de la Grande Casse (3 855 m, choix de Thibault), le reste du chemin en pointillé blanc, et une phrase dit ce qui reste. La montagne garde ses couleurs : la colorier a été refusé (« bizarre »). Puis, en faisant défiler, le profil glisse par-dessus : portrait, trois chiffres, dernière sortie en photo, sorties d'avant, menus. Le trait est une jauge, jamais une position ni une altitude : dire « grimpés sur 3 855 », pas « tu es ici » (refusé). Remontées mécaniques jamais comptées.
   6. **Sauvegardes en images** : une petite carte par itinéraire, un œil pour le montrer ou le cacher.
   7. **Un tracé à la fois** : l'itinéraire ouvert ressort, départ et arrivée marqués ; les autres pâlissent.
   8. **Messages discrets** : une ou deux lignes aux couleurs du thème, au-dessus de la barre, qu'un doigt écarte.
 - Une fiche collée au bas de l'écran a ses deux coins du haut arrondis à 22. Les traits de 3 et 5 ne servent qu'aux tracés des petites cartes.
 - Autres arrondis : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
-- Le profil est vivant : la montagne se remplit à l'ouverture, les sorties sont en photos. Une page grise ou plate a déjà été refusée (« trop fade »).
+- Le profil est vivant : le trait avance sur la crête à l'ouverture, les sorties sont en photos. Une page grise ou plate a déjà été refusée (« trop fade »).
 
 ## Jour et nuit
 
