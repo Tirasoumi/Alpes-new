@@ -101,11 +101,11 @@ const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'group
 const nouveauCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), v => LETTRES[v % 32]).join('');
 const fiche = (pseudo, photo, c) => ({ a: pseudo, code: c, le: serverTimestamp(), ...(photo ? { p: Bytes.fromUint8Array(photo) } : {}) });
 export const maPhoto = async () => { const d = await getDoc(doc(col('moi'), 'photo')); return d.exists() ? d.data().b.toUint8Array() : null; };
-export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res, tout: d.data().tout }));
+export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d => ({ id: d.id, nom: d.data().nom, res: d.data().res, tout: d.data().tout, arch: d.data().arch === true }));
 // sejour : rien pour un groupe à l'année
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
-  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', n: 1, le: serverTimestamp() });
+  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: true, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
   b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true, tout: true });
   await b.commit(); return g;
 };
@@ -149,6 +149,8 @@ export const suivreGroupe = (g, next, perdu, fail) => {
   }, non)];
   return () => { fini = true; clearTimeout(att); S.forEach(f => f()); };
 };
+// Mes archives à moi : le groupe continue sans changement pour les autres, et ne me prévient plus
+export const rangerGroupe = (g, oui) => { const b = writeBatch(db); b.set(monGroupe(g), { arch: oui }, { merge: true }); if (oui) b.set(notif(), { g: arrayRemove(g) }, { merge: true }); return b.commit(); };
 export const oublierGroupe = g => deleteDoc(monGroupe(g));
 export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }, { merge: true }); } return b.commit(); };
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
@@ -243,9 +245,10 @@ export const annulerSortie = (g, s, et) => updateDoc(doc(sorties(g), s), { et, m
 export const effacerSortie = (g, s) => { const b = writeBatch(db); b.delete(trace(g, s)); b.delete(doc(sorties(g), s)); return b.commit(); };
 export const traceSortie = async (g, s) => { const d = await getDoc(trace(g, s)); return d.exists() ? d.data().g : null; };
 // Prévient quand une sortie est proposée dans un de mes groupes, tant que l'appli est ouverte. next({ g, nom, ds })
-export const suivreAnnonces = next => {
+// etat reçoit aussi ce qu'il faut pour ranger un groupe dans les archives. Un groupe que j'ai rangé moi-même n'annonce plus rien
+export const suivreAnnonces = (next, etat) => {
   let fini = false; const S = [];
-  mesGroupes().then(L => { if (!fini) for (const x of L) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
+  mesGroupes().then(L => { if (!fini) for (const x of L) if (!x.arch) S.push(onSnapshot(groupe(x.id), d => { const v = d.data(); if (v) etat?.({ id: x.id, nom: v.nom, sj: v.sj, tp: v.tp, arc: v.arc }); if (v?.ds?.le) next({ g: x.id, nom: v.nom, ds: { ...v.ds, le: v.ds.le.toMillis() } }); }, () => {})); }, () => {});
   return () => { fini = true; S.forEach(f => f()); };
 };
 // ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
