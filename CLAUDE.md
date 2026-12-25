@@ -41,6 +41,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
+| `38-topos` | topos papier, commun à l’alpinisme, l’escalade et la cascade : `TOPO.bloc(numéro)` se pose dans une fiche |
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
