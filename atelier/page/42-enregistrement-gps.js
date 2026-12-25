@@ -11,7 +11,7 @@ const ENR=(()=>{
  const poserPt=q=>{P.push(q);compter(q);bloc();if(!document.hidden){dessiner();suivreCarte(q)}};
  const dessiner=()=>{gE.clearLayers();if(!E)return;if(!three){const l=ligne.filter(x=>x.length>1),o={interactive:false,smoothFactor:1.5};L.polyline(l,{...o,color:teint('--bord'),weight:7,opacity:.9}).addTo(gE);L.polyline(l,{...o,color:teint('--carte'),weight:4}).addTo(gE)}n0++;mirror()};
  const ici=q=>{if(dot)dot.setLatLng(q);else dot=L.marker(q,{interactive:false,icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map)};
- const suivreCarte=q=>{ici([q[0],q[1]]);if(!suivi||tracing||look||cur||!$('prof').hidden)return;const p=map.latLngToContainerPoint([q[0],q[1]]),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-s.y/2)>s.y*.18)map.panTo([q[0],q[1]])};
+ const suivreCarte=q=>{ici([q[0],q[1]]);if(!suivi||tracing||look||cur||!$('prof').hidden)return;const p=map.latLngToContainerPoint([q[0],q[1]]),s=map.getSize(),h=grand&&innerWidth<800?$('enr').offsetHeight:0,y=s.y-h;if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-y/2)>y*.18)map.panTo(h?map.containerPointToLatLng([p.x,p.y+h/2]):[q[0],q[1]])};
  map.on('dragstart',()=>{suivi=false});
  const recu=c=>{if(!E||E.etat!=='cours')return;signal=Date.now();if(c.acc>40){E.flou=true;return}E.flou=false;if(!E.t0)E.t0=c.t;vit=c.v!=null&&c.v>=0?c.v:null;
   const q=[r6(c.la),r6(c.lo),c.z==null?null:Math.round(c.z*10)/10,Math.round((c.t-E.t0)/100)/10,vit==null?null:Math.round(vit*10)/10,0],l=P[P.length-1];
