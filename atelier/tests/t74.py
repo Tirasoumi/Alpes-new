@@ -68,6 +68,14 @@ with sync_playwright() as p:
     dit('tout bloqué',ouvre(bulletin(('ALPHA','BETA'))),'Pas de trajet en ce moment','Télésiège Alpha')
     t=ouvre(None);dit('sans bulletin',t,'Ouvertures du jour inconnues','Télésiège Alpha');egal('pas d’heure promise','Arrivée vers' in t,False)
     t=ouvre(bulletin(('ALPHA',),'28/12/2026 à 09:10'));dit('bulletin ancien',t,'trop ancien','Télésiège Alpha')
+    # Un relevé d'avant l'ouverture, tout fermé, ne vaut pas pour la journée ; un relevé tout fermé en pleine journée, si
+    def tout(q):
+      o=bulletin((),q)
+      for k in 'pr':
+        for x in o[k]:x[2]='f'
+      return o
+    pg.clock.set_system_time(dt.datetime(2026,12,28,8,20,tzinfo=dt.timezone.utc));dit('relevé d’avant l’ouverture',ouvre(tout('28/12/2026 à 08:57')),'avant l’ouverture (8 h 57)','Télésiège Alpha')
+    pg.clock.set_system_time(dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));dit('tempête',ouvre(tout('28/12/2026 à 11:50')),'Pas de trajet en ce moment')
     # Le soir, seules les fermetures annoncées comptent
     pg.clock.set_system_time(dt.datetime(2026,12,28,20,0,tzinfo=dt.timezone.utc));o=bulletin(('RUBIS',),'28/12/2026 à 20:50')
     for k in 'pr':

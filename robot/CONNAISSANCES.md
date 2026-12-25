@@ -41,7 +41,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Les ouvertures des pistes (robot à part)
 
-`.github/workflows/ouvertures.yml` lance `robot/ouvertures.mjs` de décembre à avril, toutes les 10 min en journée et une fois par heure le soir. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
+`.github/workflows/ouvertures.yml` lance `robot/ouvertures.sh` de décembre à avril : il relit toutes les 10 min de 8 h à 17 h 10 (heure de Paris) avec `robot/ouvertures.mjs`, puis une fois par heure le soir. GitHub saute beaucoup de départs programmés (un seul en 90 min le 25 décembre 2026) : un passage reste donc en route 5 h 30, et le suivant, en attente, prend la suite. Des passages « annulés » dans l'onglet Actions sont normaux. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
 
 - Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (24 décembre 2026). Si la station s'y oppose : arrêter le robot (onglet Actions) et effacer la branche `ouvertures`.
 - Bulletin illisible ou trop court : rien n'est écrit, la copie d'avant reste avec son heure. Au-delà de 90 min en journée, l'appli ne s'en sert plus et dit « ouvertures inconnues ».
