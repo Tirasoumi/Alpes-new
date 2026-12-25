@@ -54,7 +54,7 @@ const POS=(()=>{
   for(const[k,o]of VUS)if(!vus.has(k)){o.m.remove();VUS.delete(k)}
   bande(L0)};
  // Première case de la bande : retire le groupe de la carte. Pour le revoir, on passe par la page du groupe
- const masquer=()=>{const b=el('button',{type:'button',className:'cm mq',onclick:()=>cacher()});b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Masquer</span>';return b};
+ const masquer=()=>{const b=el('button',{type:'button',className:'cm mq','aria-label':'Masquer le groupe de la carte',onclick:()=>{cacher();say('Groupe masqué. Pour le revoir : Profil, Mes groupes, puis « Voir le groupe sur la carte ».',6000)}});b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>Masquer</span>';return b};
  let sigB='';const bande=L0=>{const on=!!K;$('gca').hidden=!on;$('gcd').hidden=!on;document.body.classList.toggle('grc',on);if(!on){sigB='';return}
   const A=L0.filter(x=>!x.soi).sort((a,b)=>a.vieux-b.vieux||(a.d??0)-(b.d??0)||a.m.a.localeCompare(b.m.a)),sans=K.G?K.G.membres.filter(m=>m.u!==K.G.moi&&!A.some(x=>x.m===m)):[];
   const D=A.map(x=>[x.m.u,x.m.a,PR.get(x.m.u)?.t||'',(x.d==null?'':loin(x.d)+', ')+(x.vieux?'il y a '+attente(x.v):'à '+heure(x.v.t)),x.vieux,x.m]),q=!K.G?'Lecture du groupe…':K.G.membres.length<2?'Tu es seul dans ce groupe.':!A.length?'Personne ne partage sa position pour l’instant.':'',g=JSON.stringify([D.map(d=>d.slice(0,5)),sans.map(m=>m.a),q,sel]);
