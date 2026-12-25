@@ -12,10 +12,11 @@ const G='GEOGRAPHICALGRIDSYSTEMS.';
 const ignMix=wmts(G+'MAPS','jpeg',1),ign25=wmts(G+'MAPS.SCAN25TOUR','jpeg',1);
 const chMix=swiss('ch.swisstopo.pixelkarte-farbe'),ch25=swiss('ch.swisstopo.pixelkarte-farbe-pk25.noscale');
 // 1/25 000 à partir du zoom 14 ; en dézoomant, les cartes multi-échelles prennent le relais (1/100 000, 1/250 000…).
+// `relief` : en 3D, le 1/25 000 seul, réduit au loin. Sinon la carte change de dessin entre le premier plan et l'horizon.
 const MAPS={
  it:{max:16,credit:'© OpenTopoMap (CC-BY-SA), OpenStreetMap',url:c=>topo(c)},
- fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c)},
- ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c)}};
+ fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c),relief:ign25},
+ ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c),relief:ch25}};
 // Vue satellite : photos aériennes nationales ; images Sentinel-2 en Italie, faute de service libre plus précis
 const SAT={
  it:{max:14,credit:'Sentinel-2 cloudless par EOX (Copernicus 2020)',url:c=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${c.z}/${c.y}/${c.x}.jpg`},
