@@ -113,7 +113,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
-- v83 : activités depuis la carte, accès unique au profil, 1/25 000 en 3D, icône, graphique du suivi : pas concerné.
+- v83 : activités depuis la carte, accès unique au profil, 1/25 000 en 3D, icône, graphique du suivi, satellite d’hiver : pas concerné.
 - v82 : nouveau style, barre du bas, page profil, fiches et sauvegardes : pas concerné.
 - v81 : avis des utilisateurs, compteur et suivi de l'utilisation : pas concerné.
 - v80 : fiches d'alpinisme, d'escalade et de cascade qui coulissent sur téléphone : pas concerné.

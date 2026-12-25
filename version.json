@@ -2,7 +2,7 @@
  "version": 83,
  "natif": 1,
  "fichiers": {
-  "index.html": "d09447e5b37fc1e5beabd23f9077a30ec0962e1122fea0f9c56d31fd178a9a03",
+  "index.html": "3f906821b5a15a72d170333a10554620318910e3d8caa5c5e967c25248cc9caf",
   "firebase.js": "4466736157c76a67d2a040cac76da4fc2e6ee4a79f87ca12df6dff025adfa945",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
@@ -20,12 +20,14 @@
    "t": [
     "Tes activités depuis la carte",
     "Un seul accès au profil",
-    "Une carte 3D régulière"
+    "Une carte 3D régulière",
+    "Un vrai satellite d’hiver"
    ],
    "d": [
     "Ouvre le menu Activités, puis touche « Autre activité » pour en ajouter une.",
     "Il s’ouvre en bas à droite, avec ta photo.",
-    "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon."
+    "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon.",
+    "La vraie photo satellite, en plein hiver ou récente. De près, en France, le relief mesuré au laser précise arêtes et couloirs : il montre le sol, pas la neige."
    ]
   },
   {
@@ -149,7 +151,7 @@
   }
  ],
  "blobs": {
-  "index.html": "914e47796cf89e7f8f3b64826059292fb8a30edc",
+  "index.html": "aa68e8b46fe66723c728fe58b4cd791ff164805b",
   "firebase.js": "b4321d692ee8c639f9c849a485303388328f3607",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
