@@ -19,7 +19,7 @@ const STA=(()=>{
   for(const[k,o]of PARTAGE.pistes(E,M.map(([x,y])=>x+'/'+y))){cases.set(k,o);ecrire(b,'piste/'+k,o)}neuf()};
  // Stations : seulement celles à 20 km autour du centre, en une demande pour les carreaux (14 km) qui manquent
  const RAYON=20000,SC=new Map();let enSta=false;const chercher=async()=>{const n=2048,c=map.getCenter(),o=[c.lat,c.lng],[cx,cy]=norm([c.lng,c.lat]).map(v=>Math.floor(v*n)),N=[];if(enSta)return;
-  for(let x=cx-2;x<=cx+2;x++)for(let y=cy-2;y<=cy+2;y++){const m=[latOf((y+.5)/n),lngOf((x+.5)/n)];if(!SC.has(x+'/'+y)&&ALPS.contains(m)&&dist(o,m)<RAYON)N.push([x,y])}if(!N.length)return;enSta=true;
+  for(let x=cx-2;x<=cx+2;x++)for(let y=cy-2;y<=cy+2;y++){const m=[latOf((y+.5)/n),lngOf((x+.5)/n)];if(!SC.has(x+'/'+y)&&ZONE.contains(m)&&dist(o,m)<RAYON)N.push([x,y])}if(!N.length)return;enSta=true;
   try{const K=(await COPIE.sommaire())?.ski,T=K?.st?await COPIE.lire('stations.json',K.st).catch(()=>null):null;if(T){for(const[x,y]of N)SC.set(x+'/'+y,T[x+'/'+y]||[]);ranger();if($('msg').textContent===ATT)say('');return}
    const b=await boite(),M=[],V=new Map();for(const[x,y]of N){const k=x+'/'+y,m=await lireBoite(b,'station/'+k);if(m&&!m.vieux)SC.set(k,m.v);else{M.push([x,y]);if(m)V.set(k,m.v)}}if(M.length<N.length)ranger();
    if(M.length){const X=M.map(q=>q[0]),Y=M.map(q=>q[1]),B=coin(n,Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y));let E;

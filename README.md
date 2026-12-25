@@ -1,6 +1,6 @@
 # GROSSECARTE
 
-Carte topographique des Alpes françaises, suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap en Italie.
+Carte topographique de toute la France (Corse comprise) et des Alpes suisses et italiennes : IGN en France, swisstopo en Suisse, OpenTopoMap en Italie et du côté espagnol des Pyrénées.
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement.
 - Pentes IGN (France uniquement), recherche de lieux, position GPS.
@@ -8,10 +8,10 @@ Carte topographique des Alpes françaises, suisses et italiennes : IGN en France
 - Tracé libre : si le réseau de l'activité ne mène pas au point, l'appli prend les sentiers d'été, puis calcule un passage sur le relief (tirets). Un itinéraire connu écarté est proposé, pas imposé. Le mode « Hors sentier » force le calcul sur le relief ; il ignore barres, crevasses et torrents.
 - Dossiers communs aux points et aux itinéraires : à la couleur du dossier sur la carte, affichables séparément, exportables en un seul GPX.
 - Modification : maintenir un point puis le glisser, le maintenir plus longtemps sans bouger pour le supprimer, toucher le tracé (ou le maintenir et glisser) pour ajouter une étape.
-- Fonds choisis pays par pays (France, Suisse, Italie) : cartes (IGN, swisstopo, OpenTopoMap), satellite d'été (photos IGN, Swissimage, Sentinel-2 en Italie), satellite d'hiver (neige vue par Sentinel-2).
+- Fonds choisis pays par pays (France, Suisse, Italie, Espagne et Andorre) : cartes (IGN, swisstopo, OpenTopoMap), satellite d'été (photos IGN, Swissimage, Sentinel-2 en Italie), satellite d'hiver (neige vue par Sentinel-2).
 - Vue satellite et vue 3D (MapLibre GL JS, licence BSD) avec noms des sommets et des refuges. Images : IGN, swisstopo, Sentinel-2 cloudless par EOX (CC BY-NC-SA) en Italie. Noms : OpenFreeMap, OpenMapTiles, OpenStreetMap.
 - Relief 3D d'après le LiDAR HD de l'IGN en France.
-- Fond « Satellite hiver » : l'enneigement mesuré par Sentinel-2 (bandes verte et infrarouge, 10 à 20 m), en plein hiver (février à avril) ou ces 45 derniers jours, posé sur les photos aériennes d'été de l'IGN et de swisstopo. En Italie et aux petites échelles : image Sentinel-2 seule.
+- Fond « Satellite hiver » : l'enneigement mesuré par Sentinel-2 (bandes verte et infrarouge, 10 à 20 m), en plein hiver (février à avril) ou ces 45 derniers jours, posé sur les photos aériennes d'été de l'IGN et de swisstopo. En Italie et aux petites échelles : image Sentinel-2 seule. Il ne couvre que les Alpes : ailleurs, ce fond montre les photos aériennes d'été.
 - Itinéraires connus tracés sur la carte et en 3D à partir du zoom 12 : les toucher ouvre leur fiche (départ, arrivée, lieux traversés, point haut, profil, temps estimé, difficulté, balisage ; orientation et raideur pour le ski ; présentation Wikipédia quand elle existe) et permet de les ajouter à ses itinéraires.
 - Les calculs lourds (satellite hiver, relief 3D, hors sentier) sont dans `src/calc.js`, exécutés en arrière-plan ; les tuiles calculées sont gardées sur l'appareil (1 500 au plus).
 - Journal de bord : pour chaque itinéraire enregistré, noter une sortie (date, état général, conditions du terrain, altitude de la neige, une remarque). Gardé avec l'itinéraire.
