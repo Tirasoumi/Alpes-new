@@ -22,8 +22,6 @@ main{flex:1;position:relative;min-height:0;background:#d3e1ea}
 #carte{position:absolute;inset:0;font-family:"Red Hat Text",system-ui,sans-serif}
 #etat{position:absolute;z-index:3;left:50%;top:12px;transform:translateX(-50%);margin:0;background:var(--bg);color:var(--ink);padding:9px 16px;border-radius:20px;font-weight:600;font-size:15px;width:max-content;max-width:calc(100% - 24px)}
 #etat[hidden]{display:none}
-.nom{white-space:nowrap;font:600 13px/1 "Red Hat Text",system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 5px #000;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px}
-.nom::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #17364f}
 .maplibregl-ctrl-group button{width:44px!important;height:44px!important}
 footer{padding:0 16px 4px;font-size:14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}
@@ -45,26 +43,27 @@ details p{margin:0 0 8px}
 </div></details></footer>
 <script src="maplibre-gl.js"></script>
 <script>{
-let fichiers; // nom de tuile → fichier
 const $=i=>document.getElementById(i),etat=t=>{$('etat').hidden=!t;$('etat').textContent=t};
 const NOMS=[['Mont Blanc',6.8651,45.8327],['Dôme du Goûter',6.8434,45.8428],['Mont Blanc du Tacul',6.8879,45.8566],['Mont Maudit',6.876,45.8474],['Aiguille de Bionnassay',6.8183,45.836],['Aiguille du Midi',6.88737,45.87867],['Aiguille Verte',6.97005,45.93459],['Grandes Jorasses',6.98899,45.86815],['Le Brévent',6.8369,45.9338],['Chamonix',6.8693,45.9237],['Les Houches',6.7988,45.8906],['La Flégère',6.887,45.9607],['Argentière',6.9264,45.9836],['Courmayeur',6.969,45.7967]];
 // Vues : longitude, latitude, zoom, orientation, inclinaison
 const LIEUX=[['Vue large',6.9,45.895,11.1,150,66],['Mont Blanc',6.866,45.839,13.8,160,66],['Goûter et Dôme',6.838,45.847,14,120,62],['Tacul et Maudit',6.879,45.853,14.1,195,62],['Aiguille du Midi',6.885,45.8825,14.1,165,68],['Couloirs du Midi',6.8795,45.8800,15.1,135,62],['Vallée Blanche',6.915,45.878,13,215,68],['Chamonix',6.866,45.918,13.1,215,62],['Grandes Jorasses',6.9835,45.8735,14.1,165,62],['Aiguille Verte',6.965,45.93,13,130,70],['Couloir Couturier',6.9745,45.9395,14.8,215,62],['La Flégère',6.885,45.958,13.4,320,66],['Les Houches',6.805,45.89,13.1,75,64]];
+// Préparation des tuiles, faite en arrière-plan pour que la carte continue de bouger pendant ce temps
+const atelier=(fichiers,chercher)=>{
 // Les tuiles sont rangées à plusieurs dans un même fichier : on garde les derniers fichiers lus et on y découpe
 const recent=(M,cle,faire,max)=>{let p=M.get(cle);if(p)M.delete(cle);else{p=faire();p.catch(()=>M.delete(cle))}M.set(cle,p);if(M.size>max)M.delete(M.keys().next().value);return p};
-const PAQ=new Map(),paquet=f=>recent(PAQ,f,()=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.blob()}),24);
+const PAQ=new Map(),paquet=f=>recent(PAQ,f,()=>chercher(f),24);
 const charger=async(nom,o)=>{const[f,d,l]=fichiers.get(nom);return createImageBitmap((await paquet(f)).slice(d,d+l,'image/'+f.split('.')[1]),o)};
 // Une tuile absente est découpée dans la tuile plus large qui la contient
 const parent=(k,z,x,y,la)=>{for(let f=1;z>=0;z--,x>>=1,y>>=1,f*=2)if(la.has(`${k}-${z}-${x}-${y}`))return{nom:`${k}-${z}-${x}-${y}`,f}};
 const garde=new Map(),lire=nom=>recent(garde,nom,()=>charger(nom),10);
-const toile=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const toile=w=>{if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,w);const c=document.createElement('canvas');c.width=c.height=w;return c};
 const uni=(w,c)=>{const t=toile(w),g=t.getContext('2d');g.fillStyle=c;g.fillRect(0,0,w,w);return createImageBitmap(t)};
-const image=async(z,x,y,la)=>{const q=[0,1,2,3].map(k=>`i-${z+1}-${2*x+k%2}-${2*y+(k>>1)}`);
+const image=async(z,x,y)=>{const la=fichiers,q=[0,1,2,3].map(k=>`i-${z+1}-${2*x+k%2}-${2*y+(k>>1)}`);
  if(z===15&&la.has(q[0])){const t=toile(1024),g=t.getContext('2d');g.imageSmoothingQuality='high';(await Promise.all(q.map(n=>charger(n)))).forEach((im,k)=>{g.drawImage(im,k%2*512,(k>>1)*512,512,512);im.close()});return createImageBitmap(t)}
  const p=parent('i',z,x,y,la);if(!p)return uni(8,'#dbe7ef');if(p.f===1&&z!==10&&z!==13)return charger(p.nom);const im=await lire(p.nom);
  const s=im.width/p.f,o=Math.max(512,Math.min(1024,s)),t=toile(o),g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,x%p.f*s,y%p.f*s,s,s,0,0,o,o);return createImageBitmap(t)};
-const HAUT=new Map(),altitudes=nom=>{let p=HAUT.get(nom);if(!p){p=charger(nom,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(im=>{const w=im.width,t=toile(w),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H});p.catch(()=>HAUT.delete(nom));HAUT.set(nom,p);if(HAUT.size>24)HAUT.delete(HAUT.keys().next().value)}return p};
-const relief=async(z,x,y,la)=>{let p=parent('r',z,x,y,la);const t=toile(256),g=t.getContext('2d'),I=g.createImageData(256,256),D=I.data,brut={colorSpaceConversion:'none',premultiplyAlpha:'none'};
+const HAUT=new Map(),altitudes=nom=>recent(HAUT,nom,()=>charger(nom,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).then(im=>{const w=im.width,t=toile(w),g=t.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,w,w).data,H=new Float32Array(w*w);for(let i=0;i<w*w;i++)H[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return H}),24);
+const relief=async(z,x,y)=>{const la=fichiers,p=parent('r',z,x,y,la);const t=toile(256),g=t.getContext('2d'),I=g.createImageData(256,256),D=I.data,brut={colorSpaceConversion:'none',premultiplyAlpha:'none'};
  const mettre=(k,h)=>{const v=h+32768;D[k*4]=v>>8;D[k*4+1]=v&255;D[k*4+2]=(v%1)*256;D[k*4+3]=255};
  const copier=async(q,X,Y,n,i0,j0,m)=>{const H=await altitudes(q),w=Math.sqrt(H.length),pos=(X,i)=>(X+n*(i===0?0:i===m-1?1:(i+.5)/m))*(w-1); // les bords tombent pile sur la limite, pour que deux carrés voisins se touchent
   for(let j=0;j<m;j++)for(let i=0;i<m;i++){const u=pos(X,i),v=pos(Y,j),a=Math.min(w-2,u|0),b=Math.min(w-2,v|0),r=u-a,s=v-b,o=b*w+a;
@@ -73,23 +72,42 @@ const relief=async(z,x,y,la)=>{let p=parent('r',z,x,y,la);const t=toile(256),g=t
  else{for(let k=0;k<65536;k++)mettre(k,1000); // vue lointaine : assemblée avec les tuiles plus fines
   const f=2**(10-z),m=256/f;if(f>1&&f<=8)await Promise.all(Array.from({length:f*f},(_,k)=>{const i=k%f,j=k/f|0,q=`r-10-${x*f+i}-${y*f+j}`;return la.has(q)&&copier(q,0,0,1,i*m,j*m,m)}))}
  g.putImageData(I,0,0);return createImageBitmap(t,brut)};
+return(k,z,x,y)=>(k==='r'?relief:image)(z,x,y)};
+// Dans l'ouvrier : la dernière tuile demandée passe d'abord, celles qui ont quitté l'écran sont abandonnées
+const ouvrier=atelier=>{let faire,n=0,on=0;const attend=new Map(),file=[];
+ const suite=()=>{while(on<3&&file.length){const q=file.pop();on++;faire(...q.t).then(im=>postMessage({id:q.id,im},[im]),e=>postMessage({id:q.id,rate:String(e?.message||e)})).finally(()=>{on--;suite()})}};
+ onmessage=({data:d})=>{if(d.fichiers)faire=atelier(d.fichiers,f=>new Promise((ok,ko)=>{attend.set(++n,{ok,ko});postMessage({veut:f,n})}));
+  else if(d.n){const a=attend.get(d.n);attend.delete(d.n);d.blob?a.ok(d.blob):a.ko(new Error(d.rate))}
+  else if(d.stop){const i=file.findIndex(q=>q.id===d.stop);if(i>=0)file.splice(i,1)}
+  else{file.push(d);suite()}}};
+const lireFichier=f=>fetch(f).then(r=>{if(!r.ok)throw new Error(f);return r.blob()});
+// Un ouvrier pour l'image, un pour le relief ; à défaut, tout se fait dans la page
+const preparer=fichiers=>{const ici=atelier(fichiers,lireFichier);let id=0;if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return ici;
+ const lancer=()=>{const J=new Map(),w=new Worker(URL.createObjectURL(new Blob([`(${ouvrier})(${atelier})`],{type:'text/javascript'})));w.postMessage({fichiers});
+  w.onmessage=({data:d})=>{if(d.veut)return lireFichier(d.veut).then(blob=>w.postMessage({n:d.n,blob}),e=>w.postMessage({n:d.n,rate:e.message}));const j=J.get(d.id);J.delete(d.id);if(!j)return d.im?.close();d.im?j.ok(d.im):j.ko(new Error(d.rate))};
+  w.onerror=()=>{w.mort=true;for(const j of J.values())ici(...j.t).then(j.ok,j.ko);J.clear()};w.J=J;return w};
+ let W;try{W={i:lancer(),r:lancer()}}catch{return ici}
+ return(k,z,x,y,signal)=>{const w=W[k],t=[k,z,x,y];if(w.mort)return ici(...t);return new Promise((ok,ko)=>{const n=++id;w.J.set(n,{ok,ko,t});w.postMessage({id:n,t});signal?.addEventListener('abort',()=>{if(w.J.delete(n)){w.postMessage({stop:n});ko(new DOMException('','AbortError'))}},{once:true})})}};
 const ouvrir=async()=>{
- const la=fichiers=new Map(Object.entries(await(await fetch('tuiles.json')).json()));
- maplibregl.addProtocol('hiver',async({url})=>{const[,k,z,x,y]=url.match(/(\w)\/(\d+)\/(\d+)\/(\d+)/);return{data:await(k==='r'?relief:image)(+z,+x,+y,la)}});
+ const tuile=preparer(new Map(Object.entries(await(await fetch('tuiles.json')).json())));
+ maplibregl.addProtocol('hiver',async({url},ctl)=>{const[,k,z,x,y]=url.match(/(\w)\/(\d+)\/(\d+)\/(\d+)/);return{data:await tuile(k,+z,+x,+y,ctl?.signal)}});
  const vue=([,lon,lat,zoom,bearing,pitch])=>({center:[lon,lat],zoom:zoom-(innerWidth<700?.7:0),bearing,pitch});
- const m=new maplibregl.Map({container:'carte',...vue(LIEUX[0]),minZoom:9.5,maxZoom:18.5,maxPitch:80,maxBounds:[[6.55,45.7],[7.2,46.08]],attributionControl:false,canvasContextAttributes:{antialias:true},
+ const doigt=matchMedia('(pointer:coarse)').matches;let fin=Math.min(devicePixelRatio||1,doigt?1.75:2);
+ const m=new maplibregl.Map({container:'carte',...vue(LIEUX[0]),minZoom:9.5,maxZoom:18.5,maxPitch:80,maxBounds:[[6.55,45.7],[7.2,46.08]],attributionControl:false,pixelRatio:fin,maxTileCacheSize:doigt?90:200,renderWorldCopies:false,refreshExpiredTiles:false,
   locale:{'NavigationControl.ZoomIn':'Zoomer','NavigationControl.ZoomOut':'Dézoomer','NavigationControl.ResetBearing':'Tourner la vue, ou remettre le nord en haut','Map.Title':'Vue en 3D du massif du Mont-Blanc'},
   style:{version:8,sources:{image:{type:'raster',tiles:['hiver://i/{z}/{x}/{y}'],tileSize:512,minzoom:8,maxzoom:17},relief:{type:'raster-dem',tiles:['hiver://r/{z}/{x}/{y}'],encoding:'terrarium',tileSize:256,minzoom:7,maxzoom:17}},
    terrain:{source:'relief',exaggeration:1},sky:{'sky-color':'#4f8fd0','horizon-color':'#d5e7f5','fog-color':'#dbe7ef','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.85},
-   layers:[{id:'sol',type:'background',paint:{'background-color':'#dbe7ef'}},{id:'image',type:'raster',source:'image',paint:{'raster-fade-duration':150}}]}});
+   layers:[{id:'sol',type:'background',paint:{'background-color':'#dbe7ef'}},{id:'image',type:'raster',source:'image',paint:{'raster-fade-duration':0}}]}});
  window.vue3d=m;
  m.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
- // Un nom ne s'affiche que si aucune montagne ne le cache : on suit la ligne de vue sur le relief. Replacé à chaque fois, car le relief arrive après l'image
- const E=NOMS.map(([n,lon,lat])=>{const e=document.createElement('div');e.className='nom';e.textContent=n;return new maplibregl.Marker({element:e,anchor:'bottom',opacityWhenCovered:'1'}).setLngLat([lon,lat]).addTo(m)});
- const noms=()=>{const c=m.transform.getCameraLngLat(),h=m.transform.getCameraAltitude(),pris=[];NOMS.forEach(([,lon,lat],i)=>{const b=(m.queryTerrainElevation([lon,lat])??0)+90;let vu=true;
-  for(let k=1;k<60&&vu;k++){const t=k/61;vu=(m.queryTerrainElevation([c.lng+(lon-c.lng)*t,c.lat+(lat-c.lat)*t])??0)<h+(b-h)*t}const e=E[i].getElement(),q=m.project([lon,lat]),l=e.offsetWidth/2; // le premier de la liste garde sa place
-  vu&&=!pris.some(p=>Math.abs(p.x-q.x)<p.l+l+4&&Math.abs(p.y-q.y)<20);if(vu)pris.push({x:q.x,y:q.y,l});e.style.visibility=vu?'':'hidden';E[i].setLngLat([lon,lat])})};
- let att=0;m.on('render',()=>{att||=setTimeout(()=>{att=0;noms()},150)});
+ // Noms des sommets dessinés par la carte elle-même : elle les cache derrière les montagnes sans ralentir le mouvement
+ m.on('load',()=>{if(doigt)try{m.setSourceTileLodParams(5,1.8)}catch{}
+  NOMS.forEach(([n],i)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),police='600 26px "Red Hat Text",sans-serif';g.font=police;const l=Math.ceil(g.measureText(n).width)+16;c.width=l;c.height=62;g.font=police;g.textAlign='center';g.lineJoin='round';g.strokeStyle='#0c1a28';g.fillStyle='#fff';g.lineWidth=6;g.strokeText(n,l/2,28);g.fillText(n,l/2,28);
+   g.beginPath();g.arc(l/2,50,8,0,7);g.lineWidth=4;g.fill();g.stroke();m.addImage('n'+i,g.getImageData(0,0,l,62),{pixelRatio:2})});
+  m.addSource('noms',{type:'geojson',data:{type:'FeatureCollection',features:NOMS.map(([,lon,lat],i)=>({type:'Feature',properties:{i},geometry:{type:'Point',coordinates:[lon,lat]}}))}});
+  m.addLayer({id:'noms',type:'symbol',source:'noms',layout:{'icon-image':['concat','n',['get','i']],'icon-anchor':'bottom','icon-offset':[0,6],'symbol-sort-key':['get','i']}})});
+ // La finesse baisse toute seule sur un téléphone qui peine
+ let F=null,lent=0;m.on('movestart',()=>{F=[performance.now(),0]});m.on('render',()=>{if(F)F[1]++});m.on('moveend',()=>{if(!F)return;const d=performance.now()-F[0],f=F[1]/d*1000;F=null;if(d<900)return;lent=f<24?lent+1:0;if(lent>1&&fin>1.3){lent=0;fin=Math.max(1.3,fin-.3);m.setPixelRatio(fin)}});
  let pret=false,but=null; // tant que le relief n'est pas là, la caméra pourrait finir sous la montagne : le départ attend
  const partir=()=>{if(but)m.flyTo({...vue(but),duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:3500});but=null};m.once('idle',()=>{pret=true;partir()});
  const B=LIEUX.map((l,i)=>{const b=document.createElement('button');b.type='button';b.textContent=l[0];b.setAttribute('aria-pressed',!i);b.onclick=()=>{B.forEach(o=>o.setAttribute('aria-pressed',o===b));but=l;if(pret)partir()};return b});
