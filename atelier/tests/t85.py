@@ -30,7 +30,7 @@ with sync_playwright() as p:
     allume=lambda:(pg.evaluate("document.querySelector('#ri').scrollIntoView({inline:'center'})"),pg.click('#ri'),pg.wait_for_timeout(2000))
     va(47.065,12.70,13,['at']);allume();egal('Autriche',noms(),['Cabane','Stüdlhütte']);pg.screenshot(path=f'{OUT}/t85-{TH}-carte.png')
     x=pg.locator('.rif:has-text("Stüdlhütte") i').bounding_box();pg.mouse.click(x['x']+x['width']/2,x['y']+x['height']/2);pg.wait_for_timeout(1500);t=pg.inner_text('#kl')
-    egal('fiche',['Stüdlhütte' in t,'106 places' in t and '2\u202f802 m' in t.replace('\xa0','\u202f'),'pas connus' in t,'OpenStreetMap' in t,'Avis' in t,pg.get_attribute('#kl .ra a','href'),pg.locator('#kl a[href="tel:+4348768209"]').count()>0],[True,True,True,True,False,'https://refuge.example',True]);pg.screenshot(path=f'{OUT}/t85-{TH}-fiche.png')
+    egal('fiche',['Stüdlhütte' in t,'106 places' in t and '2\u202f802 m' in t.replace('\xa0','\u202f'),'pas connus' in t,'OpenStreetMap' in t,'Avis' in t,'juin à octobre' in t,pg.get_attribute('#kl .ra a','href'),pg.locator('#kl a[href="tel:+4348768209"]').count()>0],[True,True,True,True,False,True,'https://refuge.example',True]);pg.screenshot(path=f'{OUT}/t85-{TH}-fiche.png')
     # En France : la fiche de Refuges.info reste seule, OpenStreetMap ajoute ce qui manque
     va(45.972,6.905,13,['fr']);allume();egal('France, pas de doublon',noms(),['Abri Perdu','Refuge du Lac Blanc'])
     if TH=='jour':

@@ -207,7 +207,7 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
 // ---------- Pentes raides calculées, là où aucune carte officielle n'est libre ----------
 // Relief libre à 30 m environ, lu au plus au zoom 13 : plus fin, il n'apprend rien de plus. Comparé à la carte de l'IGN dans les Alpes, il voit à peu près trois pentes de plus de 30° sur quatre
-const RAIDES=[[45,203,135,186],[40,248,0,0],[35,248,111,33],[30,241,231,11]]; // couleurs de la carte des pentes de l'IGN
+const RAIDES=[[45,'#cb87ba'],[40,'#f80000'],[35,'#f86f21'],[30,'#f1e70b']].map(([a,h])=>[a,...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]); // couleurs de la carte des pentes de l'IGN
 const pente=async c=>{const zt=Math.max(12,Math.min(13,c.z)),k=2**Math.max(0,zt-c.z),N=256*k,m=2**Math.min(4,Math.max(0,c.z-zt)),H=await nappe(haut,zt,c,N,m),W=N+2*m,pas=2*m*wide(c.z,c.y)/k,S=RAIDES.map(([a,...q])=>[Math.tan(a*Math.PI/180)**2,...q]);
  let[t,g]=sheet256(N);const I=g.createImageData(N,N),D=I.data;
  for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o+=4){const i=(y+m)*W+x+m,dx=(H[i+m]-H[i-m])/pas,dy=(H[i+m*W]-H[i-m*W])/pas,p=dx*dx+dy*dy;for(const[s,r,v,b]of S)if(p>=s){D[o]=r;D[o+1]=v;D[o+2]=b;D[o+3]=255;break}}
