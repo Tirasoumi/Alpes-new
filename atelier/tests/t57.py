@@ -12,7 +12,7 @@ MAP=b'<div id="map"></div>';assert EMB['index.html'].count(MAP)==1
 EMB['index.html']=EMB['index.html'].replace(MAP,b'<script src="native.js"></script>'+MAP)
 def site(n,page=None,natif=1):
   F={f:lu(f'{RAC}/{f}') for f in V['fichiers']};F['index.html']=(page or (lambda s:s))(F['index.html'].replace(b'<title>',b'<!--v%d--><title>'%n,1))
-  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}'],'d':[f'Explication de la {k}, où trouver la nouveauté et ce qu’elle change pour toi.',f'Détail {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()}}).encode();return F
+  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}'],'d':[f'Explication de la {k}, où trouver la nouveauté et ce qu’elle change pour toi.',f'Détail {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()},'blobs':{f:hashlib.sha1(b'blob %d\0'%len(o)+o).hexdigest() for f,o in F.items()}}).encode();return F
 DATA='/data/user/0/fr.tirasoumi.alpestopo/files/'
 T={};S={}
 def neuf():T.clear();T.update(base='public',garde='',disque={})
@@ -40,9 +40,12 @@ def rt2(r):
   if u.startswith('https://localhost/'):
     n=u[18:] or 'index.html';o=EMB.get(n) if T['base']=='public' else T['disque'].get(T['base']+'/'+n)
     return r.fulfill(body=o,content_type=TY.get(n.split('.')[-1],'text/plain')) if o is not None else r.fulfill(status=404,body='')
+  if 'api.github.com' in u:
+    C['blob']+=1;o=S.get('blobs',{}).get(u.split('/')[-1]);return r.fulfill(body=o,headers=H) if o is not None else r.fulfill(status=403,body='',headers=H)
   if 'tirasoumi.github.io' in u:
     n=u.split('/')[-1];C['site:'+n]+=1
     if S.get('panne'):return r.abort()
+    if n!='version.json' and S.get('coupe'):return r.abort()
     return r.fulfill(body=S['F'][n],headers=H,content_type=TY.get(n.split('.')[-1],'text/plain'))
   return rt(r)
 def egal(n,a,b):
@@ -92,7 +95,7 @@ with sync_playwright() as p:
     egal(th+' annonce : boutons assez grands',pg.evaluate("[mjo,mjn].every(e=>e.offsetHeight>=48)"),True)
     pg.click('#mjn');egal(th+' annonce : passer ferme et garde la version',(pop(pg),ver(pg),T['base']),(False,NUM,'public'));relance(pg);pg.wait_for_timeout(4000);egal(th+' annonce : passée, pas répétée',pop(pg),False)
     S['F']=site(NUM+2);relance(pg);attend_pop(pg);egal(th+' annonce : retour ferme',(pg.evaluate('retour()'),pop(pg)),(True,False))
-    S['F']=site(NUM+3);relance(pg);attend_pop(pg);egal(th+' annonce : trois versions manquées',pg.locator('#mjl li').count(),6);pg.set_viewport_size({'width':320,'height':560});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles sur petit écran',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight&&mjl.scrollHeight>mjl.clientHeight&&mjl.clientHeight>=96'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-petit.png');pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles téléphone couché',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight-18&&mjp.firstElementChild.scrollHeight<=mjp.firstElementChild.clientHeight'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-couche.png');pg.set_viewport_size({'width':390,'height':800});bon=S['F']['index.html'];S['F']['index.html']=bon+b' ';pg.click('#mjo');pg.wait_for_function("mjq.textContent.includes('reste en place')");egal(th+' annonce : échec dit dans le popup',(pop(pg),pg.is_enabled('#mjo')),(True,True))
+    S['F']=site(NUM+3);relance(pg);attend_pop(pg);egal(th+' annonce : trois versions manquées',pg.locator('#mjl li').count(),6);pg.set_viewport_size({'width':320,'height':560});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles sur petit écran',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight&&mjl.scrollHeight>mjl.clientHeight&&mjl.clientHeight>=96'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-petit.png');pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(300);egal(th+' annonce : boutons visibles téléphone couché',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight-18&&mjp.firstElementChild.scrollHeight<=mjp.firstElementChild.clientHeight'),True);pg.screenshot(path=f'{OUT}/t57-{th}-pop-couche.png');pg.set_viewport_size({'width':390,'height':800});bon=S['F']['index.html'];S['F']['index.html']=bon+b' ';pg.click('#mjo');pg.wait_for_function("mjq.textContent.includes('dix minutes')");egal(th+' annonce : échec dit dans le popup',(pop(pg),pg.is_enabled('#mjo')),(True,True))
     S['F']['index.html']=bon;pg.click('#mjo');installee(pg);egal(th+' annonce : télécharger installe',ver(pg),NUM+3)
     egal(th+' annonce : explique les trois versions franchies',pg.locator('#mjl li b').count(),6);fermer(pg)
     S['F']=site(NUM+4,natif=99);relance(pg);attend_pop(pg);dit(th+' annonce : APK nécessaire',pg.inner_text('#mjq'),'fichier APK');egal(th+' annonce : pas de téléchargement',pg.is_visible('#mjo'),False);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-pop-apk.png')
@@ -115,12 +118,16 @@ with sync_playwright() as p:
   while T['base']=='public':pg.wait_for_timeout(100)
   pg.wait_for_timeout(3000);egal('essai non retenu',(T['base']!='public',T['garde']),(True,''));relance(pg);pg.wait_for_function("document.querySelector('#msg')?.textContent.includes('n’a pas démarré')");egal('fermée pendant l’essai : ancienne version',ver(pg),NUM);pg.context.close()
   # Téléchargements refusés
-  pg=tel();regl(pg);S['F']=site(NUM+1);S['F']['index.html']+=b' ';pg.click('#mjb');attend(pg,'reste en place');egal('fichier abîmé refusé',(T['disque'],T['base']),({},'public'))
+  pg=tel();regl(pg);S['F']=site(NUM+1);S['F']['index.html']+=b' ';pg.click('#mjb');attend(pg,'dix minutes');egal('fichier abîmé refusé',(T['disque'],T['base']),({},'public'))
+  S['coupe']=True;pg.click('#mjb');attend(pg,'s’est interrompu');egal('réseau coupé en route : rien installé',T['disque'],{});S['coupe']=False
   S['panne']=True;pg.click('#mjb');attend(pg,'Impossible de joindre');S['panne']=False
   S['F']=site(NUM+1,natif=99);pg.click('#mjb');attend(pg,'nouveau fichier APK');egal('partie Android trop ancienne : rien installé',T['disque'],{});pg.screenshot(path=f'{OUT}/t57-apk.png')
   S['F']=site(NUM-1);pg.click('#mjb');attend(pg,'C’est la dernière');egal('jamais en arrière',T['disque'],{})
   S['F']=site(NUM+1);T['plein']=True;pg.click('#mjb');attend(pg,'reste en place');egal('téléphone plein',T['base'],'public');T['plein']=False
   pg.evaluate("document.querySelector('#enr').hidden=false");pg.evaluate("document.querySelector('#mjb').click()");attend(pg,'enregistrement est en cours');egal('pas pendant un enregistrement',T['disque'],{});pg.context.close()
+  # Juste après une publication : version.json neuf, mais le site sert encore l'ancienne page
+  pg=tel();F=site(NUM+1);neuve=F['index.html'];F['index.html']=lu(RAC+'/index.html');S.update(F=F,blobs={});regl(pg);pg.click('#mjb');attend(pg,f'La version {NUM+1} vient de sortir');egal('ancienne page servie, sans secours : rien installé',(T['disque'],T['base']),({},'public'))
+  C.clear();S['blobs']={hashlib.sha1(b'blob %d\0'%len(neuve)+neuve).hexdigest():neuve};pg.click('#mjb');installee(pg);egal('ancienne page servie : la bonne vient de GitHub',(ver(pg),C['blob'],pg.err),(NUM+1,1,[]));pg.context.close()
   # Sur le site : la version, sans bouton
   c=b.new_context(viewport={'width':390,'height':800});pg=c.new_page();pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8124/index.html');pg.wait_for_function('window.pret');pg.click('#wl') if pg.is_visible('#wel') else 0;pg.click('#fb');pg.click('#pm [data-r=reg]');pg.wait_for_selector('#mjt');dit('site : version',T_(pg),'à chaque ouverture');egal('site : pas de bouton',pg.is_visible('#mjb'),False)
   pg.locator('#mjt').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t57-site.png')

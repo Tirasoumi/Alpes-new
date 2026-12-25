@@ -2,8 +2,11 @@
 // Dans l'appli Android, la page est une copie : ce bouton reprend celle du site. Un fichier n'est installé que si son empreinte
 // est celle annoncée par version.json, et l'essai puis le retour en arrière sont tenus par src/native.js.
 const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Native?.maj;let ici=null,occupe=false;
- const lire=async(u,ms)=>{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('réponse '+r.status);return r};
+ const lire=async(u,ms,h)=>{const r=await fetch(u,{headers:h,cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('réponse '+r.status);return r};
  const empreinte=async o=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',o))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ // Le site garde chaque fichier jusqu'à dix minutes : juste après une publication, il peut annoncer la nouvelle version et servir encore l'ancienne page.
+ // GitHub donne alors le fichier exact, demandé par son identifiant. Rend rien si aucun des deux n'a le bon
+ const prendre=async(n,e,b)=>{for(const f of[()=>lire(`${SITE}${n}`,180000),...(/^[0-9a-f]{40}$/.test(b)?[()=>lire('https://api.github.com/repos/Tirasoumi/Alpes-new/git/blobs/'+b,180000,{accept:'application/vnd.github.raw'})]:[])]){let r;try{r=await f()}catch(x){if(/^réponse/.test(x.message))continue;throw x}const o=await r.arrayBuffer();if(await empreinte(o)===e)return o}return null};
  const dire=t=>{$('mjt').textContent=$('mjq').textContent=t},bloque=v=>{occupe=$('mjb').disabled=$('mjo').disabled=$('mjn').disabled=v};
  const chercher=async()=>{if(occupe)return;
   if(!$('enr').hidden)return dire('Un enregistrement est en cours. Termine-le avant de mettre à jour.');
@@ -15,11 +18,11 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
    if(!L.every(([n])=>/^[\w-][\w.-]*$/.test(n))||!la.fichiers['index.html'])throw Error('liste inattendue');
    for(const[n,e]of L){let o=null;
     if(ici.fichiers[n]===e&&n!=='index.html')o=await lire(n,15000).then(r=>r.arrayBuffer()).catch(()=>null);
-    if(!o||await empreinte(o)!==e){dire(`Téléchargement de la version ${la.version} : ${Math.min(++i,neufs)} sur ${neufs}…`);o=await(await lire(`${SITE}${n}?v=${e.slice(0,12)}`,180000)).arrayBuffer();if(await empreinte(o)!==e)throw Error('empreinte de '+n)}
+    if(!o||await empreinte(o)!==e){dire(`Téléchargement de la version ${la.version} : ${Math.min(++i,neufs)} sur ${neufs}…`);o=await prendre(n,e,la.blobs?.[n]);if(!o)return dire(`La version ${la.version} vient de sortir et le site finit de se mettre à jour. Réessaie dans dix minutes.`)}
     F[n]=o}
    if(!$('enr').hidden)return dire('Un enregistrement est en cours. Termine-le avant de mettre à jour.');
    dire(`Installation de la version ${la.version}…`);F['version.json']=new TextEncoder().encode(JSON.stringify(la));await N.installer(la.version,F)}
-  catch(e){console.warn('mise à jour',e);dire(`La mise à jour n’a pas pu se faire. Ta version ${ici.version} reste en place. Réessaie dans quelques minutes.`)}
+  catch(e){console.warn('mise à jour',e);dire(/^(TypeError|AbortError|TimeoutError)$/.test(e?.name)?`Le téléchargement s’est interrompu. Ta version ${ici.version} reste en place. Vérifie le réseau, puis réessaie.`:`La mise à jour n’a pas pu s’installer. Ta version ${ici.version} reste en place. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.`)}
   finally{bloque(false)}};
  $('mjb').onclick=chercher;
  const pret=lire('version.json',15000).then(r=>r.json()).then(v=>{if(!Number.isInteger(v.version)||!v.fichiers)return;ici=v;$('mj').hidden=false;$('mjb').hidden=!N;dire(`Version ${v.version}.${N?'':' Sur le site, la dernière version se charge à chaque ouverture.'}`)}).catch(()=>{});
