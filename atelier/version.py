@@ -33,5 +33,7 @@ else:
     # t : titres, montrés avant l'installation (la v71 ne lit qu'eux) ; d : explications, montrées après
     # Les dix dernières : quelqu'un qui en a sauté plusieurs voit tout ce qu'il a manqué
     d['nouveautes'] = [{'v': k, 't': [x[0] for x in N[k]], 'd': [x[1] for x in N[k]]} for k in sorted(N, reverse=True) if k <= v][:10]
+    # Identifiant de chaque fichier chez GitHub : l'appli s'en sert quand le site sert encore l'ancienne page
+    d['blobs'] = {f: hashlib.sha1(b'blob %d\0' % len(lire(f)) + lire(f)).hexdigest() for f in FICHIERS}
     open(sortie, 'w', encoding='utf-8').write(json.dumps(d, indent=1, ensure_ascii=False) + '\n')
 print('version.json : version', v)

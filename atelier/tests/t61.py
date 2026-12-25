@@ -24,6 +24,23 @@ with sync_playwright() as p:
     pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(300);bt('Créer un groupe').click();pg.wait_for_timeout(300);egal('groupe : pas redemandé',pg.is_visible('#grn'),True)
     # Page fermée sans répondre : la suite s'ouvre, puis c'est redemandé à la prochaine ouverture
     neuf(zU='1');egal('demandé',pg.is_visible('#ap'),True);pg.evaluate('window.retour()');pg.wait_for_timeout(300);egal('les activités quand même',pg.is_visible('#wel'),True);pg.click('[data-w=piste]');pg.click('#wo');pg.click('#fb');dit('à choisir',pg.inner_text('#ai'),'Choisir mon pseudo');ph('sans-pseudo');pg.reload();pg.wait_for_timeout(1500);egal('redemandé',[pg.is_visible('#ap'),pg.is_visible('#wel')],[True,False]);pg.fill('#ap','Paul');pg.check('#ag');pg.check('#ak');pg.click('#gdb .bt');pg.wait_for_timeout(400);egal('compte ancien : pas d’activités',[pg.is_visible('#gd'),pg.is_visible('#wel')],[False,False]);egal('fait',prof()['pseudo'],'Paul')
+    # L'outil qui examine les photos ne vient pas : relu autrement, puis pris sur le site si son empreinte est la bonne, sinon le dire
+    PHO={'name':'moi.jpg','mimeType':'image/jpeg','buffer':img((100,150,200))};BON=open(os.path.join(ICI,'..','..','filtre-photos.js'),'rb').read();essai={'mode':0,'vus':[]}
+    def outil(r):
+      q=r.request;site='github.io' in q.url;essai['vus'].append((site,q.resource_type));m=essai['mode']
+      if q.resource_type=='script' or m>=2 and not site or m==4:return r.abort()
+      return r.fulfill(body=b'window.FiltrePhotos={juger:()=>({})}' if m==3 else BON,headers={'access-control-allow-origin':'*','content-type':'text/javascript'})
+    pg.route(re.compile('filtre-photos'),outil)
+    for m,nom in ((1,'relu'),(2,'pris sur le site'),(3,'empreinte fausse'),(4,'introuvable')):
+      pg.reload();pg.wait_for_timeout(1300);essai.update(mode=m,vus=[]);pg.click('#fb');pg.click('#mo');pg.wait_for_timeout(300);pg.set_input_files('#gri',PHO)
+      if m<3:pg.wait_for_selector('.moi2 img',timeout=60000);egal('outil '+nom,essai['vus'][-1][0],m==2)
+      else:
+        pg.wait_for_selector('#gdb .rf:not([hidden])');dit('outil '+nom,gd(),'n’a pas démarré',*(['empreinte'] if m==3 else ['absent']));egal('sans photo : '+nom,pg.locator('.moi2 img').count(),0)
+        if m==3:egal('faux outil jamais lancé',pg.evaluate('!!window.FiltrePhotos'),False)
+        else:ph('outil-absent')
+      pg.evaluate('window.retour()')
+    pg.unroute(re.compile('filtre-photos'),outil);pg.click('#mo');pg.wait_for_timeout(300);pg.set_input_files('#gri',PHO);pg.wait_for_selector('.moi2 img',timeout=60000);egal('réessai sans recharger',pg.locator('.moi2 img').count(),1)
+    pg.set_input_files('#gri',{'name':'x.heic','mimeType':'image/heic','buffer':b'pas une image'});pg.wait_for_timeout(500);dit('format inconnu',gd(),'JPEG ou PNG');pg.evaluate('window.retour()');pg.reload();pg.wait_for_timeout(1300)
     # Petit écran, pseudo le plus long
     pg.set_viewport_size({'width':320,'height':640});pg.click('#fb');pg.click('#mo');pg.wait_for_timeout(300);pg.fill('#ap','Connard');pg.click('#gdb .bt');dit('refus, petit écran',gd(),'n’est pas permis');zones('petit écran');ph('petit-refus');pg.fill('#ap','W'*24);pg.click('#gdb .bt');pg.wait_for_timeout(400);egal('profil : rien ne dépasse',pg.evaluate("prof.scrollWidth-prof.clientWidth"),0);ph('petit-profil');pg.set_viewport_size({'width':390,'height':800})
     # Pas de réseau, ou base muette : la carte reste libre
