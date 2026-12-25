@@ -4,7 +4,7 @@ import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, bro
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
 import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
-const KINDS = ['points', 'routes', 'folders', 'prefs'];
+const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
 let auth, db, appli;
 const col = k => collection(db, 'users', auth.currentUser.uid, k);
 const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };

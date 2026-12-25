@@ -22,8 +22,8 @@ const GLA=(()=>{
  const charger=async A=>{const I=await COPIE.sommaire();if(!I)throw new Error('copie');const S=I.cascades;manque=!S;if(!S)return;date=S.date;await Promise.all(A.filter(k=>!T.has(k)).map(async k=>{T.set(k,S.cases.includes(k)?secteurs(await COPIE.lire(`cascades/${k.replace('/','-')}.json`,S.date)):[])}))};
  const ici=()=>{const b=map.getBounds();return cles().flatMap(k=>T.get(k)||[]).filter(h=>b.contains(h.m))},compte=()=>{let n=0,m=0;for(const h of ici())for(const c of h.c){const j=juge(c);if(j>0)n++;else if(!j)m++}return[n,m]};
  // ----- Carte -----
- const gP=L.layerGroup().addTo(map),allume=()=>known3.has('glace')&&favs().includes('glace'),vider=()=>{gP.clearLayers();M3.forEach(m=>m.remove());M3=[]};let placees='';
- const place=A=>{const k=A.join();if(k!==placees){placees=k;REF.occupe(A,'glace')}};
+ const gP=L.layerGroup().addTo(map),allume=()=>known3.has('glace')&&favs().includes('glace'),vider=()=>{gP.clearLayers();M3.forEach(m=>m.remove());M3=[]};let placees='',posees=[];
+ const place=A=>{const k=A.join();if(k!==placees){placees=k;posees=A;REF.occupe(A,'glace');ESC.refaire()}};
  const dessiner=()=>{vider();if(!allume()||tracing||map.getZoom()<PROCHE)return place([]);const mis=[],B=CO.posees.map(m=>{const p=map.latLngToContainerPoint(m);return[p.x-22,p.y-22,72,44]}),libre=(x,y,w,h)=>!B.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])&&B.push([x,y,w,h]);
   const X=ici().map(h=>[h,h.c.filter(c=>juge(c)>0).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   for(const[h,n]of X.slice(0,three?40:900)){const p=map.latLngToContainerPoint(h.m),l=40+String(n).length*8;if(!libre(p.x-22,p.y-22,l+14,44)){if(!three)L.circleMarker(h.m,{renderer:kc,interactive:false,radius:map.getZoom()<DETAIL?3:4,color:'#fff',weight:1.5,fillColor:teint('--carte'),fillOpacity:1}).addTo(gP);continue}
@@ -63,4 +63,4 @@ const GLA=(()=>{
   poser(h.m,tete(ICONE,nom(c),[secteur(c)||'Cascade de glace',vents(c).length&&vents(c).length<4?'versant '+vents(c).join(', '):''].filter(Boolean).join(' · ')),...AVIS.onglets({i:'c'+c[0],n:c[1],t:'course',sol:'glace'},false,infos));
   COPIE.sommaire().then(I=>COPIE.lire(`glace/${PARTAGE.LOT(c[0])}.json`,I?.cascades?.date||date)).then(f=>f[c[0]]?recit(f[c[0]]):[el('p',{className:'vi'},'La description n’est pas encore dans l’appli. Elle est sur Camptocamp.')],()=>[el('p',{className:'vi'},'La description n’a pas pu être lue.'),el('button',{type:'button',className:'rm',onclick:()=>fiche(c,h)},'Réessayer')]).then(A=>{if(moi===jeton&&zone.isConnected)zone.replaceChildren(...A)})};
  map.on('moveend',maj);
- return{maj,choisir,refaire:()=>{if(allume())dessiner()}}})();
+ return{maj,choisir,get posees(){return posees},refaire:()=>{if(allume())dessiner()}}})();
