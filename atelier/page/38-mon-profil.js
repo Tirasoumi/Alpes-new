@@ -28,9 +28,9 @@ const MOI=(()=>{
    if(!neuf){reculer();return say('C’est enregistré.',3000)}const go=ensuite;if(!go)return close();quitte();retro=true;try{go()}finally{retro=false}});
   const P=el('section',{className:'fo'},el('label',{},'Ton pseudo',n),r,el('p',{className:'so'},'Le même partout : dans tes groupes et avec tes avis sur les refuges. Ton adresse Google n’est jamais montrée.')),F=el('section',{},el('h2',{},'Ta photo'),el('p',{className:'so'},'Facultative. Seuls les membres de tes groupes la voient. Elle est examinée et réduite sur ton téléphone.'),zone,rp);
   dessine();vue(neuf?'Ton profil':'Mon pseudo et ma photo',P,F,...(neuf?[el('section',{className:'fo'},coche('ag','age','J’ai 15 ans ou plus'),coche('ak','regle','J’accepte le règlement'),bouton('Lire le règlement',()=>AVIS.reglement(),'lr'))]:[]),ok,...(neuf?[el('p',{className:'so'},'Tu pourras changer ton pseudo et ta photo dans ton profil.')]:[]))};
- // Carré de 256 points, redessiné : la position GPS et le reste de ce que l'appareil photo avait noté disparaissent
- const reduire=async f=>{const b=await createImageBitmap(f),pose=(w,h,x,y,l,k)=>{const c=el('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(b,x,y,l,k,0,0,w,h);return c},e=Math.min(1,448/Math.max(b.width,b.height)),m=Math.min(b.width,b.height);
-  if(!await FILTRE.photo(pose(Math.max(1,Math.round(b.width*e)),Math.max(1,Math.round(b.height*e)),0,0,b.width,b.height)))return null;const c=pose(256,256,(b.width-m)/2,(b.height-m)/2,m,m);b.close?.();
-  for(let q=.85;;q-=.1){const o=await new Promise(k=>c.toBlob(k,'image/jpeg',q));if(o.size<=38e3)return new Uint8Array(await o.arrayBuffer());if(q<.2)throw new Error('lourde')}};
+ // Au centre de l'image, à la taille demandée (carré de 256 points pour un profil), redessiné : la position GPS et le reste de ce que l'appareil photo avait noté disparaissent
+ const reduire=async(f,W=256,H=256,max=38e3)=>{const b=await createImageBitmap(f),pose=(w,h,x,y,l,k)=>{const c=el('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(b,x,y,l,k,0,0,w,h);return c},e=Math.min(1,448/Math.max(b.width,b.height)),k=Math.min(b.width/W,b.height/H);
+  if(!await FILTRE.photo(pose(Math.max(1,Math.round(b.width*e)),Math.max(1,Math.round(b.height*e)),0,0,b.width,b.height)))return null;const c=pose(W,H,(b.width-W*k)/2,(b.height-H*k)/2,W*k,H*k);b.close?.();
+  for(let q=.85;;q-=.1){const o=await new Promise(k=>c.toBlob(k,'image/jpeg',q));if(o.size<=max)return new Uint8Array(await o.arrayBuffer());if(q<.2)throw new Error('lourde')}};
  $('mo').onclick=()=>fiche();
- return{compte,debut,creer,fiche,quitte}})();
+ return{compte,debut,creer,fiche,quitte,reduire}})();

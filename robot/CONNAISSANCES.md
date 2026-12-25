@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v76
+- Vérifié pour la version : v78
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `fccf54a9d6dd`
 
@@ -41,11 +41,12 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Les ouvertures des pistes (robot à part)
 
-`.github/workflows/ouvertures.yml` lance `robot/ouvertures.mjs` de décembre à avril, toutes les 10 min en journée et une fois par heure le soir. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
+`.github/workflows/ouvertures.yml` lance `robot/ouvertures.sh` de décembre à avril : il relit toutes les 10 min de 8 h à 17 h 10 (heure de Paris) avec `robot/ouvertures.mjs`, puis une fois par heure le soir. GitHub saute beaucoup de départs programmés (un seul en 90 min le 25 décembre 2026) : un passage reste donc en route 5 h 30, et le suivant, en attente, prend la suite. Des passages « annulés » dans l'onglet Actions sont normaux. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
 
 - Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (24 décembre 2026). Si la station s'y oppose : arrêter le robot (onglet Actions) et effacer la branche `ouvertures`.
 - Bulletin illisible ou trop court : rien n'est écrit, la copie d'avant reste avec son heure. Au-delà de 90 min en journée, l'appli ne s'en sert plus et dit « ouvertures inconnues ».
 - L'appli relie les noms du bulletin à ceux d'OpenStreetMap (`etatDe`, dans `39-itineraire-ski.js`). Un nom non reconnu reste « état inconnu », jamais « ouvert ».
+- Pendant le guidage (« C'est parti »), l'appli relit cette copie toutes les 5 min et cherche un autre trajet si une étape à venir est fermée.
 - Autre station : l'ajouter dans `STATIONS` du robot et dans celui de `39-itineraire-ski.js`, avec sa zone, après avoir comparé les noms.
 
 ## Comment l'appli s'en sert
@@ -112,6 +113,8 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- v78 : groupes personnalisés (photo, description, activités), temporaires ou permanents, archives : pas concerné, ce sont des données de comptes (Firestore).
+- v77 : guidage « C'est parti », trajet entier à l'écran : pas concerné. Robot des ouvertures : **concerné**, un passage relit toutes les 10 min pendant 5 h 30 au lieu d'un passage par relevé. À lancer à la main après la publication.
 - v76 : alpinisme : **concerné**. Nouvelle partie « courses » : descriptions (`courses/`) et toutes les courses par carreau (`sommets/`), fiches de Camptocamp. Les sorties publiées dans l'appli vivent dans Firebase, le robot n'y touche pas. À lancer à la main après la publication.
 - v76 : cascade de glace et topos papier : **concerné**. Nouvelles parties « cascades » et « topos ». À lancer à la main après la publication, une partie à la fois.
 - v76 : escalade : **concerné**. Nouveau travail « escalade », fichiers `grimpe/` et `voies/`. Même format. À lancer à la main après la publication.
