@@ -23,7 +23,7 @@ layers();what();
 
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
-$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;if(on)$('po').scrollIntoView({inline:'end',block:'nearest'});mirror();if(on)say('Pentes : couche IGN, France uniquement.',4000)};
+$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;mirror();if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
 // Panneau : une ligne pour changer partout d'un coup, puis chaque pays avec ses cartes et ses satellites
 const PARTOUT_A=(c,g)=>Object.values(PAYS[c].o).some(f=>f.g===g); // ce pays propose-t-il ce genre de fond ?
