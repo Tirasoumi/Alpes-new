@@ -32,7 +32,7 @@ with sync_playwright() as p:
     def ph(n):N[0]+=1;pg.wait_for_timeout(200);pg.screenshot(path=f'{OUT}/t56-{TH}-{N[0]:02d}-{n}.png')
     kl=lambda:pg.inner_text('#kl');gd=lambda:pg.inner_text('#gd');msg=lambda:pg.inner_text('#msg')
     def fiche(o='avis'):
-      pg.evaluate("localStorage['alpes.view']='[45.905,6.884,14]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#wl') if pg.is_visible('#wel') else 0;pg.evaluate("document.querySelector('#ri').click()");pg.wait_for_timeout(1300);pg.mouse.click(195,400);pg.wait_for_timeout(1500)
+      pg.evaluate("localStorage['alpes.view']='[45.905,6.884,14]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#wl') if pg.is_visible('#wel') else 0;pg.evaluate("{const r=document.querySelector('#ri');r.getAttribute('aria-pressed')==='true'||r.click()}");pg.wait_for_timeout(1300);pg.mouse.click(195,400);pg.wait_for_timeout(1500)
       if o=='avis':pg.click('[data-o=avis]');pg.wait_for_timeout(300)
     fiche('infos');dit('Infos : la fiche d’avant',kl(),'Site officiel','Gardiennage','Hors gardiennage','Communauté (3)','Commentaires');ph('infos')
     pg.click('[data-o=avis]');pg.wait_for_timeout(300);k=kl();dit('lecture sans compte',k,'Lea_randos','<b>x</b>','Source à sec.','à revérifier','Dernier avis','Lire le règlement','Passages (3)');egal('masqué invisible','Invisible' in k,False);egal('infos cachées','Site officiel' in k,False);ph('avis');pg.evaluate("kl.scrollTop=360");ph('avis2');pg.evaluate("kl.scrollTop=9999");ph('avis3')

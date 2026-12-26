@@ -21,7 +21,7 @@ def natif(source,g,m,o):
   if g=='WebView':
     if m=='getServerBasePath':return {'path':T['base']}
     if m=='persistServerBasePath':T['garde']=T['base'];return {}
-    T['base']=o['path'];source['page'].evaluate("setTimeout(()=>location.replace('https://localhost/'),150)");return {}
+    T['base']=o['path'];return {} # la page se recharge elle-même (PONT) : appeler la page depuis ici bloque les versions récentes de Playwright
   if g=='Filesystem':
     p=o['path']
     if m=='writeFile':
@@ -33,7 +33,7 @@ def natif(source,g,m,o):
       for k in [k for k in T['disque'] if k.startswith(DATA+p+'/')]:del T['disque'][k]
       return {}
   raise Exception(g+'.'+m)
-PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o)}}"""
+PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o).then(r=>{if(/^setServer/.test(m))setTimeout(()=>location.replace('https://localhost/'),150);return r})}}"""
 TY={'html':'text/html','js':'text/javascript','css':'text/css','json':'application/json','webmanifest':'application/json','png':'image/png','woff2':'font/woff2'}
 def rt2(r):
   u=r.request.url.split('#')[0].split('?')[0]

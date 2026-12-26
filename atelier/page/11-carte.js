@@ -25,7 +25,7 @@ layers();what();
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();store.set('pentes',on?'1':'');legendeP();if(on)MESURE.vu('pen');if(on)say('Pentes : couche IGN, France uniquement.',4000)};
 // Les couleurs de la couche de l'IGN, d'après sa légende officielle. Elle ne dit rien sous 30°
-const legendeP=()=>{const on=map.hasLayer(slopes);for(const i of['pgl','pgs'])$(i).hidden=!on};
+const legendeP=()=>{const on=map.hasLayer(slopes);$('pgs').hidden=!on;$('pgl').hidden=!on||map.getZoom()<10};map.on('zoomend',legendeP);
 for(const i of['pgl','pgs'])$(i).innerHTML=[['#f1e70b','30 à 35°'],['#f86f21','35 à 40°'],['#f80000','40 à 45°'],['#cb87ba','plus de 45°']].map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
 // Le chiffre sur le bouton : ce qui est posé par-dessus la carte, pentes et refuges
 const compte=()=>{const n=['sl','ri'].filter(k=>$(k).getAttribute('aria-pressed')==='true').length;$('opn').textContent=n;$('opn').hidden=!n;$('op').setAttribute('aria-label',n?`Fond de carte, ${n} par-dessus`:'Fond de carte')};

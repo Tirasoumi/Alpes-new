@@ -226,4 +226,4 @@ with sync_playwright() as p:
   pg.evaluate("window.retour()");pg.click('#fb');pg.wait_for_timeout(300);pg.locator('#pm button',has_text='Mes sorties').click();pg.wait_for_timeout(300);print('SORTIES',G());shot('e9');pg.locator('#gdb .bt').click();pg.wait_for_timeout(300);print('RECORDS',pg.locator('#gdn button').all_inner_texts(),G());shot('e10');pg.locator('#gdn button',has_text='Trail').click();pg.wait_for_timeout(200);print('TRAIL',G());shot('e11')
   pg.evaluate("window.retour()");pg.evaluate("window.retour()");pg.locator('#gdb button',has_text='Compléter').click();pg.wait_for_timeout(200);print('completer',pg.inner_text('#gdh'));
   for _ in range(5):pg.evaluate("window.retour()")
-  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .bt').click();pg.wait_for_timeout(300);pg.click('#ep');pg.click('#ef');pg.wait_for_timeout(500);print('vide',Msg(),vu('enr'));print('errors',er);b.close()
+  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .bt').click();pg.wait_for_timeout(1400);pg.click('#ep');pg.click('#ef');pg.wait_for_timeout(500);print('vide',Msg(),vu('enr'));print('errors',er);b.close()
