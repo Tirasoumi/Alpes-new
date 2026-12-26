@@ -24,7 +24,7 @@ const CO=(()=>{
  // ----- Carte : les refuges de départ d'abord, puis les sommets, avec le nombre de courses qui correspondent -----
  const gP=L.layerGroup().addTo(map),allume=()=>known3.has('alpi')&&favs().includes('alpi'),PROCHE=9,CIMES=11;let M3=[];
  const vider=()=>{gP.clearLayers();M3.forEach(m=>m.remove());M3=[]},place=L=>{const k=L.join();if(k!==placees){placees=k;posees=L;REF.occupe(L);GLA.refaire();ESC.refaire()}};let placees='',posees=[];
- const dessiner=()=>{vider();if(!allume()||tracing||map.getZoom()<PROCHE)return place([]);const mis=[];const s=map.getSize(),B=[],libre=(x,y,w,h)=>!B.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])&&B.push([x,y,w,h]);
+ const dessiner=()=>{vider();if(!allume()||tracing||map.getZoom()<PROCHE)return place([]);const mis=[];const B=[],libre=(x,y,w,h)=>!B.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])&&B.push([x,y,w,h]);
   const X=ici().map(h=>[h,h.c.filter(c=>juge(c)>0).length]).filter(x=>x[1]).sort((a,b)=>(a[0].s||0)-(b[0].s||0)||b[1]-a[1]),V=X.filter(x=>!x[0].s),H=map.getZoom()<CIMES?V:three?[...V.slice(0,25),...X.filter(x=>x[0].s).slice(0,35)]:X.slice(0,900);
   for(const[h,n]of H){const p=map.latLngToContainerPoint(h.m),l=30+10+String(n).length*8;if(!libre(p.x-22,p.y-22,l+14,44)){if(!three)L.circleMarker(h.m,{renderer:kc,interactive:false,radius:h.s?3:4,color:'#fff',weight:1.5,fillColor:teint('--repere'),fillOpacity:1}).addTo(gP);continue}
    mis.push(h.m);const e=el('button',{type:'button',className:'rif crs','aria-label':`${h.n}, ${N(n,'course')}`,onclick:x=>{x.stopPropagation();if(!tracing)liste(h)}});e.innerHTML=`<i>${AD(dessin(h))}</i><b>${n}</b>`;

@@ -128,7 +128,7 @@ const CARE='Calculé sur le relief seul, sans tenir compte des barres, des creva
 const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!!ACTS[act||'rando'].velo,note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
 
 // Meilleur trajet d'un réseau. `far` : écart accepté entre les points posés et le réseau
-const net=async(a,b,A,far)=>{const k=act||'rando',g=goal,A0=ACTS[k];let none=null,line=Promise.resolve();const why=[];
+const net=async(a,b,A,far)=>{const k=act||'rando',g=goal;let none=null,line=Promise.resolve();const why=[];
  const ask=async([n,m])=>{try{const q=await m(a,b),ok=(Array.isArray(q[0][0])?q:[q]).filter(p=>p.length>1&&dist(a,p[0])<=far&&dist(b,p[p.length-1])<=far&&dist(a,p[0])+dist(b,p[p.length-1])<Math.max(300,dist(a,b)));if(!ok.length)throw new NoPath();return ok}
   catch(e){if(e instanceof NoPath)none=none?.message?none:e;else if(e.message!=='hors de France')why.push(n+' : '+e.message);return[]}};
  // Une seule demande à la fois par serveur : ils sont gratuits et partagés

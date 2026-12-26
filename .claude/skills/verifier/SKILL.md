@@ -14,6 +14,7 @@ Depuis la racine du dépôt, `export PYTHONDONTWRITEBYTECODE=1`. Machine neuve :
    Règles Firestore : la commande est en tête de `regles.mjs`, `groupes.mjs` et `mesures.mjs`.
 3. **Essayer soi-même.** Un script Playwright court, hors du dépôt, avec de vrais appuis (jamais les fonctions internes). Les tests `tNN.py` montrent comment atteindre chaque écran avec des données factices. Jamais de vrai compte. En ligne, mettre d'abord `alpes.mes.ok` à `non` dans localStorage, sinon on fausse les chiffres d'utilisation.
 4. **Chercher à casser**, selon le sujet : retour arrière, double appui, fermer et rouvrir, champ vide ou très long, `<b>x</b>` dans un texte, sans réseau, réseau muet, sans GPS, sans compte, donnée absente. L'appli doit dire ce qu'elle ne sait pas, jamais l'inventer.
+   Pour un changement large : `python3 atelier/tests/hasard.py 7`, puis d'autres numéros et `pannes`. Il touche l'appli au hasard et note ce qui casse.
 5. **Regarder.** Tout changement visible : captures en jour et en nuit, 390 × 800 et 360 × 640, lues une par une. Puis l'agent `charte`.
 6. **Vitesse.** Si le démarrage, `sw.js` ou le poids changent : `python3 atelier/tests/vitesse.py`, avant et après, sur la même machine (`RACINE=` pour l'autre version).
 7. **Relire.** `/code-review medium` sur la branche, et corriger ce qui est juste. Pour les comptes, les règles ou ce que publient les utilisateurs : lire aussi `SECURITE.md`.
