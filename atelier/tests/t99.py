@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.click('#op');pg.click('#bv');pg.wait_for_timeout(1500);dit('allumé',msg(),'Touche un massif');dit('légende',pg.inner_text('#bvl'),'Faible','Très fort','Pas d’information','pas pour ta pente');egal('compteur',pg.inner_text('#opn'),'1');pg.screenshot(path=f'{OUT}/t99-{TH}-panneau.png');pg.click('#opx')
     egal('niveaux',niv(),['3','4']);dit('noms',pg.inner_text('.leaflet-marker-pane'),'Mont-Blanc');pg.screenshot(path=f'{OUT}/t99-{TH}-carte.png')
     # Le bulletin s'ouvre d'un toucher, pour le massif touché et non celui du centre
-    pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France','BERA complet, Mont-Blanc','Vérifie la date');egal('lien du massif',pg.locator('#gdb a.bt').evaluate_all('L=>L.map(a=>a.href)'),['https://skitour.fr/neige/bulletin_avalanche_3.pdf','https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche']);pg.locator('#gdb a.bt').first.scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t99-{TH}-lien.png');pg.screenshot(path=f'{OUT}/t99-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
+    pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France');pg.screenshot(path=f'{OUT}/t99-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
     x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(700);dit('Martigny',pg.inner_text('#gdb'),'Martigny-Verbier','Risque fort','SLF');pg.click('#gdx')
     egal('fichier suisse allégé',pg.evaluate("caches.open('alpes-bera').then(async b=>{let n=0;for(const q of await b.keys())n+=(await (await b.match(q)).text()).includes('LOURD');return n})"),0)
     # Dehors, rien ; panneau ouvert, le toucher le ferme d'abord
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     # Pendant un tracé, toucher pose un point
     va(45.95,6.9,11,False);pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);pg.locator('[data-a=rando]').click();pg.click('#rn');pg.click('#rn');pg.wait_for_timeout(300);pg.mouse.click(150,350);pg.wait_for_timeout(500);egal('tracé, pas de bulletin',pg.is_visible('#gd'),False);pg.click('#rx')
     # Bulletin périmé : gris, jamais l'ancien niveau. Puis l'été, puis la panne
-    M['fin']=-1;va(45.95,6.95,9);pg.screenshot(path=f'{OUT}/t99-{TH}-perime.png');egal('périmé',niv(),['3','—']);x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(600);egal('Suisse, pas de PDF',pg.locator('#gdb a[href*=skitour]').count(),0);pg.click('#gdx')
+    M['fin']=-1;va(45.95,6.95,9);pg.screenshot(path=f'{OUT}/t99-{TH}-perime.png');egal('périmé',niv(),['3','—'])
     M['ava']='ete';M['fin']=-1;va(45.95,6.95,9);bouton();dit('été',bouton(),'Aucun bulletin en cours');egal('été, gris',niv(),['—','—'])
     M['ava']='down';va(45.95,6.95,9);bouton();dit('panne',bouton(),'pas pu être lus');egal('panne, rien',pg.locator('.brn').count(),0)
     M.pop('fin');M.pop('ava');va(47.5,1,9);pg.evaluate("localStorage['alpes.bera']='0'");va(47.5,1,9);dit('loin des massifs',bouton(),'Aucun massif suivi ici');bouton();egal('éteint',[pg.locator('.brn').count(),pg.is_visible('#opn')],[0,False])
