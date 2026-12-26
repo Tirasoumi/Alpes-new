@@ -55,7 +55,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
-| `50`, `51` | guides Camptocamp, avalanche |
+| `50`, `51` | guides Camptocamp ; avalanche : bulletin d’un massif, calque des massifs (`BER`) |
 | `60`, `61` | import GPX, compte |
 
 ## Fabriquer, tester, publier

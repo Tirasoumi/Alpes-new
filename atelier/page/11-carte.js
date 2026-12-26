@@ -24,8 +24,8 @@ layers();what();
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
 $('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();if(on)MESURE.vu('pen');if(on)say('Pentes : couche IGN, France uniquement.',4000)};
-// Le chiffre sur le bouton : ce qui est posé par-dessus la carte, pentes et refuges
-const compte=()=>{const n=['sl','ri'].filter(k=>$(k).getAttribute('aria-pressed')==='true').length;$('opn').textContent=n;$('opn').hidden=!n;$('op').setAttribute('aria-label',n?`Fond de carte, ${n} par-dessus`:'Fond de carte')};
+// Le chiffre sur le bouton : ce qui est posé par-dessus la carte, pentes, avalanche et refuges
+const compte=()=>{const n=['sl','bv','ri'].filter(k=>$(k).getAttribute('aria-pressed')==='true').length;$('opn').textContent=n;$('opn').hidden=!n;$('op').setAttribute('aria-label',n?`Fond de carte, ${n} par-dessus`:'Fond de carte')};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};
 // Panneau : une ligne pour changer partout d'un coup, puis chaque pays avec ses cartes et ses satellites
 const PARTOUT_A=(c,g)=>Object.values(PAYS[c].o).some(f=>f.g===g); // ce pays propose-t-il ce genre de fond ?

@@ -262,3 +262,7 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 #nav .mav{width:28px;height:28px;background:none;color:inherit;--iN:var(--bg)}#nav .mav svg{width:28px;height:28px}#nav .mav .av{background:none;color:inherit}#nav [aria-current=page] .mav:has(img){outline:2px solid var(--lien);outline-offset:1px}
 /* Avertissement de départ : par-dessus tout, connexion comprise */
 #sec{z-index:1100}#ac small.age{display:block;margin-top:8px}:is(#gt,#sec) a,#ac a.age{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--lien);font-size:14px}#sec button{margin-bottom:12px}
+/* Calque des massifs du bulletin d'avalanche (51-avalanche.js) */
+#bvl{display:flex;flex-wrap:wrap;gap:8px 14px;padding:2px 0 8px;font-size:14px}#bvl[hidden]{display:none}#bvl span{display:inline-flex;align-items:center;gap:6px}#bvl .nv{display:inline-grid}#bvl small{flex-basis:100%;font-size:13px;color:var(--soft)}
+.brn>div{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px}.brn .nv{border:2px solid #fff}.brn b{max-width:120px;font:700 13px/1.15 'Red Hat Text',Roboto,Arial,sans-serif;text-align:center;color:#0c1a28;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+body.iso .leaflet-bera-pane{display:none}
