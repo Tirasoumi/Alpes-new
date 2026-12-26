@@ -116,7 +116,7 @@ export const mesGroupes = async () => (await getDocs(col('groupes'))).docs.map(d
 // sejour : rien pour un groupe à l'année
 export const creerGroupe = async (nom, sejour, pseudo) => {
   const g = doc(collection(db, 'groupes')).id, c = nouveauCode(), b = writeBatch(db), u = auth.currentUser.uid, photo = await maPhoto();
-  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: false, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
+  b.set(groupe(g), { nom, u, code: c, sj: sejour ? [sejour] : [], vit: false, ch: { k: [] }, pr: 'tous', tp: sejour ? 'temp' : 'perm', n: 1, le: serverTimestamp() });
   b.set(membre(g, u), fiche(pseudo, photo, c)); b.set(code(c), { g, nom }); b.set(monGroupe(g), { nom, res: true, tout: true });
   await b.commit(); return g;
 };
@@ -164,6 +164,8 @@ export const suivreGroupe = (g, next, perdu, fail) => {
 export const rangerGroupe = (g, oui) => { const b = writeBatch(db); b.set(monGroupe(g), { arch: oui }, { merge: true }); if (oui) b.set(notif(), { g: arrayRemove(g) }, { merge: true }); return b.commit(); };
 export const oublierGroupe = g => deleteDoc(monGroupe(g));
 export const reglerGroupe = (G, v) => { const b = writeBatch(db); b.update(groupe(G.id), v); if (v.nom) { b.update(code(G.code), { nom: v.nom }); b.set(monGroupe(G.id), { nom: v.nom }, { merge: true }); } return b.commit(); };
+// Challenges du classement, choisis par le créateur : on garde qui et quand. vit suit, pour les pages d'avant
+export const choisirDefis = (G, k) => updateDoc(groupe(G.id), { ch: { k, u: auth.currentUser.uid, le: serverTimestamp() }, vit: k.includes('v') || k.includes('t') });
 export const renouveler = async G => { const c = nouveauCode(), b = writeBatch(db); b.update(groupe(G.id), { code: c }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 // Photo du groupe, à part pour ne pas la relire à chaque nouvelle : G.ph dit laquelle, et une photo déjà reçue vient de l'appareil. Sans ph : seulement ce que l'appareil a déjà
 const photoG = g => doc(db, 'groupes', g, 'plus', 'photo');
