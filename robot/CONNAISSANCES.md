@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v83
+- Vérifié pour la version : v84
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `a900b5cf2a4e`
 
@@ -113,7 +113,8 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
-- v84 (à venir), textes de Camptocamp : **concerné**. `net` retire ce qui reste d'une mise en forme mal fermée (étoiles, soulignés, barres, cases vides, codes à la place d'un signe). Même format : la page nettoie aussi les textes déjà copiés, aucun passage à relancer.
+- v85 (à venir), textes de Camptocamp : **concerné**. `net` retire ce qui reste d'une mise en forme mal fermée (étoiles, soulignés, barres, cases vides, codes à la place d'un signe). Même format : la page nettoie aussi les textes déjà copiés, aucun passage à relancer.
+- v84 : challenges de groupe choisis par le créateur : pas concerné.
 - v83 : activités depuis la carte, accès unique au profil, 1/25 000 en 3D, icône, graphique du suivi, satellite d’hiver : pas concerné.
 - v82 : nouveau style, barre du bas, page profil, fiches et sauvegardes : pas concerné.
 - v81 : avis des utilisateurs, compteur et suivi de l'utilisation : pas concerné.

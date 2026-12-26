@@ -262,6 +262,8 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 #nav .mav{width:28px;height:28px;background:none;color:inherit;--iN:var(--bg)}#nav .mav svg{width:28px;height:28px}#nav .mav .av{background:none;color:inherit}#nav [aria-current=page] .mav:has(img){outline:2px solid var(--lien);outline-offset:1px}
 /* Avertissement de départ : par-dessus tout, connexion comprise */
 #sec{z-index:1100}#ac small.age{display:block;margin-top:8px}:is(#gt,#sec) a,#ac a.age{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--lien);font-size:14px}#sec button{margin-bottom:12px}
+/* Challenges du classement */
+#gdb .def .cq small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#gdb .def .cq{padding:6px 0;margin-top:0}#gdb .def .cq+.cq{border-top:1px solid var(--line)}#gdb>.rf+.bt{margin-top:10px}#gdb .tot{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 /* Corrections après essai : état du jour d'une piste, légende des pentes, nom et croix toujours là en plein écran */
 #kl .ouv{margin:0 4px;padding:10px 12px;border-radius:12px;background:var(--case);font-size:15px;line-height:1.35}
 .pgl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:600}.pgl[hidden]{display:none}.pgl span{display:flex;align-items:center;gap:5px;white-space:nowrap}.pgl i{width:14px;height:14px;border-radius:3px;box-shadow:0 0 0 1px var(--line)}#pgs{grid-column:1/-1}
