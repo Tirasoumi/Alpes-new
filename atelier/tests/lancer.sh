@@ -19,7 +19,7 @@ un() {
   case "$l" in "errors []") echo "t$1 errors []$2" ;; *) [ -n "$2" ] && echo "t$1 ${l:-pas de verdict, voir /tmp/essais/t$1.txt}"; return 1 ;; esac
 }
 R1=$(mktemp); export -f un
-printf '%s\n' ${@:-28 29 30 31 32 33 35 37 38 39 43 44 46 47 48 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 70 74 75 76 78 79 80 81 82 90 91 93 94 95 97 98} | xargs -P "${ENSEMBLE:-3}" -I{} bash -c 'un {} || echo {} >> '"$R1"
+printf '%s\n' ${@:-$(ls t*.py | sed "s/^t//;s/\.py$//" | sort -n)} | xargs -P "${ENSEMBLE:-3}" -I{} bash -c 'un {} || echo {} >> '"$R1"
 for t in $(sort "$R1"); do un "$t" " (échec à plusieurs, réussi seul : à surveiller)" || rate=1; done; rm -f "$R1"
 cd ../..
 if command -v osmium >/dev/null; then osmium cat atelier/tests/robot.osm -o /tmp/e.osm.pbf --overwrite; node atelier/tests/robot.mjs > /tmp/essais/robot.txt 2>&1 && echo "robot $(grep -c 'sortie' /tmp/essais/robot.txt) passages" || rate=1; else echo "robot : osmium absent (apt-get install osmium-tool), test sauté"; fi
