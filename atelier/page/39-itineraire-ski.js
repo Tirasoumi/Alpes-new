@@ -26,6 +26,18 @@ const PISTER=(()=>{
   const un=x=>m==='veille'?ANNONCE.test(x[5])||x[2]==='h'?'f':PARTIE.test(x[5])?'m':'o':x[2]!=='o'?'f':PARTIE.test(x[5])?'m':'o',E=new Set(X.map(un)),x=X.find(x=>x[5])||X[0],fins=X.map(x=>x[4]).filter(Boolean);
   return{e:E.size===1?[...E][0]:'m',m:x[5]||'',s:x[2],fin:fins.length?Math.min(...fins):null}};
 
+ // ----- Sur le plan : ce que la station annonce fermé -----
+ // Relu toutes les 5 min tant que des pistes d'une station connue sont à l'écran
+ const D=new Map(),LU=new Map();let EV=new WeakMap(),annonce=false;
+ const etat1=q=>{if(q.a||!q.w||!D.size)return null;if(EV.has(q))return EV.get(q);const S=STATIONS.find(s=>dans(s,q.w.l[0])),o=S&&D.get(S.id),e=o?{...etatDe(o,mode(o),q.w,q.x),o}:null;EV.set(q,e);return e};
+ const plan=async()=>{if(document.hidden||!netOn('piste')||map.getZoom()<12)return;const L=[...STA.P,...STA.R],V=STATIONS.filter(s=>L.some(q=>dans(s,q.m))&&Date.now()-(LU.get(s.id)||0)>3e5);if(!V.length)return;V.forEach(s=>LU.set(s.id,Date.now()));
+  for(const s of V){const o=await lireDirect(s);if(o)D.set(s.id,o);else LU.set(s.id,Date.now()-24e4)}EV=new WeakMap();STA.etats();
+  annoncerPlan(V)};
+ const annoncerPlan=(V,n=0)=>{if(annonce||G||tracing||!netOn('piste')||n>9)return;if(!$('msg').hidden)return void setTimeout(annoncerPlan,3000,V,n+1);const s=V.find(s=>[...STA.P,...STA.R].some(q=>{const e=etat1(q);return e?.e==='f'&&e.o.S===s}));if(s){annonce=true;say(`En pointillé : fermé d’après ${s.nom}, relevé de ${heureDe(D.get(s.id).maj)}.`,7000)}};
+ setInterval(plan,60000);document.addEventListener('visibilitychange',()=>plan());
+ // La phrase de la fiche. Rien hors des stations lues : le trajet dit déjà que les ouvertures y sont inconnues
+ const dire1=(q,e)=>{const m=mode(e.o),quand=`d’après ${e.o.nom}, relevé de ${heureDe(e.o.maj).replace(/ /g,'\u00a0')}`,mot=e.m&&!/^(PISTE )?(FERM\S*|PARTIELLEMENT OUVERTE)$/i.test(e.m)?` « ${e.m[0]+e.m.slice(1).toLowerCase()} »`:'';if(m==='rien'||e.e==='?')return`Ouverture inconnue. Vérifie auprès de ${e.o.nom}.`;if(e.e==='f')return`Fermée ${quand}.${mot}`;if(m==='veille')return'Pas de fermeture annoncée '+quand+'. Le domaine est fermé en ce moment.';return(e.e==='m'?'Ouverte en partie ':'Ouverte ')+quand+'.'+(e.e==='m'?mot:'')+(q.x==='r'&&e.fin?` Ferme à ${hm(e.fin)}.`:'')};
+
  // ----- Le réseau : un nœud par point, les pistes dans le sens de la pente, de courts raccords à plat -----
  const reseau=async(a,b)=>{const m=.035,z=[Math.min(a.q[0],b.q[0])-m,Math.min(a.q[1],b.q[1])-m*1.4,Math.max(a.q[0],b.q[0])+m,Math.max(a.q[1],b.q[1])+m*1.4],[x0,y0]=norm([z[1],z[2]]).map(v=>Math.floor(v*2048)),[x1,y1]=norm([z[3],z[0]]).map(v=>Math.floor(v*2048)),K=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)K.push([x,y]);
   const C=await STA.brut(K),W=new Map(),Q=new Map(),ici=w=>w.l.some(q=>q[0]>z[0]&&q[1]>z[1]&&q[0]<z[2]&&q[1]<z[3]);for(const c of C){c.q.forEach(q=>q.m.forEach(i=>Q.set(i,q)));for(const x of['p','r'])for(const w of c[x])if(!w.a&&ici(w))W.set(x+w.id,{x,w})}
@@ -124,7 +136,7 @@ const PISTER=(()=>{
  // Toucher le trajet rouvre son panneau
  const rouvrir=e=>{if(!T||G||!$('kl').hidden)return false;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);if(ecart({lines:T.X.map(s=>s.l)},q,n,14)>14)return false;montrer();return true};
  // Depuis la fiche d'une piste ou d'une remontée : on part aussitôt vers son départ. Le panneau ne s'ouvre que s'il y a un choix à faire
- const vers=(o,haut)=>{effacer();poser('b',o,haut);ouvert=presse=true;say('Recherche de ta position…',0,['Annuler',()=>{effacer();say('')}]);const b=B,suite=()=>presse&&B===b,rate=()=>{montrer();say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000)};
+ const vers=(o,haut,fin)=>{effacer();poser('b',o,haut);if(fin)B.n+=', arrivée';ouvert=presse=true;say('Recherche de ta position…',0,['Annuler',()=>{effacer();say('')}]);const b=B,suite=()=>presse&&B===b,rate=()=>{montrer();say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000)};
   if(!navigator.geolocation)return rate();
   navigator.geolocation.getCurrentPosition(async p=>{if(!suite())return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};if(dist(A.q,B.q)<120){effacer();return say('Tu y es déjà, à moins de 120 m.',5000)}
    say('Calcul du trajet…',0,['Annuler',()=>{effacer();say('')}]);await calculer();if(!suite())return;say('');if(!T)return montrer();presse=false;partir();
@@ -197,4 +209,4 @@ const PISTER=(()=>{
  // Page rechargée pendant un guidage de moins de 3 heures : on propose de le reprendre
  setTimeout(()=>{let g=null;try{g=JSON.parse(store.get('ski.guide')||'null')}catch{}if(!g?.B||Date.now()-g.t>3*36e5)return void(g&&store.set('ski.guide',''));if(ouvert||tracing||G)return;say(`Guidage interrompu vers ${g.B.n}.`,15000,['Reprendre',()=>{store.set('ski.guide','');A=null;B=g.B;ouvert=true;court=true;montrer();moi()}])},2500);
   $('ms').onclick=()=>{menu(false);montrer()};
- return{clic,rouvrir,vers,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();
+ return{clic,rouvrir,vers,etat:etat1,dire:dire1,plan,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();

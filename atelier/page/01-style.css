@@ -264,3 +264,5 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 #sec{z-index:1100}#ac small.age{display:block;margin-top:8px}:is(#gt,#sec) a,#ac a.age{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--lien);font-size:14px}#sec button{margin-bottom:12px}
 /* Challenges du classement */
 #gdb .def .cq small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#gdb .def .cq{padding:6px 0;margin-top:0}#gdb .def .cq+.cq{border-top:1px solid var(--line)}#gdb>.rf+.bt{margin-top:10px}#gdb .tot{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* Ski : pistes et remontées fermées */
+.spi.f{background:#fff;color:var(--c);border-color:var(--c)}:is(.spi,.srm).f b{text-decoration:line-through;text-decoration-thickness:1px}.srm.f svg{opacity:.8}.srm.f i:after{content:'';position:absolute;left:4px;top:13px;width:20px;height:2px;background:var(--ink);transform:rotate(-45deg)}#kl .ouv{margin:4px;font-size:14px;color:var(--soft)}#kl .act2.se button{font-size:15px;padding:0 4px;letter-spacing:-.01em}
