@@ -16,7 +16,7 @@ with sync_playwright() as p:
       def route(i,n,**k):return {'name':n,'act':'piste','but':'temps','dossier':'','km':1,'up':0,'dn':0,'maj':1,'data':json.dumps({'wps':[[45.9,6.88],[45.91,6.89]],'segs':[{'snap':False,'pts':[[45.9,6.88,2000],[45.905,6.885,1800],[45.91,6.89,1640]]}]}),**k}
       IT={'a':route('a','Journée à Bellecôte',gps=json.dumps({'d':21000,'dur':14400,'u':2600,'n':3900,'dr':3100,'ds':14200,'nb':6,'dd':700,'vm':61,'mov':7000,'lo':1800,'hi':2700,'t0':1}),log=json.dumps([{'id':'e','d':'2026-12-26','e':1,'t':[],'g':1}])),'b':route('b','Autre trace')}
       pg.evaluate("([t,g,i])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zG=JSON.stringify(g);localStorage.zS='{}';localStorage.zD=JSON.stringify({points:{},routes:i,folders:{},prefs:{profil:{acts:['piste']}}})}",[TH,GG,IT]);pg.goto('http://localhost:8124/index.html?'+q);pg.wait_for_timeout(1500);return c,pg
-    def ph(n):N[0]+=1;pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t99-{TH}-{N[0]:02d}-{n}.png')
+    def ph(n):N[0]+=1;pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t103-{TH}-{N[0]:02d}-{n}.png')
     gd=lambda:pg.inner_text('#gd').replace('\u202f',' ').replace('\xa0',' ');bt=lambda t:pg.locator('#gdb button',has_text=t).last;msg=lambda:pg.evaluate("msg.hidden?'':msg.innerText").replace('\xa0',' ');nS=lambda:pg.evaluate("Object.keys(JSON.parse(localStorage.zS)).length");nG=lambda:pg.evaluate("Object.keys(JSON.parse(localStorage.zG).G).length")
     lent=lambda n:pg.evaluate("n=>localStorage.zLent=n",str(n) if n else '')
     def mes():pg.click('#fb');pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(500)
