@@ -28,7 +28,7 @@ with sync_playwright() as p:
     osm=lambda:pg.evaluate("document.querySelectorAll('.leaflet-control-attribution a[href*=\"openstreetmap.org/copyright\"]').length")
     for a,n in(('rando',0),('piste',1),('rando',0)):pg.evaluate("a=>{localStorage.zU='1';localStorage['alpes.connus']=JSON.stringify([a]);localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:[a]}}})}",a);pg.reload();pg.wait_for_timeout(1500);egal('OpenStreetMap cité, '+a,osm(),n)
     # Les deux pages
-    for u,MO in(('mentions',('Hébergement','GitHub, Inc.','Conditions d’utilisation','112','15 ans','Camptocamp.org','Signaler','Groupes et classements','répondent de ce choix')),('confidentialite',('Qui est responsable','Combien de temps','Tes droits','CNIL','15 ans'))):
+    for u,MO in(('mentions',('Hébergement','GitHub, Inc.','Conditions d’utilisation','112','15 ans','Camptocamp.org','Signaler','Groupes et classements','répond de ce choix')),('confidentialite',('Qui est responsable','Combien de temps','Tes droits','CNIL','15 ans'))):
       pg.goto(f'http://localhost:8124/{u}.html');dit(u,pg.inner_text('body'),*MO);egal('fond '+u,pg.evaluate("getComputedStyle(document.documentElement).backgroundColor"),'rgb(7, 26, 34)' if TH=='nuit' else 'rgb(255, 255, 255)');egal('déborde '+u,pg.evaluate("document.documentElement.scrollWidth-innerWidth"),0);pg.screenshot(path=f'{OUT}/t98-{TH}-{u}.png',full_page=True)
     c.close()
   print('errors',er)

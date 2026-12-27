@@ -39,7 +39,7 @@ with sync_playwright() as p:
       def groupe(g='La Plagne'):pg.click('#fb');pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(300);bt(g).click();pg.wait_for_timeout(700)
       # Entré avant le classement : on demande d'abord
       groupe();dit('on demande',gd(),'Compter tes résultats ?','Jamais tes tracés','Ne pas compter');egal('rien envoyé sans accord',[moi(),pg.evaluate('__poses')],[None,0]);dit('totaux du jour',gd(),'115,4 km','skiés aujourd’hui','25 100 m','descendus','68');zones('groupe');ph('groupe');pg.evaluate("gd.scrollTop=9999");ph('groupe-bas')
-      pg.locator('#gdb .du button').first.click();pg.wait_for_timeout(600);egal('question partie','Compter tes résultats ?' in gd(),False);egal('fichier importé : rien à envoyer',moi(),None);pg.click('#gdx');pg.click('#gdx')
+      bt(re.compile('^Compter$')).click();pg.wait_for_timeout(600);egal('question partie','Compter tes résultats ?' in gd(),False);egal('fichier importé : rien à envoyer',moi(),None);pg.click('#gdx');pg.click('#gdx')
       pg.evaluate("document.querySelector('#cb').click()")
       # Enregistrer une sortie
       pg.click('#rt') if pg.is_visible('#rt') else None;pg.wait_for_timeout(300);pg.click('#mg');pg.wait_for_timeout(200);pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();bt('Démarrer').click();pg.wait_for_timeout(300)
@@ -67,7 +67,7 @@ with sync_playwright() as p:
       # Ne plus compter
       pg.locator('#gdb .it').first.click();pg.wait_for_timeout(600);egal('effacé',moi(),None);egal('interrupteur',pg.get_attribute('#gdb .it','aria-checked'),'false');pg.locator('#gdb .it').first.click();pg.wait_for_timeout(600);egal('de retour',bool(moi()),True)
       # Vitesse cachée par le créateur
-      pg.click('#gdx');pg.wait_for_timeout(200);bt('Gérer le groupe').click();dit('réglage',gd(),'Vitesses et chronos');egal('pas de nouveau séjour pendant celui-ci','nouveau séjour' in gd(),False);pg.locator('#gdb .it').last.click();pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);__ecoutes.forEach(f=>f())})()");pg.wait_for_timeout(300);zones('gérer');egal('éteint',pg.locator('#gdb .it').last.get_attribute('aria-checked'),'false');ph('gerer');pg.click('#gdx');pg.wait_for_timeout(200);bt('Voir le classement').click();pg.wait_for_timeout(200)
+      pg.click('#gdx');pg.wait_for_timeout(200);bt('Gérer le groupe').click();egal('pas de nouveau séjour pendant celui-ci','nouveau séjour' in gd(),False);zones('gérer');ph('gerer');pg.click('#gdx');pg.wait_for_timeout(200);bt('Challenges du classement').click();[pg.check(f'#gdb input[value={k}]') for k in 'knblhpj'];bt('Valider les challenges').click();pg.wait_for_timeout(600);pg.wait_for_timeout(200);bt('Voir le classement').click();pg.wait_for_timeout(200)
       egal('plus de vitesse',[w for w in ('Vitesse max','La fusée','km/h') if w in gd()],[]);pg.click('#gdx');pg.click('#gdx');pg.wait_for_timeout(200);bt('La Plagne').click();pg.wait_for_timeout(700);egal('ma vitesse ne part plus','v' in moi()['j'][A27],False)
       # Séjours passés
       bt('Séjours passés').click();dit('liste',gd(),'Les Arcs','8 février');zones('passés');ph('passes');bt('Les Arcs').click();pg.wait_for_timeout(300);dit('archive',gd(),'Les Arcs, 2026','Léa','Nico','Mardi 10 février');zones('archive');ph('archive');pg.click('#gdx');pg.click('#gdx')
