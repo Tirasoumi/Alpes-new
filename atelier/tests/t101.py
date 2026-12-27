@@ -31,10 +31,10 @@ with sync_playwright() as p:
     va(45.95,6.95,9);egal('éteint au départ',[pg.locator('.brn').count(),pg.get_attribute('#bv','aria-pressed'),pg.is_visible('#opn')],[0,'false',False])
     # Éteint, un toucher sur la carte n'ouvre rien
     pg.mouse.click(120,420);pg.wait_for_timeout(300);egal('éteint, rien ne s’ouvre',pg.is_visible('#gd'),False)
-    pg.click('#op');pg.click('#bv');pg.wait_for_timeout(1500);dit('allumé',msg(),'Touche un massif');dit('légende',pg.inner_text('#bvl'),'Faible','Très fort','Pas d’information','pas pour ta pente');egal('compteur',pg.inner_text('#opn'),'1');pg.screenshot(path=f'{OUT}/t99-{TH}-panneau.png');pg.click('#opx')
-    egal('niveaux',niv(),['3','4']);dit('noms',pg.inner_text('.leaflet-marker-pane'),'Mont-Blanc');pg.screenshot(path=f'{OUT}/t99-{TH}-carte.png')
+    pg.click('#op');pg.click('#bv');pg.wait_for_timeout(1500);dit('allumé',msg(),'Touche un massif');dit('légende',pg.inner_text('#bvl'),'Faible','Très fort','Pas d’information','pas pour ta pente');egal('compteur',pg.inner_text('#opn'),'1');pg.screenshot(path=f'{OUT}/t101-{TH}-panneau.png');pg.click('#opx')
+    egal('niveaux',niv(),['3','4']);dit('noms',pg.inner_text('.leaflet-marker-pane'),'Mont-Blanc');pg.screenshot(path=f'{OUT}/t101-{TH}-carte.png')
     # Le bulletin s'ouvre d'un toucher, pour le massif touché et non celui du centre
-    pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France');pg.screenshot(path=f'{OUT}/t99-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
+    pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France');pg.screenshot(path=f'{OUT}/t101-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
     x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(700);dit('Martigny',pg.inner_text('#gdb'),'Martigny-Verbier','Risque fort','SLF');pg.click('#gdx')
     egal('fichier suisse allégé',pg.evaluate("caches.open('alpes-bera').then(async b=>{let n=0;for(const q of await b.keys())n+=(await (await b.match(q)).text()).includes('LOURD');return n})"),0)
     # Dehors, rien ; panneau ouvert, le toucher le ferme d'abord
@@ -45,13 +45,13 @@ with sync_playwright() as p:
     va(45.95,6.9,14,False);pg.mouse.click(150,420);pg.wait_for_timeout(400);egal('de près',[pg.locator('.brn').count(),pg.is_visible('#gd')],[0,False])
     pg.click('#av1');pg.wait_for_timeout(500);pg.click('#gdb button:has-text("Voir les massifs")');pg.wait_for_timeout(900);egal('voir les massifs',[pg.is_visible('#gd'),pg.locator('.brn').count()>0],[False,True])
     # 3D
-    va(45.95,6.9,10,False);pg.click('#td');pg.wait_for_timeout(4500);pg.screenshot(path=f'{OUT}/t99-{TH}-3d.png');pg.mouse.click(130,420);pg.wait_for_timeout(1200);egal('3D, bulletin',pg.is_visible('#gd') and 'Risque marqué' in pg.inner_text('#gdb'),True)
+    va(45.95,6.9,10,False);pg.click('#td');pg.wait_for_timeout(4500);pg.screenshot(path=f'{OUT}/t101-{TH}-3d.png');pg.mouse.click(130,420);pg.wait_for_timeout(1200);egal('3D, bulletin',pg.is_visible('#gd') and 'Risque marqué' in pg.inner_text('#gdb'),True)
     if pg.is_visible('#gd'):pg.click('#gdx')
     pg.click('#td');pg.wait_for_timeout(500);egal('retour à plat',pg.locator('.brn').count()>0,True)
     # Pendant un tracé, toucher pose un point
     va(45.95,6.9,11,False);pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);pg.locator('[data-a=rando]').click();pg.click('#rn');pg.click('#rn');pg.wait_for_timeout(300);pg.mouse.click(150,350);pg.wait_for_timeout(500);egal('tracé, pas de bulletin',pg.is_visible('#gd'),False);pg.click('#rx')
     # Bulletin périmé : gris, jamais l'ancien niveau. Puis l'été, puis la panne
-    M['fin']=-1;va(45.95,6.95,9);pg.screenshot(path=f'{OUT}/t99-{TH}-perime.png');egal('périmé',niv(),['3','—'])
+    M['fin']=-1;va(45.95,6.95,9);pg.screenshot(path=f'{OUT}/t101-{TH}-perime.png');egal('périmé',niv(),['3','—'])
     M['ava']='ete';M['fin']=-1;va(45.95,6.95,9);bouton();dit('été',bouton(),'Aucun bulletin en cours');egal('été, gris',niv(),['—','—'])
     M['ava']='down';va(45.95,6.95,9);bouton();dit('panne',bouton(),'pas pu être lus');egal('panne, rien',pg.locator('.brn').count(),0)
     M.pop('fin');M.pop('ava');va(47.5,1,9);pg.evaluate("localStorage['alpes.bera']='0'");va(47.5,1,9);dit('loin des massifs',bouton(),'Aucun massif suivi ici');bouton();egal('éteint',[pg.locator('.brn').count(),pg.is_visible('#opn')],[0,False])
