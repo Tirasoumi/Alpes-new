@@ -12,7 +12,7 @@ const SAISON=(()=>{
  let sport='',touche=false,voulu={};try{const o=JSON.parse(store.get('chiffres'));if(o&&typeof o==='object')voulu=o}catch{}
  const chiffres=k=>SPORT[k][1].split(' '),grand=(k,S)=>Object.hasOwn(voulu,k)&&chiffres(k).includes(voulu[k])?voulu[k]:S.v&&!S.g?'v':chiffres(k)[0]; // sans aucune hauteur connue, les voies plutôt que 0 m
  const compter=()=>{const j=new Date(),auj=j.toLocaleDateString('sv'),de=`${j.getFullYear()-(j.getMonth()<8?1:0)}-09-01`,r=new Date(j);r.setDate(r.getDate()-30);const pres=r.toLocaleDateString('sv'),T={},de1=k=>T[k]||={n:0,up:0,dn:0,km:0,h:0,v:0,g:0,sh:0,gps:0,pres:0};
-  for(const p of routes)for(const e of logOf(p)){if(e.d<de||e.d>auj)continue;const g=e.g&&gpsDe(p),s=p.act==='piste',S=de1(SPORT[p.act]?p.act:'autre');S.n++;if(e.d>=pres)S.pres++;if(s)S.dn+=g?.n||0;else S.up+=(g?g.u:p.up)||0;S.km+=(g?(s?g.ds||0:g.d)/1000:!s&&p.km)||0;if(g){S.gps++;S.h+=(g.dur||0)/3600}}
+  for(const p of routes)for(const e of logOf(p)){if(e.d<de||e.d>auj)continue;const g=e.g&&gpsDe(p),s=p.act==='piste',S=de1(SPORT[p.act]?p.act:'autre');S.n++;if(e.d>=pres)S.pres++;if(s)S.dn+=g?ENR.skie(g):0;else S.up+=(g?g.u:p.up)||0;S.km+=(g?(s?g.ds||0:g.d)/1000:!s&&p.km)||0;if(g){S.gps++;S.h+=(g.dur||0)/3600}}
   for(const s of ESC.seances())if(s.d>=de&&s.d<=auj){const S=de1('escalade');S.n++;if(s.d>=pres)S.pres++;for(const v of s.v)if(v.r<2){S.v++;if(v.h>0)S.g+=v.h;else if(v.h!==0)S.sh++}}
   for(const S of Object.values(T))for(const m of['up','dn','km','h'])S[m]=Math.round(S[m]);return T};
  // Les sports qui ont une sortie cette saison, le plus pratiqué des 30 derniers jours d'abord, puis ses autres activités
@@ -55,7 +55,7 @@ const SAISON=(()=>{
   $('pst').replaceChildren(...(sport?[el('p',{},maj1(SPORT[sport][0])+', cette saison')]:[]),...L.map(c=>el('div',{},b(MOT[c]?dit(c,S[c]):nf.format(S[c])),MOT[c]||unite(c,S[c]))))};
  const lieu=(p,e)=>()=>{panel('');sheet(trajet(p.id),false,true)};
  const dernieres=()=>{const L=sorties().slice(0,7),cle=L.map(([p,e])=>p.id+p.maj+e.id).join()+innerWidth,z=$('pde');z.hidden=!L.length;if(z.dataset.k===cle)return;z.dataset.k=cle;if(!L.length)return z.replaceChildren();
-  const [[p,e],...R]=L,g=e.g&&gpsDe(p),n=(...x)=>x.filter(Boolean).join(' · '),D=p.act==='piste'?g?.n:g?g.u:p.up,K=g?(p.act==='piste'?g.ds||0:g.d)/1000:p.km;
+  const [[p,e],...R]=L,g=e.g&&gpsDe(p),n=(...x)=>x.filter(Boolean).join(' · '),D=p.act==='piste'?g&&ENR.skie(g):g?g.u:p.up,K=g?(p.act==='piste'?g.ds||0:g.d)/1000:p.km;
   z.replaceChildren(el('h2',{},'Dernière sortie'),el('button',{type:'button',className:'der',onclick:lieu(p,e)},vignette(p,112,112,12),el('span',{},b(p.name),el('small',{},`${jour(e.d,{day:'numeric',month:'long'})}, ${nomAct(p.act).toLowerCase()}`),el('em',{},n(D&&nf.format(D)+' m',K&&nk.format(K)+' km',g&&ENR.duree(g.dur))))),
    ...(R.length?[el('h2',{},'Avant ça'),el('div',{className:'def'},...R.map(([p,e])=>el('button',{type:'button',onclick:lieu(p,e)},vignette(p,220,150,26),el('span',{},b(p.name),el('small',{},jour(e.d,{day:'numeric',month:'short'}))))))]:[]))};
  const rendre=anime=>{const T=compter(),K=liste(T);if(!touche||!K.includes(sport))sport=K[0]||'';couverture(T,K);profil(T);dernieres();placer(anime===true)};
