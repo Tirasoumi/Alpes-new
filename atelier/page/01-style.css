@@ -265,4 +265,4 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 /* Challenges du classement */
 #gdb .def .cq small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#gdb .def .cq{padding:6px 0;margin-top:0}#gdb .def .cq+.cq{border-top:1px solid var(--line)}#gdb>.rf+.bt{margin-top:10px}#gdb .tot{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 /* Position en direct, sorties enregistrées */
-.me.vieux{background:var(--soft)}.mec{fill:#0a56c4;fill-opacity:.12;stroke:#0a56c4;stroke-opacity:.5}#svm{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600}#svm[hidden]{display:none!important}#sv #svc{width:22px;height:22px;flex:none;padding:0;margin:0;accent-color:var(--act)}
+.me.vieux{background:#fff;border-color:#0c1a28}.mec{fill:#0a56c4;fill-opacity:.12;stroke:#0a56c4;stroke-opacity:.5}#svm{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600}#svm[hidden]{display:none!important}#sv #svc{width:22px;height:22px;flex:none;padding:0;margin:0;accent-color:var(--act)}

@@ -9,7 +9,7 @@ const ICI=(()=>{
   // Le cercle dit jusqu'où la position peut se tromper ; en dessous de 25 m, le point suffit
   if(acc>25&&acc<3000){if(cercle)cercle.setLatLng(p).setRadius(acc);else cercle=L.circle(p,{radius:acc,interactive:false,className:'mec',weight:1}).addTo(map)}else{cercle?.remove();cercle=null}
   age();mirror()};
- // Sans nouvelle position depuis 30 secondes, le point passe au gris : il montre où tu étais, pas où tu es
+ // Sans nouvelle position depuis 30 secondes, le point devient creux : il montre où tu étais, pas où tu es
  const vieux=()=>!!q&&Date.now()-vu>VIEUX;let gris=false;const age=()=>{const v=vieux();dot?.getElement()?.classList.toggle('vieux',v);if(v!==gris){gris=v;mirror()}};
  const en3D=()=>gl.getSource('moi').setData(FC(q?[ft('Point',[q[1],q[0]],{vieux:vieux()})]:[]));
  const etat=()=>$('me').setAttribute('aria-pressed',String(suit));

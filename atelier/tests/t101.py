@@ -20,7 +20,7 @@ with sync_playwright() as p:
   pg.click('#me');av(700);egal('bouton allumé',pg.get_attribute('#me','aria-pressed'),'true');pg.evaluate("__pose(45.92,6.89)");av(1500);x=pt();egal('la carte suit',abs(x[0]+10-195)<90 and abs(x[1]+10-400)<150)
   egal('cercle si imprécis',(pg.evaluate("__pose(45.92,6.89,120)"),av(200),pg.locator('.mec').count())[2],1);pg.evaluate("__pose(45.92,6.89,8)");av(200);egal('cercle retiré',pg.locator('.mec').count(),0)
   pg.mouse.move(150,450);pg.mouse.down();pg.mouse.move(230,520,steps=6);pg.mouse.up();av(800);egal('déplacer la carte lâche le suivi',pg.get_attribute('#me','aria-pressed'),'false')
-  av(36000);egal('position ancienne : gris',pg.evaluate("document.querySelector('.me').classList.contains('vieux')"));n=pg.evaluate('__E.length');av(16000);egal('silence du téléphone : redemandé',pg.evaluate('__E.length')>n);pg.evaluate("__pose(45.92,6.891)");av(200);egal('bleu à nouveau',pg.evaluate("document.querySelector('.me').classList.contains('vieux')"),False)
+  av(36000);egal('position ancienne : point creux',pg.evaluate("document.querySelector('.me').classList.contains('vieux')"));n=pg.evaluate('__E.length');av(16000);egal('silence du téléphone : redemandé',pg.evaluate('__E.length')>n);pg.evaluate("__pose(45.92,6.891)");av(200);egal('bleu à nouveau',pg.evaluate("document.querySelector('.me').classList.contains('vieux')"),False)
   pg.evaluate('__cache(true)');av(200);egal('page cachée : plus d’écoute',ec(),0);pg.evaluate('__cache(false)');av(200);egal('au retour : écoute relancée',ec(),1)
   pg.click('#td');pg.wait_for_timeout(2500);pg.evaluate("__pose(45.921,6.892)");av(500);egal('3D sans erreur',pg.get_attribute('#td','aria-pressed'),'true');pg.click('#td');av(500)
   # Enregistrement : trou signalé
