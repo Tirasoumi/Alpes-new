@@ -37,9 +37,9 @@ const STYLE3=()=>{const ras=(k,max,min=0)=>({type:'raster',tiles:[tile3(k)],tile
  terrain:{source:'dem',exaggeration:1},
  sky:{'sky-color':'#4f8fd0','horizon-color':'#d5e7f5','fog-color':'#dbe7ef','sky-horizon-blend':.7,'horizon-fog-blend':.6,'fog-ground-blend':.85},
  layers:[{id:'sol',type:'background',paint:{'background-color':'#d3e1ea'}},{id:'loin',type:'raster',source:'loin',layout:{visibility:enHiver()?'visible':'none'},paint:{'raster-fade-duration':0}},{id:'fond',type:'raster',source:'fond',paint:{'raster-fade-duration':150}},
-  {id:'pentes',type:'raster',source:'pentes',layout:{visibility:'none'}},...['hiking','cycling','mtb','ski'].map(k=>({id:k,type:'raster',source:k,layout:{visibility:'none'}})),
-  // Massifs du bulletin d'avalanche : les mêmes couleurs qu'à plat, qui s'effacent de près (51-avalanche.js)
+  // Massifs du bulletin d'avalanche : les mêmes couleurs qu'à plat, qui s'effacent de près (51-avalanche.js). Sous les pentes, comme à plat, pour ne pas en changer les couleurs
   {id:'bera',type:'fill',source:'bera',filter:['!=',['geometry-type'],'Point'],paint:{'fill-color':['get','c'],'fill-opacity':['interpolate',['linear'],['zoom'],9,.5,11,.24,12,0]}},
+  {id:'pentes',type:'raster',source:'pentes',layout:{visibility:'none'}},...['hiking','cycling','mtb','ski'].map(k=>({id:k,type:'raster',source:k,layout:{visibility:'none'}})),
   {id:'bera-bord',type:'line',source:'bera',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],6,1.6,8,4],'line-opacity':.85}},{id:'bera-trait',type:'line',source:'bera',filter:['!=',['geometry-type'],'Point'],layout:{'line-join':'round'},paint:{'line-color':teint('--bord'),'line-width':['interpolate',['linear'],['zoom'],6,.6,8,1.5]}},
   {id:'pistes-zone',type:'fill',source:'pistes',minzoom:11,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':['get','c'],'fill-opacity':.2}},
   {id:'pistes-bord',type:'line',source:'pistes',minzoom:11,filter:['!=',['geometry-type'],'Polygon'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':5.5,'line-opacity':.75}},

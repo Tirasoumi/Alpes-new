@@ -59,7 +59,7 @@ const bera=async(vise,quoi=vise?'Massif choisi sur la carte':'Massif au centre d
 
 // ---------- Calque des massifs ----------
 // Chaque massif prend la couleur de son niveau le plus élevé de la journée. Le toucher ouvre son bulletin. De près, seul le contour reste : la couleur ne dit rien d'une pente.
-const BER=(()=>{const PRES=13,CREDIT='Avalanche : Météo-France, SLF, AINEVA et services italiens, via <a href="https://www.avalanches.org">EAWS</a>',AIRE={FR:[[-1.9,42.2,3.2,43.3],[4.8,43.4,8,46.6],[8.4,41.3,9.7,43.1]],CH:[[5.9,45.8,10.6,47.9]]};for(const k in BOX)AIRE[k]||=[BOX[k]];
+const BER=(()=>{const PRES=13,CREDIT='Météo-France, SLF, AINEVA (<a href="https://www.avalanches.org">EAWS</a>)',AIRE={FR:[[-1.9,42.2,3.2,43.3],[4.8,43.4,8,46.6],[8.4,41.3,9.7,43.1]],CH:[[5.9,45.8,10.6,47.9]]};for(const k in BOX)AIRE[k]||=[BOX[k]];
  let on=store.get('bera')==='1',v=0,tour=0,vu='',T=[];const S=new Map(),forme=new WeakMap(),pane=map.createPane('bera');pane.style.cssText='z-index:290;pointer-events:none';const kb=L.canvas({pane:'bera',padding:.3}),gB=L.layerGroup(),gN=L.layerGroup();
  const voile=z=>z<10?.5:z<11?.42:z<12?.34:z<PRES?.24:0;
  // Cadre du massif, et point le plus à l'intérieur de sa plus grande partie, pour y poser le niveau

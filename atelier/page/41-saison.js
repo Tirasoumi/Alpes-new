@@ -29,7 +29,9 @@ const SAISON=(()=>{
    // L'étiquette se pose sous la crête, à droite du point : elle ne cache ni le trait, ni le chemin qui reste, ni le nom
    const x=Math.max(14,Math.min(L-t.offsetWidth-14,q[0]*k-24)),dessous=CRETE.filter((y,c)=>c*PAS*k>=x-6&&c*PAS*k<=x+t.offsetWidth+6);bas=Math.max(q[1]*k+18,Math.max(...dessous)*k+12)+haut;
    // Écran trop court pour la poser dessous sans toucher le titre : au-dessus de la crête, à la place du nom
-   const place=bas+t.offsetHeight+6<=$('cob').offsetTop;m.hidden=!place||!nomme;t.style.left=x+'px';t.style.top=(place?bas:Math.min(q[1],...dessous)*k+haut-t.offsetHeight-14)+'px'};
+   const place=bas+t.offsetHeight+6<=$('cob').offsetTop;y=place?bas:Math.min(q[1],...dessous)*k+haut-t.offsetHeight-14;m.hidden=!place||!nomme;t.style.left=x+'px';t.style.top=y+'px';
+   // Téléphone couché : si elle toucherait le titre ou les sports, elle s'efface, la phrase dessous dit déjà où tu en es
+   if(y+t.offsetHeight>$('cob').offsetTop||!$('csp').hidden&&y<$('csp').offsetTop+$('csp').offsetHeight)t.style.visibility='hidden'};
   if(!part||!anime||calme.matches)return arrive();t.style.visibility='hidden';
   const t0=performance.now(),pas=x=>{if(n!==tour)return;const f=Math.min(1,(x-t0)/1100);if(f===1)return arrive();tracer(Math.max(.001,part*(1-(1-f)**3)));requestAnimationFrame(pas)};requestAnimationFrame(pas)};
  // ----- Les mots -----

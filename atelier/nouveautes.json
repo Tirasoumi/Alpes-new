@@ -1,4 +1,10 @@
 {
+ "85": [
+  ["Le risque d’avalanche sur la carte", "Dans Fond de carte, « Avalanche par massif » colore chaque massif selon son niveau du jour. Touche un massif pour lire son bulletin."],
+  ["Ton profil suit ton sport", "Touche un sport en haut du profil : le grand chiffre change. Touche ce chiffre pour en choisir un autre."],
+  ["Tire pour rafraîchir", "En haut d’une page comme tes groupes ou le risque d’avalanche, tire vers le bas pour relire les données."],
+  ["Plus sûre en montagne", "Si le réseau ne répond pas, l’appli s’ouvre quand même. Une vingtaine de défauts sont corrigés, et la légende des pentes s’affiche."]
+ ],
  "84": [
   ["Tes challenges de groupe", "Le créateur du groupe choisit ce que le classement compare. Dans un nouveau groupe, rien n’est comparé avant son choix."]
  ],
