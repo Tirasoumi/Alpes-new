@@ -104,7 +104,7 @@ const STA=(()=>{
   if(q.x==='p'){const g={classic:'damée',mogul:'à bosses',backcountry:'non damée'}[q.g];if(g)L1.push(['Entretien',g]);if(q.e==='yes')L1.push(['Éclairage','oui'])}if(dl.isConnected){if(!q.a&&t)h.after(el('button',{type:'button',className:'aj',onclick:()=>PISTER.vers(q,t[0])},`Se rendre au départ de cette ${q.x==='r'?'remontée':'piste'}`));dl.replaceWith(lignes(L1))}};
  // Toucher une remontée ou une piste
  const sous=e=>{if(map.getZoom()<13)return null;const n=256*2**map.getZoom(),q=norm([e.latlng.lng,e.latlng.lat]).map(x=>x*n);let b=null,m=15;for(const o of R){const d=Math.min(ecart(o,q,n,m),(p=>Math.hypot(p[0]*n-q[0],p[1]*n-q[1])-4)(norm([o.m[1],o.m[0]])))-3;if(d<m){m=d;b=o}}for(const o of P){if(o.a)continue;const d=ecart(o,q,n,Math.max(m,1));if(d<m){m=d;b=o}}return b},
- clic=e=>{if(!netOn('piste'))return;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o)return ouvrir(o)}const b=sous(e);if(b)detail1(b)},
+ clic=e=>{if(!netOn('piste'))return false;if(e.sta){const o=S.find(x=>x.n===e.sta&&(e.sm?x.m.join()===e.sm:true));if(o){ouvrir(o);return true}}const b=sous(e);if(b)detail1(b);return!!b},
  // Carreaux tels que le robot les range, pour le calcul d'un trajet
  brut=async N=>{await domaine(N,()=>{});return N.map(([x,y])=>cases.get(x+'/'+y)).filter(Boolean)};
  map.on('dragstart zoomstart',()=>{essai=0});map.on('zoomend',()=>{if(fin!==map.getZoom()>=12)trait()});map.on('moveend',maj);

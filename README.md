@@ -28,7 +28,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
 - Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
 - Itinéraires VTT décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0) : tracé, cotations, description et remarques dans la fiche ; lien vers les sorties, qui ne sont pas copiées.
-- Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France.
+- Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France. Calque « Avalanche par massif » (Fond de carte) : massifs colorés selon leur niveau, à plat et en 3D ; en toucher un ouvre son bulletin.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
 - Points personnels : appui long sur la carte, nom et note, export GPX. Sans compte, ils restent dans le navigateur.
