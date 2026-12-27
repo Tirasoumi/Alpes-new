@@ -20,4 +20,4 @@ ICI=os.path.dirname(os.path.abspath(__file__));CORPS='''
     bt('Proposer une sortie').click();pg.wait_for_timeout(300);k=titre();tirer();egal('jamais pendant qu’on écrit',(rond(),titre()),(False,k));c.close()
 print('errors',er)
 '''
-exec(open(os.path.join(ICI,'t90.py')).read().split('    # Huit jours')[0].replace('/t90-','/t99-')+CORPS)
+exec(open(os.path.join(ICI,'t90.py')).read().split('    # Huit jours')[0].replace('/t90-','/t104-')+CORPS)
