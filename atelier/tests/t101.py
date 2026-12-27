@@ -33,7 +33,11 @@ with sync_playwright() as p:
     voir(bulletin());z=echelle();v0=vue();dit('fiche',touche(45.5075,6.67667),'Bleuet','Ouverte en partie d’après La Plagne','Voir toute la piste');egal('même zoom',echelle(),z);egal('carte immobile si l’endroit reste visible',max(abs(a-b) for a,b in zip(vue(),v0))<1e-4,True)
     pg.locator('#kl .lr',has_text='Voir toute').click();pg.wait_for_timeout(700);egal('piste entière au-dessus de la fiche',pg.evaluate("(()=>{const h=kl.getBoundingClientRect().top;return document.querySelectorAll('.spi:not(.pale)').length>0&&h>300})()"),True);pg.click('#kl .cx')
     # Aller en bas de la piste
-    va=lambda la,lo:(c.set_geolocation({'latitude':la,'longitude':lo,'accuracy':8}),pg.clock.run_for(5000),pg.wait_for_timeout(200));va(45.4999,6.6802);voir(bulletin());touche(45.504,6.672);pg.locator('#kl .se .b2').click();pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('à l’arrivée',gui(),'Prends','Télésiège Alpha','Puis Piste Bleuet');pg.click('#gui .cx');dit('nom de l’arrivée',kl(),'Bleuet, arrivée');pg.click('#kl .cx')
+    va=lambda la,lo:(c.set_geolocation({'latitude':la,'longitude':lo,'accuracy':8}),pg.clock.run_for(5000),pg.wait_for_timeout(200));va(45.4999,6.6802);voir(bulletin());touche(45.504,6.672);pg.locator('#kl .se .b2').click();pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('à l’arrivée',gui(),'Prends','Télésiège Alpha','Puis Piste Bleuet');pg.click('#gui .cx');dit('nom de l’arrivée',kl(),'Bleuet, arrivée');
+    pg.click('#kl .act2 .b2') if pg.locator('.pps.apr').count() else 0;pg.wait_for_timeout(300)
+    with pg.expect_download() as dl:pg.locator('#kl .lr',has_text='Télécharger').click()
+    g=open(dl.value.path(),encoding='utf8').read();dit('GPX du trajet',g,'<trk>','Ski vers Piste Bleuet, arrivée','<ele>2');egal('GPX : du départ à l’arrivée',[g.count('<trkpt')>20,'lat="45.498' in g],[True,True])
+    pg.click('#kl .cx')
     # En 3D, un doigt à 14 px du trait suffit
     voir(bulletin(('ALPHA',)),(45.504,6.672));pg.clock.resume();pg.click('#td');pg.wait_for_timeout(9000)
     for i in range(5):
