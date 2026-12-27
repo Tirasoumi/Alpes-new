@@ -221,11 +221,13 @@ export const effacerPosition = g => deleteDoc(position(g, auth.currentUser.uid))
 export const suivrePositions = (g, U, next) => {
   let fini = false; const S = new Map();
   const ecouter = (u, essais) => S.set(u, onSnapshot(position(g, u), d => {
-    if (d.metadata.fromCache && !d.exists()) return;
+    essais = 0; if (d.metadata.fromCache && !d.exists()) return;
     const v = d.data({ serverTimestamps: 'estimate' }); next(u, v && v.fin.toMillis() > Date.now() ? { la: v.la, lo: v.lo, p: v.p, t: v.t.toMillis(), fin: v.fin.toMillis() } : null);
   }, async e => {
-    if (fini) return; next(u, null);
-    if (e.code !== 'permission-denied' || essais > 2) return;
+    if (fini) return;
+    // Une écoute refusée ou tombée est toujours reprise : sinon ce membre ne bougerait plus sur la carte
+    if (e.code !== 'permission-denied' || essais > 2) { if (e.code === 'permission-denied') next(u, null); setTimeout(() => { if (!fini) ecouter(u, 0); }, 60000); return; }
+    next(u, null);
     await deleteDoc(position(g, u)).catch(() => {}); if (!fini) ecouter(u, essais + 1);
   }));
   U.forEach(u => ecouter(u, 0)); return () => { fini = true; S.forEach(f => f()); };
