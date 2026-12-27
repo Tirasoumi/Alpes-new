@@ -47,6 +47,8 @@ const PARTAGE=(()=>{
  const lignesDe=d=>{const R=20037508.342789244;try{const g=JSON.parse(d.geometry.geom_detail);return(g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[]).map(m=>m.filter(q=>Number.isFinite(q[0])&&Number.isFinite(q[1])).map(([x,y])=>[+latOf(.5-y/R/2).toFixed(5),+lngOf(.5+x/R/2).toFixed(5)])).filter(m=>m.length>1)}catch{return[]}};
  const vtt=d=>{const l=loc(d),L=lignesDe(d).map(alleger);
   return{i:d.document_id,n:[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),a:(d.activities||[]).map(a=>ACTES[a]).filter(Boolean),l:L,s:clair(l.summary,600),d:clair(l.description),r:clair(l.remarks,1500),u:texte(d.mtb_up_rating),v:texte(d.mtb_down_rating),e:texte(d.hiking_mtb_exposition),h:d.height_diff_up||0,z:d.elevation_max||0,p:d.mtb_height_diff_portages||0,q:QUAL[d.quality]??1}};
+ // Un itinéraire à raquettes : c cotation (R1 à R5), h montée, z point haut, o orientations. Même tracé et mêmes textes que pour le VTT
+ const raquette=d=>{const l=loc(d);return{i:d.document_id,n:[l.title_prefix,l.title].map(texte).filter(Boolean).join(' : '),a:(d.activities||[]).map(a=>ACTES[a]).filter(Boolean),l:lignesDe(d).map(alleger),s:clair(l.summary,600),d:clair(l.description),r:clair(l.remarks,1500),c:texte(d.snowshoe_rating),h:d.height_diff_up||0,z:d.elevation_max||0,o:(d.orientations||[]).join(),q:QUAL[d.quality]??1}};
  // Une course d'alpinisme posée sur la carte (sommets/) : la même ligne, puis sa position (souvent le sommet) et ses refuges [numéro, nom, carreau, type]
  const placee=(d,R=[])=>[...course(d),point(d),R];
  // ----- Description d'une course, rangée à part (courses/N.json) : seulement l'alpinisme -----
@@ -89,5 +91,5 @@ const PARTAGE=(()=>{
   if(!o.t||!o.i&&!o.n&&(!o.y||/num[ée]rique|omegaroc/i.test(o.t+r+o.u)))return null;for(const k in o)if(!o[k])delete o[k];return o};
  // Ce que le livre décrit dans la zone : numéros des courses et des sites
  const couvre=d=>['routes','waypoints'].flatMap(k=>(d.associations?.[k]||[]).filter(x=>{const m=point(x);return m&&m[0]>=ZONE[0]&&m[0]<=ZONE[2]&&m[1]>=ZONE[1]&&m[1]<=ZONE[3]}).map(x=>x.document_id));
- return{versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,raquette,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;

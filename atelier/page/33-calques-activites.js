@@ -1,5 +1,5 @@
-const NETS={ski:skiMap,...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,[L.tileLayer(`https://tile.waymarkedtrails.org/${k}/{z}/{x}/{y}.png`,{pane:'slope',minZoom:7,maxZoom:18,maxNativeZoom:17,bounds:ZONE.pad(.02),opacity:.9,attribution:'© Waymarked Trails (CC-BY-SA)'})]]))};
-const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après OpenStreetMap. En zoomant, touche un tracé pour voir sa fiche.',cycling:'Véloroutes et circuits VTT balisés, d’après OpenStreetMap.',mtb:'Circuits VTT balisés (OpenStreetMap) et itinéraires décrits sur Camptocamp. En zoomant, touche un tracé pour voir sa fiche.',ski:'Traces de ski de rando en France et en Suisse, à partir du zoom 10. En zoomant, touche une trace pour voir sa fiche. Elles ne disent rien du risque d’avalanche.',piste:'Stations de ski à 20 km autour du centre de la carte, d’après OpenStreetMap. Zoome pour voir les pistes et les remontées, puis touche-les pour le détail.'};
+const NETS={ski:skiMap,raq:[],...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,[L.tileLayer(`https://tile.waymarkedtrails.org/${k}/{z}/{x}/{y}.png`,{pane:'slope',minZoom:7,maxZoom:18,maxNativeZoom:17,bounds:ZONE.pad(.02),opacity:.9,attribution:'© Waymarked Trails (CC-BY-SA)'})]]))};
+const ABOUT={hiking:'Itinéraires balisés : GR, tours et boucles, d’après OpenStreetMap. En zoomant, touche un tracé pour voir sa fiche.',cycling:'Véloroutes et circuits VTT balisés, d’après OpenStreetMap.',mtb:'Circuits VTT balisés (OpenStreetMap) et itinéraires décrits sur Camptocamp. En zoomant, touche un tracé pour voir sa fiche.',ski:'Traces de ski de rando en France et en Suisse, à partir du zoom 10. En zoomant, touche une trace pour voir sa fiche. Elles ne disent rien du risque d’avalanche.',raq:'Itinéraires à raquettes décrits sur Camptocamp, à partir du zoom 10. Touche un tracé pour voir sa fiche. Ils ne disent rien du risque d’avalanche.',piste:'Stations de ski à 20 km autour du centre de la carte, d’après OpenStreetMap. Zoome pour voir les pistes et les remontées, puis touche-les pour le détail.'};
 let known3=new Set();try{const o=JSON.parse(store.get('connus'));if(Array.isArray(o))known3=new Set(o)}catch{}
 // Les activités appartiennent au compte : sans connexion, il n'y en a pas
 const favs=()=>user?[...new Set((remote.prefs[0]?.acts||[]).map(k=>k==='pied'?'rando':k))].filter(k=>NET[k]):[];
@@ -22,10 +22,10 @@ $('vs').onchange=()=>{vk=$('vs').value;speedBox()};$('vr').onclick=()=>setPace(n
 const tune=k=>{vk=k;$('fb').onclick();rub('vit');speedBox()};
 const netOn=k=>favs().some(a=>known3.has(a)&&NET[a].includes(k))||k==='ski'&&tracing&&act==='ski';
 const nets=()=>{tracks();netsNow()};
-const ICO=k=>{const e=document.createElement('span');e.innerHTML=AD({route:'route',gravel:'gravel',vtt:'vtt',sommet:'sommet',piste:'ski',ski:'skirando',trail:'trail',rando:'rando',alpi:'alpi',glace:'cascade'}[k]||k);return e.firstChild};
+const ICO=k=>{const e=document.createElement('span');e.innerHTML=AD({route:'route',gravel:'gravel',vtt:'vtt',sommet:'sommet',piste:'ski',ski:'skirando',trail:'trail',rando:'rando',alpi:'alpi',raq:'raquettes',glace:'cascade'}[k]||k);return e.firstChild};
 // Pastilles sous la recherche, choix du profil et ordre des activités à la création suivent les préférences
 // Camptocamp n'autorise pas la lecture depuis un autre site : on y ouvre la zone affichée
-const C2C={alpi:['alpinisme','mountain_climbing,snow_ice_mixed'],ski:['ski de rando','skitouring'],glace:['cascade de glace','ice_climbing'],escalade:['escalade','rock_climbing']};
+const C2C={alpi:['alpinisme','mountain_climbing,snow_ice_mixed'],ski:['ski de rando','skitouring'],raq:['raquettes','snowshoeing'],glace:['cascade de glace','ice_climbing'],escalade:['escalade','rock_climbing']};
 const CHOISIR={alpi:['Choisir une course',()=>CO.choisir()],glace:['Choisir une cascade',()=>GLA.choisir()],escalade:['Choisir une voie',()=>ESC.choisir()]},MODE={alpi:'Refuges et sommets, avec leur nombre de courses : touche-les. Zoome pour en voir plus.',glace:'Cascades de glace, par secteur : touche un repère. L’appli ne sait pas si elles sont formées.',escalade:'Falaises, grandes voies et blocs, avec leur nombre de voies : touche-les. Zoome pour en voir plus.'};
 const c2c=k=>{const b=map.getBounds(),m=p=>{const q=L.CRS.EPSG3857.project(p);return[Math.round(q.x),Math.round(q.y)]};window.open(`https://www.camptocamp.org/routes?bbox=${[...m(b.getSouthWest()),...m(b.getNorthEast())].join(',')}&act=${C2C[k][1]}`,'_blank','noopener')};
 // Le menu des activités : les siennes, puis « Autre activité ». Toutes d'un coup, dans un ordre fixe, si l'on n'en a pas encore : toucher une nouvelle l'ajoute au profil et l'allume
@@ -63,7 +63,8 @@ $('ra').onsubmit=e=>{e.preventDefault();if(!pick.act)return;
  if(!first&&wps.length&&(!same||d!==dos||pick.name!==$('gn').value)){const v=$('gn').value;$('gn').value=pick.name;keep();$('gn').value=v}
  act=pick.act;goal=pick.goal;dos=d;store.set('activite',act);store.set('priorite',goal);step=0;
  // Recalcule ce qui suivait le réseau ; ce qui est dessiné à la main ne bouge pas
- const n=same?0:segs.filter(v=>v.snap||v.miss).length;if(n)segs=segs.map(v=>v.snap||v.miss?{snap:true,...voie({wild:v.wild,road:v.road&&ACTS[act].voie}),pts:null}:v);kind();draw();if(n){say('Tracé recalculé.',3000);run()}};
+ const n=same?0:segs.filter(v=>v.snap||v.miss).length;if(n)segs=segs.map(v=>v.snap||v.miss?{snap:true,...voie({wild:v.wild,road:v.road&&ACTS[act].voie}),pts:null}:v);kind();draw();if(n){say('Tracé recalculé.',3000);run()}
+ if(act==='raq'&&(first||!same))say('Sentiers d’été : attention aux avalanches.',8000,['Bulletin',()=>bera()])};
 new ResizeObserver(()=>document.body.style.setProperty('--rh',$('route').offsetHeight+'px')).observe($('route'));
 const trace=on=>{if(on){card(null);sheet(null,true)}tracing=on;if(!on)step=0;kind();$('route').hidden=!on;document.body.classList.toggle('trace',on);map.doubleClickZoom[on?'disable':'enable']();CO.maj();GLA.maj();ESC.maj();draw()};
 // Tout oublier : rien ne reste d'un tracé abandonné ou enregistré

@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v84
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `86598b0c402c`
+- Empreinte de `src/partage.js` : `06aa46b77fb6`
 
 ## La règle
 
@@ -27,6 +27,7 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
+| `raquettes/X-Y.json` | par carreau d'un demi-degré : itinéraires à raquettes avec tracé, même forme que `vtt/`, mais avec la cotation `c` (R1 à R5, vide si elle manque), la montée `h`, le point haut `z` et les orientations `o`. Sans tracé, l'itinéraire est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
 | `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`, tracé `t` quand quelqu'un l'a dessiné, environ une course sur cinq (`g` sa version, `l` ses lignes allégées, `a` à 1 s'il est à grands traits). Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
@@ -58,7 +59,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Cascade de glace : le calque lit `cascades/` (carreaux dans `cascades.cases` du sommaire), regroupé par secteur (le nom avant « : ») ; la fiche lit son lot dans `glace/`. Sans `cascades` dans le sommaire, l'appli dit qu'elles ne sont pas encore là.
 - Topos papier : `TOPO.bloc` lit le lot de la course ou du site dans `topos/`. Sans `topos` dans le sommaire, rien ne s’affiche.
 - Fiche refuge : le refuge Camptocamp retenu est à moins de 150 m, ou à moins de 700 m avec un mot du nom en commun. Il complète l'équipement hors gardiennage et le site officiel quand Refuges.info ne dit rien, et donne la liste des courses.
-- Itinéraires VTT : ajoutés au sommaire sous `vtt`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
+- Itinéraires à VTT et à raquettes : ajoutés au sommaire sous `vtt` et `raquettes`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
 
 ## S'il y a un souci
 
@@ -78,7 +79,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
-| `api.camptocamp.org` | refuges, courses, itinéraires VTT, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
+| `api.camptocamp.org` | refuges, courses, itinéraires à VTT et à raquettes, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
 | `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
 | `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
@@ -105,7 +106,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Relancer une seule partie
 
-Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pistes, 10 min) ou `c2c` (refuges et courses, une heure ou plus). Geofabrik refuse parfois les machines de GitHub : le robot essaie deux adresses, trois fois, et garde la copie précédente s'il échoue. Il suffit alors de relancer `ski`.
+Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pistes, 10 min), `c2c` (refuges et courses, une heure ou plus) ou `raquettes` (25 min). Geofabrik refuse parfois les machines de GitHub : le robot essaie deux adresses, trois fois, et garde la copie précédente s'il échoue. Il suffit alors de relancer `ski`.
 
 ## Zone couverte
 
@@ -113,6 +114,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- À publier, raquettes : **concerné**. Nouvelle partie « raquettes », dossier `raquettes/`, même format. À lancer à la main après la publication (environ 25 min) ; avant, aucun itinéraire à raquettes ne s’affiche.
 - v84 : challenges de groupe choisis par le créateur : pas concerné.
 - v83 : activités depuis la carte, accès unique au profil, 1/25 000 en 3D, icône, graphique du suivi, satellite d’hiver : pas concerné.
 - v82 : nouveau style, barre du bas, page profil, fiches et sauvegardes : pas concerné.

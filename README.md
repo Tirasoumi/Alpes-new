@@ -4,7 +4,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 
 - Carte au 1/25 000. En dézoomant, des cartes à plus petite échelle prennent le relais automatiquement. En 3D, le 1/25 000 reste affiché jusqu’à l’horizon (France et Suisse).
 - Pentes IGN (France uniquement, dans « Fond de carte »), recherche de lieux, position GPS.
-- Activité demandée pour chaque itinéraire (à pied, trail, alpinisme, cascade de glace, vélo de route, gravel, VTT, ski de rando, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche.
+- Activité demandée pour chaque itinéraire (à pied, trail, alpinisme, cascade de glace, vélo de route, gravel, VTT, ski de rando, raquettes, autre) : le tracé suit le réseau adapté. Le ski de rando suit les tracés publiés par l'IGN et swisstopo, dont la couverture est partielle ; ils ne disent rien du danger d'avalanche. À raquettes, il suit les sentiers d'été, et l'appli prévient qu'ils peuvent couper des pentes avalancheuses.
 - Tracé libre : si le réseau de l'activité ne mène pas au point, l'appli prend les sentiers d'été, puis calcule un passage sur le relief (tirets). Un itinéraire connu écarté est proposé, pas imposé. Le mode « Hors sentier » force le calcul sur le relief ; il ignore barres, crevasses et torrents.
 - Dossiers communs aux points et aux itinéraires : à la couleur du dossier sur la carte, affichables séparément, exportables en un seul GPX.
 - Modification : maintenir un point puis le glisser, le maintenir plus longtemps sans bouger pour le supprimer, toucher le tracé (ou le maintenir et glisser) pour ajouter une étape.
@@ -28,6 +28,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Recherche avec suggestions pendant la frappe : lieux, massifs, points et itinéraires enregistrés.
 - Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
 - Itinéraires VTT décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0) : tracé, cotations, description et remarques dans la fiche ; lien vers les sorties, qui ne sont pas copiées.
+- Raquettes : itinéraires décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0), avec leur tracé dès le zoom 10 ; la fiche donne la cotation (R1 à R5), la raideur sous la trace, l'orientation des pentes et un accès au bulletin d'avalanche. Classement de groupe sans vitesse ni temps.
 - Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France.
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Import de tracés GPX (bouton +) : nom, activité et dossier au choix, points du fichier compris, réexportables en GPX.
@@ -74,7 +75,7 @@ Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/chart
 
 ## Robot des données
 
-Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires VTT (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
+Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires à VTT et à raquettes (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
 
 ## Modifier l'appli
 

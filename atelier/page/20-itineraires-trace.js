@@ -94,6 +94,8 @@ const ACTS={
  gravel:{detour:2.5,found:'Itinéraire gravel connu',name:'Gravel',on:'Sur chemins',none:'chemin cyclable',pace:[18,650],velo:true,elec:[18,1000],best:bike({bicycle_type:'Cross',use_roads:.2,use_hills:.6,avoid_bad_surfaces:.1}),use:[BR('trekking'),OS('bike')]},
  vtt:{detour:2.5,found:'Itinéraire VTT connu',name:'VTT',on:'Sur chemins',none:'chemin cyclable',pace:[13,550,1500],velo:true,elec:[13,1000,1500],voie:true,best:bike({bicycle_type:'Mountain',use_roads:0,use_hills:.9,avoid_bad_surfaces:0}),use:[BR('trekking'),OS('bike')]},
  ski:{detour:3,found:'Itinéraire de ski connu',name:'Ski de rando',on:'Sur tracés',none:'tracé de ski de rando',pace:[4,400,2000],best:()=>[['Tracés',ski]],use:[]},
+ // Sur les sentiers d'été, faute d'un réseau d'hiver : dit au premier tracé (33-calques-activites.js)
+ raq:{detour:3,found:'Sentier connu',name:'Raquettes',on:'Sur sentiers',none:'sentier',pace:[3,300,500],best:plus(foot({max_hiking_difficulty:3,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
  autre:{detour:3,found:'Chemin connu',name:'Autre',on:'Sur chemins',none:'chemin',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]}};
 const long=t=>{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);return d};
 // Vitesses réglées par l'utilisateur, par activité ; à défaut, celles d'ACTS
@@ -117,7 +119,7 @@ const estim=(S,k)=>{const t=S.flatMap(v=>v.pts);if(!t.length||t.some(p=>p[2]==nu
 const clock=h=>{const q=Math.max(1,Math.round(h*12))*5;return q<60?q+' min':Math.floor(q/60)+' h '+String(q%60).padStart(2,'0')};
 const speeds=(k,e)=>{const[a,b,c]=pace(k);return`${mine[cle(k)]?'Tes vitesses':'Hypothèses'}${elec.includes(k)?' en électrique':''} : ${nd.format(a)} km/h à plat, ${b} m/h en montée${c?`, ${c} m/h en descente`:', descente comptée comme du plat'}${e.off?', +40 % hors sentier':''}${e.walk?', portage au rythme de la marche':''}, sans pauses`};
 // Hors sentier : chemin le plus logique sur le relief (contourne les pentes raides, limite la montée). Ne connaît ni barres, ni crevasses, ni rivières.
-const SHY={ski:27,alpi:40,glace:40},WALK=[4,300,500];
+const SHY={ski:27,raq:27,alpi:40,glace:40},WALK=[4,300,500];
 const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloignés pour un calcul hors sentier : ajoute un point intermédiaire.');
  const g=goal,k=act||'rando',V={temps:[WALK[0]*1000/WALK[1],WALK[0]*500/WALK[2]],court:[3,1],plat:[45,2]},want=['temps','court','plat'];
  const R=await travail('hors',{a,b,ref:SHY[act]||32,V:want.map(v=>V[v])}),best=Math.min(...R.map(r=>r.steep))+.1;
@@ -273,10 +275,10 @@ for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true)
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
 // Itinéraires connus, par activité. Ski : IGN et swisstopo. Le reste : itinéraires balisés d'OpenStreetMap (Waymarked Trails)
-const NET={rando:['hiking'],trail:['hiking'],alpi:[],glace:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],piste:['piste']};
+const NET={rando:['hiking'],trail:['hiking'],alpi:[],glace:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],raq:['raq'],piste:['piste']};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 // Tracés touchables, avec leur nom : ils remplacent les images dès qu'ils sont chargés (zoom 12)
-const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';
+const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',raq:'#006a6a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';
 map.createPane('kn').style.cssText='z-index:380;pointer-events:none';const kc=L.canvas({pane:'kn',padding:.3}),gKn=L.layerGroup().addTo(map);map.getPane('kn').style.zIndex=380;
 const M6=6378137,fromM=([x,y])=>[Math.atan(Math.sinh(y/M6))*180/Math.PI,x/M6*180/Math.PI],toM=([la,lo])=>[lo*Math.PI/180*M6,Math.log(Math.tan(Math.PI/4+la*Math.PI/360))*M6].map(Math.round),flip=l=>l.map(p=>[p[1],p[0]]);
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
@@ -295,12 +297,12 @@ const knCell=(k,x,y)=>once(KC,[k,x,y].join('/'),async()=>{const n=2048,w=lngOf(x
   cover(SHAPES.ch,c)!=='none'&&(async()=>{for(let o=0;o<400;o+=50){const d=await getJ(`https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=${w},${S},${e},${N}&mapExtent=${w},${S},${e},${N}&imageDisplay=500,500,96&tolerance=0&layers=all:ch.swisstopo-karto.skitouren&sr=4326&geometryFormat=geojson&returnGeometry=true&limit=50&offset=${o}`);
    d.results.forEach(f=>{const p=f.properties||{};O.set(f.id,{id:'ski'+f.id,k,name:[p.target_name,p.name_fr||p.name].filter(Boolean).join(', ')||'Itinéraire à ski',src:'swisstopo et Club alpin suisse',arr:p.target_name||'',alt:+p.target_altitude||0,cas:[+p.ascent_altitude?`montée ${nf.format(+p.ascent_altitude)} m`:'',(h=>h?`${+h[1]} h${+h[2]?' '+h[2]:''}`:'')(/^(\d+):(\d+)/.exec(p.ascent_time_label||''))].filter(Boolean).join(', '),cot:p.difficulty_fr,link:/^https:/.test(p.url_sac_fr||'')?p.url_sac_fr:/^https:/.test(p.url_sac_de||'')?p.url_sac_de:'',lines:parts(f.geometry).map(flip)})});if(d.results.length<50)break}})()]);
  return[...O.values()].filter(o=>o.lines.length)});
-const tracks=()=>{clearTimeout(kt);kt=setTimeout(async()=>{const K=Object.keys(NETS).filter(netOn),me=++kn;
- if(!K.length||map.getZoom()<12){if(KR.length||vec.size){KR=[];vec=new Set();knSig='';drawKn();netsNow()}return}
+const tracks=()=>{clearTimeout(kt);kt=setTimeout(async()=>{const z=map.getZoom(),K=Object.keys(NETS).filter(k=>netOn(k)&&z>=(k==='raq'?10:12)),me=++kn; // les raquettes, peu nombreuses et déjà copiées, se montrent de plus loin
+ if(!K.length){if(KR.length||vec.size){KR=[];vec=new Set();knSig='';drawKn();netsNow()}return}
  const b=map.getBounds(),p=map.getCenter(),C=[],T=(a,o)=>norm([o,a]).map(v=>Math.floor(v*2048));let[x0,y0]=T(b.getNorth(),b.getWest()),[x1,y1]=T(b.getSouth(),b.getEast());
  if(three){const[x,y]=T(p.lat,p.lng);x0=Math.min(x0,x-1);x1=Math.max(x1,x+1);y0=Math.min(y0,y-1);y1=Math.max(y1,y+1)}
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)C.push([x,y]);
- const ok=new Set(),all=await Promise.all(K.map(k=>Promise.all(C.map(c=>knCell(k,...c))).then(v=>{ok.add(k);return v.flat()}).catch(()=>[])).concat(K.includes('mtb')?C.map(c=>VTTC.cell(...c).catch(()=>[])):[]));if(me!==kn)return;
+ const ok=new Set(),all=await Promise.all(K.map(k=>Promise.all(C.map(c=>k==='raq'?DECRIT.raq(...c):knCell(k,...c))).then(v=>{ok.add(k);return v.flat()}).catch(()=>[])).concat(K.includes('mtb')?C.map(c=>DECRIT.vtt(...c).catch(()=>[])):[]));if(me!==kn)return;
  // Un itinéraire présent sur plusieurs carreaux n'est gardé qu'une fois
  const R=new Map();for(const o of all.flat()){const q=R.get(o.id);if(q)q.cuts.push(o.lines);else R.set(o.id,{...o,cuts:[o.lines]})}
  KR=[...R.values()].map(o=>{const seen=new Set(),l=o.cuts.flat().filter(v=>{const h=v[0]+'|'+v[v.length-1]+'|'+v.length;return!seen.has(h)&&seen.add(h)});return{...o,lines:o.k==='ski'&&o.ign?chain(l).map(v=>v[1]):l}});vec=ok;const sig=[...ok,...KR.map(o=>o.id+o.cuts.length)].join('|')+tracing;if(sig!==knSig){knSig=sig;drawKn()}netsNow()},350)};
