@@ -6,7 +6,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for TH in ('jour','nuit'):
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=['geolocation'],geolocation={'latitude':45.4999,'longitude':6.6802,'accuracy':8});pg=c.new_page();pg.set_default_timeout(8000);pg.on('pageerror',lambda e:er.append(str(e)))
-    pg.clock.install(time=dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.route(re.compile('wmts|tile'),lambda r:r.fulfill(body=PX,content_type='image/png',headers=H) if 'terrarium' not in r.request.url and 'elevation' not in r.request.url and 'openfreemap' not in r.request.url else r.fallback());pg.goto('http://localhost:8123/index.html')
+    pg.clock.install(time=dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.route(re.compile(r'terrarium/\d+/\d+/\d+'),lambda r:(lambda z,x,y:r.fulfill(body=relief(x,y,z),content_type='image/png',headers=H))(*map(int,re.search(r'terrarium/(\d+)/(\d+)/(\d+)',r.request.url).groups())));pg.route(re.compile('wmts|tile'),lambda r:r.fulfill(body=PX,content_type='image/png',headers=H) if 'terrarium' not in r.request.url and 'elevation' not in r.request.url and 'openfreemap' not in r.request.url else r.fallback());pg.goto('http://localhost:8123/index.html')
     pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.4978,6.67,15]';localStorage['alpes.connus']='[\"piste\"]';localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",TH)
     kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
     def fini(det=True):
@@ -39,6 +39,6 @@ with sync_playwright() as p:
     for i in range(5):
       pg.mouse.click(209,400);pg.wait_for_timeout(4000)
       if pg.is_visible('#kl'):break
-    pg.wait_for_selector('#kl .se',timeout=30000);dit('3D : touché à côté du trait',kl(),'Bleuet');pg.screenshot(path=f'/tmp/essais/t101-3d-{TH}.png');c.close()
+    pg.wait_for_selector('#kl .se',timeout=30000);dit('3D : touché à côté du trait',kl(),'Bleuet');pg.wait_for_timeout(5000);pg.screenshot(path=f'/tmp/essais/t101-3d-{TH}.png');c.close()
   b.close()
 print('errors',er)

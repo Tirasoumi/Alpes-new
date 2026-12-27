@@ -13,8 +13,8 @@ def dit(n,t,*M_):
     if m not in t:print('   lu :',t[:400].replace('\n',' / '))
 def norm(la,lo,n):s=math.sin(math.radians(la));return (lo+180)/360*n,(.5-math.log((1+s)/(1-s))/(4*math.pi))*n
 # Le terrain monte vers le nord : 40 m par millième de degré
-def relief(x,y):
-  n=256*2**13;Y=np.arange(256)+y*256+.5;la=np.degrees(np.arctan(np.sinh(np.pi*(1-2*Y/n))));h=2000+(la-45.49)*40000+32768;h=np.repeat(np.clip(h,32768,40000)[:,None],256,1)
+def relief(x,y,z=13):
+  n=256*2**z;Y=np.arange(256)+y*256+.5;la=np.degrees(np.arctan(np.sinh(np.pi*(1-2*Y/n))));h=2000+(la-45.49)*40000+32768;h=np.repeat(np.clip(h,32768,40000)[:,None],256,1)
   q=io.BytesIO();Image.fromarray(np.dstack([h//256,h%256,(h%1)*256]).astype('uint8')).save(q,'PNG');return q.getvalue()
 P=lambda i,n,c,*l:{'id':i,'n':n,'f':'','c':c,'a':0,'g':'','e':'','l':[list(q) for q in l]}
 R=lambda i,n,t,*l:{'id':i,'n':n,'f':'','t':t,'o':4,'d':'','k':0,'l':[list(q) for q in l]}
