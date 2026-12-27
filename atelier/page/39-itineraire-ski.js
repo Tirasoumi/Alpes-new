@@ -24,7 +24,15 @@ const PISTER=(()=>{
   if(!X&&k==='p'&&nu.length)X=nu.length<N.length?o.M.get('p'+nu.join(' ')):['haut','bas'].flatMap(b=>o.M.get('p'+[...nu,b].join(' '))||[]);if(!X?.length)return rien;
   if(X.length>1){const Y=k==='p'?X.filter(x=>x[1]===NIV[w.c]):X.filter(x=>GENRE.some(([a,b])=>a.test(x[1])&&b.test(w.t)));if(Y.length)X=Y}
   const un=x=>m==='veille'?ANNONCE.test(x[5])||x[2]==='h'?'f':PARTIE.test(x[5])?'m':'o':x[2]!=='o'?'f':PARTIE.test(x[5])?'m':'o',E=new Set(X.map(un)),x=X.find(x=>x[5])||X[0],fins=X.map(x=>x[4]).filter(Boolean);
-  return{e:E.size===1?[...E][0]:'m',m:x[5]||'',s:x[2],fin:fins.length?Math.min(...fins):null}};
+  return{e:E.size===1?[...E][0]:'m',m:x[5]||'',s:x[2],deb:X.length===1?x[3]:null,fin:fins.length?Math.min(...fins):null}};
+
+ // Une ligne pour la fiche d'une piste ou d'une remontée : ouverte, fermée, ou ce qu'on ne sait pas. Un relevé sert deux minutes
+ let dernier=null;const ouverture=async q=>{const S=STATIONS.find(s=>dans(s,q.lines[0][0]));if(!S)return{e:'?',t:'Ouverture du jour inconnue ici.'};if(!dernier||Date.now()-dernier.t>12e4||dernier.S!==S)dernier={t:Date.now(),S,o:lireDirect(S)};const o=await dernier.o;if(!o){dernier=null;return{e:'?',t:'Ouverture inconnue.',d:'Le relevé de la station n’a pas pu être lu.'}}
+  const m=mode(o),x=etatDe(o,m,{n:q.b||q.n,l:q.lines[0],c:q.cc,t:q.k},q.x),mot=x.m&&!/PARTIELLEMENT OUVERTE/i.test(x.m)?x.m[0]+x.m.slice(1).toLowerCase()+'.':'',vu=` Relevé de ${heureDe(o.maj)}.`,h=minutes(Date.now());if(m==='rien')return{e:'?',t:'Ouverture inconnue.',d:'Le dernier relevé de la station est trop ancien.'};if(x.e==='?')return{e:'?',t:'Ouverture inconnue.',d:'Absente du relevé de la station.'};
+  if(x.e==='f'&&(m==='veille'||ANNONCE.test(x.m)||!(x.deb>h)))return{e:'f',t:'Fermée d’après la station.',d:(ANNONCE.test(x.m)&&!/MANQUE|INTERDIT|SAISON/i.test(x.m)?'':mot)+vu};
+  if(x.e==='f')return{e:'f',t:`Pas encore ouverte, prévue à ${hm(x.deb)}.`,d:mot+vu};
+  if(m==='veille')return{e:'?',t:'Domaine fermé en ce moment.',d:mot+(x.deb&&x.fin?` Horaires annoncés : ${hm(x.deb)} à ${hm(x.fin)}.`:'')};
+  return{e:x.e,t:x.e==='m'?'Ouverte en partie.':x.fin?`Ouverte, ferme à ${hm(x.fin)}.`:'Ouverte.',d:mot+vu}};
 
  // ----- Le réseau : un nœud par point, les pistes dans le sens de la pente, de courts raccords à plat -----
  const reseau=async(a,b)=>{const m=.035,z=[Math.min(a.q[0],b.q[0])-m,Math.min(a.q[1],b.q[1])-m*1.4,Math.max(a.q[0],b.q[0])+m,Math.max(a.q[1],b.q[1])+m*1.4],[x0,y0]=norm([z[1],z[2]]).map(v=>Math.floor(v*2048)),[x1,y1]=norm([z[3],z[0]]).map(v=>Math.floor(v*2048)),K=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)K.push([x,y]);
@@ -38,8 +46,10 @@ const PISTER=(()=>{
    if(i.x==='r'){const[s,t]=a<=b?[l[0],l[1]]:[l[1],l[0]],du=/^(\d+)(?::(\d\d))?$/.exec(i.w.d||''),c=(du?du[1]*60+ +(du[2]||0):d/(ALLURE[i.t]||2.5))+ATTENTE;G[s].push([t,c,i]);if(DESCEND.test(i.t))G[t].push([s,c+300,i]);continue}
    const plat=Math.abs(a-b)<=Math.max(3,d*.015),bas=a>=b;for(let j=1;j<l.length;j++){const u=l[j-1],w=l[j],e=dist(N[u],N[w]);if(bas||plat)G[u].push([w,e/(bas?SKI:PIED),i]);if(!bas||plat)G[w].push([u,e/(bas?PIED:SKI),i])}}
   // Raccords : d'un bout de piste ou de remontée à ce qui passe tout près, sans remonter plus de 12 m
-  const pas=60,kx=111195*Math.cos(a.q[0]*rad),case_=q=>[Math.floor(q[0]*111195/pas),Math.floor(q[1]*kx/pas)],M=new Map();N.forEach((q,i)=>{const k=case_(q).join();M.has(k)?M.get(k).push(i):M.set(k,[i])});const P={x:'m'};
-  for(const[i,x]of new Map(bouts)){const[u,w]=case_(N[i]);for(let p=-1;p<2;p++)for(let q=-1;q<2;q++)for(const j of M.get((u+p)+','+(w+q))||[]){if(i===j)continue;const d=dist(N[i],N[j]);if(d>(x==='r'?60:40))continue;const h=N[j][2]-N[i][2];if(h<12)G[i].push([j,d/PIED+5,P]);if(h>-12)G[j].push([i,d/PIED+5,P])}}
+  const pas=60,kx=111195*Math.cos(a.q[0]*rad),case_=q=>[Math.floor(q[0]*111195/pas),Math.floor(q[1]*kx/pas)],M=new Map();N.forEach((q,i)=>{const k=case_(q).join();M.has(k)?M.get(k).push(i):M.set(k,[i])});const P={x:'m'},relie=new Set();
+  for(const[i,x]of new Map(bouts)){const[u,w]=case_(N[i]);for(let p=-1;p<2;p++)for(let q=-1;q<2;q++)for(const j of M.get((u+p)+','+(w+q))||[]){if(i===j)continue;const d=dist(N[i],N[j]);if(d>(x==='r'?60:40))continue;const h=N[j][2]-N[i][2];if(h<12)G[i].push([j,d/PIED+5,P]);if(h>-12)G[j].push([i,d/PIED+5,P]);if(x==='r')relie.add(i)}}
+  // Une gare un peu à l'écart (Glaciers à Roche de Mio, 80 m) : on y va à pied depuis ce qui passe le plus près, jusqu'à 130 m
+  for(const[i,x]of new Map(bouts)){if(x!=='r'||relie.has(i))continue;const[u,w]=case_(N[i]),V=[];for(let p=-3;p<4;p++)for(let q=-3;q<4;q++)for(const j of M.get((u+p)+','+(w+q))||[]){const d=dist(N[i],N[j]);if(i!==j&&d<=130&&Math.abs(N[j][2]-N[i][2])<20)V.push([d,j])}V.sort((a,b)=>a[0]-b[0]);for(const[d,j]of V){if(d>V[0][0]+25)break;G[i].push([j,d/PIED+5,P]);G[j].push([i,d/PIED+5,P])}}
   return{N,G,I}};
  // File d'attente : le moins coûteux sort d'abord
  const file=()=>{const H=[];return{H,pousse:(c,i)=>{let k=H.length;H.push([c,i]);while(k){const p=k-1>>1;if(H[p][0]<=c)break;H[k]=H[p];k=p}H[k]=[c,i]},tire:()=>{const r=H[0],l=H.pop();if(H.length){let k=0;for(;;){let c=2*k+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=l[0])break;H[k]=H[c];k=c}H[k]=l}return r}}};
@@ -56,15 +66,15 @@ const PISTER=(()=>{
  const note=(st,t,u,a,h)=>st==='d'?h-t*.05:u-a-t*2,mesure=(R,r)=>{const m=[0,0,0,0],h=r.L.reduce((n,[a,b,x])=>{if(x.x!=='p')return n;m[x.c]+=dist(R.N[a],R.N[b]);return n+Math.max(0,R.N[a][2]-R.N[b][2])},0);return{pc:m,h}};
  // Le meilleur trajet d'un style : on essaie de passer par chaque point du réseau, sans reprendre deux fois la même piste, en une fois et demie le temps du plus rapide, plus 10 min
  const styler=(R,S,F,st,niv,juge,fin,vite)=>{if(!R.J){R.J=R.G.map(()=>[]);R.G.forEach((l,i)=>l.forEach(([j,d,x])=>R.J[j].push([i,d,x])))}
-  const n=R.N.length,limite=vite.t*1.5+600,q=mesure(R,vite),k0=+st||0,vaut=(t,q)=>note(st,t,q.pc[k0],q.pc.reduce((a,b)=>a+b,0)-q.pc[k0],q.h),seuil=vaut(vite.t,q)+(st==='d'?Math.max(100,q.h*.15):300),C=[],s0=new Set(S.map(x=>x[0])),but=new Set(F.map(x=>x[0]));
+  const n=R.N.length,limite=vite.t*1.5+600,q=mesure(R,vite),k0=+st||0,assez=(u,tot)=>st==='d'||u>=q.pc[k0]+300&&u>=tot*.2,vaut=(t,q)=>note(st,t,q.pc[k0],q.pc.reduce((a,b)=>a+b,0)-q.pc[k0],q.h),seuil=vaut(vite.t,q)+(st==='d'?Math.max(100,q.h*.15):300),C=[],s0=new Set(S.map(x=>x[0])),but=new Set(F.map(x=>x[0]));
   for(const[aime,autre]of[[1,1],[.3,3]]){const poids=x=>x.x==='m'?1:x.x==='p'&&x.c>niv?0:juge(x)*(x.x==='r'?1:st==='d'||x.c===k0?aime:autre),a=arbre(R,R.G,S,st,poids),b=arbre(R,R.J,F,st,poids,true),vu=new Set();
-   for(let i=0;i<n;i++){if(a.D[i]===1/0||b.D[i]===1/0)continue;const[t,u,o,h]=a.M.map((m,k)=>m[i]+b.M[k][i]);if(t>limite)continue;const p=note(st,t,u,o,h);if(p<seuil)continue;const c=Math.round(p*10);if(!vu.has(c)){vu.add(c);C.push([p,i,a,b])}}}
+   for(let i=0;i<n;i++){if(a.D[i]===1/0||b.D[i]===1/0)continue;const[t,u,o,h]=a.M.map((m,k)=>m[i]+b.M[k][i]);if(t>limite||!assez(u,u+o))continue;const p=note(st,t,u,o,h);if(p<seuil)continue;const c=Math.round(p*10);if(!vu.has(c)){vu.add(c);C.push([p,i,a,b])}}}
   C.sort((x,y)=>y[0]-x[0]);
   essai:for(const[,i,a,b]of C.slice(0,600)){let L=[],j=i;while(a.V[j]){const v=a.V[j];L.push([v[0],j,v[1],v[2]]);j=v[0]}L.reverse();j=i;while(b.V[j]){const v=b.V[j];L.push([j,v[0],v[1],v[2]]);j=v[0]}
    // Il commence au dernier passage près du départ et s'arrête dès qu'il est arrivé
    const z=L.findIndex(l=>but.has(l[1]));L=L.slice(0,z+1);j=L.length-1;while(j>0&&!s0.has(L[j][0]))j--;L=L.slice(Math.max(0,j));if(!L.length)continue;
    const pris=new Set();let h=S.find(x=>x[0]===L[0][0])?.[1]||0;for(let k=0;k<L.length;k++){const[u,w,x,d]=L[k];const c=x.x==='r'?x:Math.min(u,w)+'.'+Math.max(u,w);if(pris.has(c)&&x.x!=='m')continue essai;pris.add(c);if(x.x!=='m'){const f=fin(x);if(f!=null&&h+(x.x==='r'?ATTENTE:0)>f)continue essai}h+=d}
-   const c={t:h,L};if(vaut(h,mesure(R,c))>=seuil)return c}return null};
+   const c={t:h,L},w=mesure(R,c);if(assez(w.pc[k0],w.pc.reduce((a,b)=>a+b,0))&&vaut(h,w)>=seuil)return c}return null};
  // Nœuds d'où partir ou arriver : ceux tout près, sinon les plus proches jusqu'à 400 m
  const autour=(R,q)=>{const L=R.N.map((n,i)=>[i,dist(q,n)]).filter(x=>x[1]<400).sort((a,b)=>a[1]-b[1]);const m=L[0]?.[1];return m==null?[]:L.filter(x=>x[1]<=Math.max(60,m+15)).map(([i,d])=>[i,d/PIED])};
  const nomDe=x=>x.n?(x.x==='r'?MONTE[MONTE[x.t]?x.t:'drag'][0].split(' (')[0]+' '+x.n:/^piste/i.test(x.n)?x.n:'Piste '+x.n):x.x==='r'?MONTE[MONTE[x.t]?x.t:'drag'][0].split(' (')[0]+' sans nom':`Piste ${NOMS[x.c]} sans nom`;
@@ -197,4 +207,4 @@ const PISTER=(()=>{
  // Page rechargée pendant un guidage de moins de 3 heures : on propose de le reprendre
  setTimeout(()=>{let g=null;try{g=JSON.parse(store.get('ski.guide')||'null')}catch{}if(!g?.B||Date.now()-g.t>3*36e5)return void(g&&store.set('ski.guide',''));if(ouvert||tracing||G)return;say(`Guidage interrompu vers ${g.B.n}.`,15000,['Reprendre',()=>{store.set('ski.guide','');A=null;B=g.B;ouvert=true;court=true;montrer();moi()}])},2500);
   $('ms').onclick=()=>{menu(false);montrer()};
- return{clic,rouvrir,vers,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();
+ return{clic,rouvrir,vers,ouverture,lignes:lignesT,get bouts(){return T?[[A.q,'#0c1a28'],[B.q,'#fff']]:[]},refaire:()=>{tracer();if(G){if(!G.suivi)cadrer();return}if(T&&ouvert&&!$('kl').hidden){cadrer();if(three)gl.once('idle',()=>{if(three&&T&&ouvert)cadrer()})}},effacer,libre,get v(){return v},get choisit(){return!!choix}}})();

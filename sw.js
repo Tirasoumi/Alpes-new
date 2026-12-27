@@ -1,14 +1,19 @@
 // Garde l'interface disponible sans réseau. Les fonds de carte ne sont pas mis en cache.
-const CACHE = 'alpes-topo-v84';
+const CACHE = 'alpes-topo-v85';
 const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'firebase.js', 'confidentialite.html', 'mentions.html', 'red-hat-text.woff2', 'red-hat-display.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('alpes-topo-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => {
-    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
+  // Réseau d'abord. S'il échoue, ou ne répond pas en 3 s (fréquent en montagne), la copie gardée s'ouvre ; la réponse tardive la met à jour
+  const copie = () => caches.match(e.request, { ignoreSearch: true });
+  const reseau = fetch(e.request.url, { cache: 'no-cache' }).then(r => {
+    if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(CACHE).then(k => k.put(e.request, c))); }
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error())));
+  });
+  const lent = new Promise(ok => setTimeout(() => copie().then(r => r && ok(r)), 3000));
+  e.waitUntil(reseau.catch(() => {}));
+  e.respondWith(Promise.race([reseau, lent]).catch(() => copie().then(r => r || Response.error())));
 });
 // Une sortie proposée ou annulée dans un groupe, page fermée comprise (notifications/Code.js)
 self.addEventListener('push', e => {

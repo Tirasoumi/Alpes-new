@@ -1,13 +1,13 @@
 {
- "version": 84,
+ "version": 85,
  "natif": 1,
  "fichiers": {
-  "index.html": "a72d74380f8197bde6309274dfbb53333cd3abc754eb102109cde2339ea76abd",
-  "firebase.js": "c80c1e4ee754b87c4a2e589ffeb47af8abe92456070850ffa7a24a46eb9db93c",
+  "index.html": "168e4e2d1146e724a3c9bcce28ecdff79f8f2d75ebf8c751a2eb9e7e78b181b7",
+  "firebase.js": "1c1dc7bd5e58fa532fd5410a22d668f1b6ef6a2b98b15003b937d65772dc5e49",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
-  "maplibre-gl.js": "b7943ba42349252f10b3d7b8ffe031dfc204ccc691da75f8ea767f37b720288d",
+  "maplibre-gl.js": "bcd9a4456c9f31af27c85565b74ac52d0fbf9348a732cb181503e17ee6edfa12",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "5df48556d65c617a4197a93b1c0b24f8bef5fe53ea97da430bc11e056fefe1df",
+  "confidentialite.html": "bf591b82a91dbff6c7c7c4f64d5f5f1c2f492ba229188e131f0a062b9ece451f",
   "mentions.html": "70ed9f0ad962f8d7458b26faf6a448d79152464dbb44515c7bcb2cef59b18441",
   "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
   "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
@@ -16,6 +16,21 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 85,
+   "t": [
+    "Le risque d’avalanche sur la carte",
+    "Ton profil suit ton sport",
+    "Tire pour rafraîchir",
+    "Plus sûre en montagne"
+   ],
+   "d": [
+    "Dans Fond de carte, « Avalanche par massif » colore chaque massif selon son niveau du jour. Touche un massif pour lire son bulletin.",
+    "Touche un sport en haut du profil : le grand chiffre change. Touche ce chiffre pour en choisir un autre.",
+    "En haut d’une page comme tes groupes ou le risque d’avalanche, tire vers le bas pour relire les données.",
+    "Si le réseau ne répond pas, l’appli s’ouvre quand même. Une vingtaine de défauts sont corrigés, et la légende des pentes s’affiche."
+   ]
+  },
   {
    "v": 84,
    "t": [
@@ -128,30 +143,15 @@
     "Itinéraire, matériel et accès de chaque course, d’après Camptocamp. Tu peux aussi y noter ton horaire.",
     "Sur la fiche d’une course : sommet ou demi-tour, conditions, récit et photos."
    ]
-  },
-  {
-   "v": 75,
-   "t": [
-    "Les mises à jour restent en place quand tu fermes l’appli",
-    "Sois prévenu des sorties de ton groupe, même page fermée",
-    "Envoie ta sortie par WhatsApp, SMS, e-mail ou Instagram",
-    "VTT : itinéraires décrits, trajet par la route, pente en couleur"
-   ],
-   "d": [
-    "Jusqu’ici, l’appli Android revenait à son ancienne version après une fermeture. La photo de profil et celles des refuges passent mieux aussi.",
-    "Profil, Mes groupes, puis ton groupe. Ça marche dans le navigateur, pas encore dans l’appli Android ; sur iPhone, ajoute d’abord la page à l’écran d’accueil.",
-    "Le lien invite aussi à rejoindre le groupe, sept jours au plus et jamais après le jour de la sortie.",
-    "Touche un itinéraire VTT pour le lire. En traçant : « Par la route » et « Montrer la pente ». Vélo électrique : Profil, Mes vitesses."
-   ]
   }
  ],
  "blobs": {
-  "index.html": "35ee6fd0af4cf4b699eb573aa905e92ba9f940bf",
-  "firebase.js": "c29924bf208f06c421b86d2092551a3d0098f34a",
+  "index.html": "c95dc344f1cba5ce9697a3ed205e21006364ecb3",
+  "firebase.js": "bb7dd36a4d0694a9c0a390f203317ee77a1b6947",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
-  "maplibre-gl.js": "c9be74564bebbf9f9b6288fbba77991b8b8ead0c",
+  "maplibre-gl.js": "f9a94420db851de91c7f95be57f41d78bd3066cc",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "37150563b34935250b27707f37dbecee868d703b",
+  "confidentialite.html": "b924858856b670fe02ab79c1761c2736d9d4b9d0",
   "mentions.html": "89fdd660fcc508abc34e2417f5b5c9fa984b2071",
   "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
   "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
