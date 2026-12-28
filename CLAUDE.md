@@ -44,7 +44,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | --- | --- |
 | `00`, `01-style.css`, `02-corps.html` | thème jour et nuit, styles, structure de la page |
 | `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
-| `13` | compter l’utilisation : annonce, message quotidien, refus. Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
+| `13` | compter l’utilisation : annonce, message quotidien, refus. Avec le pseudo si la personne l’accepte (`suivis` dans la base). Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
 | `14` | ma position en direct : tout ce qui reçoit une position passe par `ICI.poser` ; `ICI.une` pour un départ |
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
@@ -62,6 +62,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39` | aller à ski : trajet par pistes et remontées, styles (rapide, max d'une couleur, max de descente), guidage « C'est parti », ouvertures du jour |
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
 | `39-glace` | cascade de glace : choisir une cascade, secteurs sur la carte, fiche avec danger et description (sorties publiées : `34`) |
+| `39-parapente` | décollages, idées de hike & fly, montée à pied jusqu'au décollage, speed riding cité par la FFVL (jamais déduit) ; seule la montée à pied compte (`enVol` dans `42`) ; aucun classement |
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
 | `41-montre` | sorties de la montre lues dans Santé Connect (`Sante.java`, Android 14 et plus) : à ajouter une par une dans « Mes sorties », jamais dans un classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |

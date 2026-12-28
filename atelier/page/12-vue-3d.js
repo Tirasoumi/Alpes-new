@@ -1,13 +1,17 @@
 // ---------- Vue 3D ----------
 // MapLibre n'est chargé qu'à la première ouverture. La carte 2D reste la référence : la 3D recopie sa position, ses points et ses tracés.
-const DRAPE={loin:()=>DRAPE.fond(),fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);return[c,f.relief||f.url,(f.url?f:NEIGE).max,peint(f)]}),
+// Échelle de la carte en 3D, au même zoom qu'à plat. Une marge évite de changer d'avis à chaque petit mouvement
+const ECH={n:0,de:z=>z>=13.5?0:z>=12.5?1:z>=10.5?2:3,vise(z){const n=ECH.de(z);return n===ECH.n||ECH.de(z+.15)===ECH.n||ECH.de(z-.15)===ECH.n?ECH.n:n},
+ suit(){const n=ECH.vise(gl.getZoom()+1);if(n===ECH.n)return;ECH.n=n;if(Object.keys(PAYS).some(c=>fondDe(c).relief))gl.getSource('fond')?.setTiles([tile3('fond')]);what()}};
+const DRAPE={loin:()=>DRAPE.fond(),fond:()=>Object.keys(PAYS).map(c=>{const f=fondDe(c);if(f.relief){const[u,m]=f.relief[ECH.n];return u===cent?[c,null,m,cent]:[c,u,m]}return[c,f.url,(f.url?f:NEIGE).max,peint(f)]}),
  pentes:()=>[['fr',slopes.options.url,16]],ski:()=>skiMap.map(l=>[l.options.shape,l.options.url,16]),...Object.fromEntries(['hiking','cycling','mtb'].map(k=>[k,()=>[[null,marked(k),17]]]))};
 // Hiver : une image de loin, vite prête, reste sous l'image nette pour que la vue ne soit jamais vide en se déplaçant
 const enHiver=()=>Object.keys(PAYS).some(hiverDe);
-const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-'):''}`;
+const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-')+'-'+ECH.n:''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};
- if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
+ if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};// Si l'échelle ou le fond a changé pendant l'attente, une réponse lente ne doit pas remettre l'ancien dessin
+ const dit=tile3(k),t=await assemble(DRAPE[k](),c,g);if(tile3(k)!==dit)return drape(u,ctl);return{data:t.getContext?await createImageBitmap(t):t}};
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 // Ce qui s'efface pendant qu'on regarde le tracé d'une course
@@ -96,10 +100,10 @@ const degage=()=>{if(!three||!gl)return;const T=gl.transform,p=T.getCameraLngLat
  if(trop>0&&gl.getPitch()>35){gl.easeTo({pitch:Math.max(35,gl.getPitch()-12),duration:350});gl.once('idle',degage)}};
 // Au retour du réseau, la 3D redemande aussi ses images
 addEventListener('online',()=>{if(three&&gl?.isStyleLoaded())for(const[k,o]of Object.entries(gl.getStyle().sources))if(/^raster/.test(o.type))try{gl.refreshTiles(k)}catch{}});
-const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();
+const start3=()=>{maplibregl.addProtocol('alpes',(p,ctl)=>drape(p.url,ctl));const c=map.getCenter();ECH.n=ECH.de(map.getZoom());
  gl=new maplibregl.Map({container:'gl',style:STYLE3(),center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70,bearing:0,maxPitch:80,minZoom:6,maxZoom:17.5,maxBounds:[[-6.9,40],[15.4,52]],pixelRatio:net3,maxTileCacheSize:PHONE?90:200,refreshExpiredTiles:false,renderWorldCopies:false,attributionControl:{compact:false,customAttribution:'© IGN, swisstopo, OpenTopoMap, Copernicus Sentinel-2, EOX, Waymarked Trails (OpenStreetMap), Refuges.info, EAWS'},fadeDuration:150});
- gl.on('load',()=>{finesse();icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());
- gl.on('dragstart',()=>{PISTER.libre();ICI.suivre(false);ENR.lacher()});gl.on('moveend',()=>{if(!three)return;const p=gl.getCenter();lock=true;map.setView([p.lat,p.lng],Math.max(7,Math.min(18,Math.round(gl.getZoom()+1))),{animate:false});lock=false});
+ gl.on('load',()=>{finesse();icons();mirror();souple();gl.once('idle',degage)});gl.on('rotate',turn);gl.on('move',()=>spot());gl.on('zoom',()=>{if(three)ECH.suit()});
+ gl.on('dragstart',()=>{PISTER.libre();ICI.suivre(false);ENR.lacher()});gl.on('moveend',()=>{if(!three)return;ECH.suit();const p=gl.getCenter();lock=true;map.setView([p.lat,p.lng],Math.max(7,Math.min(18,Math.round(gl.getZoom()+1))),{animate:false});lock=false});
  // La piste ou la remontée sous le doigt, d'abord au plus près, puis jusqu'à 22 px : mesuré à l'écran, car de loin quelques pixels valent des centaines de mètres
  const piste=q=>{for(const r of[4,10,16,22]){const f=gl.queryRenderedFeatures([[q.x-r,q.y-r],[q.x+r,q.y+r]],{layers:['remontees-nom','pistes-nom','pistes','pistes-f','remontees','remontees-f']})[0];if(f)return f.properties.k}return 0};
  // Toucher : ouvre un point ou un itinéraire, sinon se comporte comme la carte 2D (poser une étape, fermer un panneau)
@@ -117,7 +121,7 @@ const view3D=async on=>{if(on===three)return;if(on)MESURE.vu('3d');
   try{if(!gl)start3();else{const c=map.getCenter();gl.resize();gl.jumpTo({center:[c.lng,c.lat],zoom:map.getZoom()-1,pitch:70});gl.once('idle',degage)}}catch(e){three=false;gl=null;$('gl').hidden=true;$('gl').textContent='';return say('La vue 3D ne marche pas sur cet appareil (WebGL indisponible).',7000)}
   say(store.get('vu3d')?'':'Deux doigts vers le haut ou le bas pour incliner, en tournant pour pivoter.',6000);store.set('vu3d','1')}
  else{three=false;$('gl').hidden=true}
- document.body.classList.toggle('three',three);$('td').setAttribute('aria-pressed',three);$('td').textContent=three?'2D':'3D';$('td').setAttribute('aria-label',three?'Revenir à la carte à plat':'Vue en 3D');$('cp').hidden=!three;layers();what();netsNow();drawKn();STA.refaire();REF.refaire();PISTER.refaire();POS.refaire();BER.etiquettes();CO.maj();GLA.maj();ESC.maj();if(three){turn();mirror()}};
+ document.body.classList.toggle('three',three);$('td').setAttribute('aria-pressed',three);$('td').textContent=three?'2D':'3D';$('td').setAttribute('aria-label',three?'Revenir à la carte à plat':'Vue en 3D');$('cp').hidden=!three;layers();what();netsNow();drawKn();STA.refaire();REF.refaire();PISTER.refaire();POS.refaire();BER.etiquettes();CO.maj();GLA.maj();ESC.maj();VOL.maj();if(three){turn();mirror()}};
 $('td').onclick=()=>view3D(!three);$('cp').onclick=()=>gl.easeTo({bearing:0,pitch:70});
 const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.69,6.62],['Vanoise',45.39,6.79],['Chartreuse',45.36,5.83],['Belledonne',45.18,5.98],['Vercors',44.95,5.5],['Écrins',44.92,6.36],['Queyras',44.72,6.87],['Dévoluy',44.68,5.9],['Ubaye',44.42,6.75],['Mercantour',44.13,7.3],['Valais',46.02,7.65],['Oberland bernois',46.54,7.98],['Engadine et Bernina',46.42,9.88],['Grand Paradis',45.52,7.27],['Dolomites',46.5,11.9],['Ortles',46.51,10.54],['Alpes juliennes',46.42,13.45],
  ['Ossau',42.8431,-.4382],['Vignemale et Gavarnie',42.7740,-.1476],['Néouvielle',42.8352,.1151],['Luchonnais',42.7014,.5455],['Couserans',42.7979,1.0857],['Canigou',42.5188,2.4568],

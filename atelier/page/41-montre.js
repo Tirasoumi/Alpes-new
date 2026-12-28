@@ -2,7 +2,7 @@
 // La montre dit l'activité, la durée, la distance et la montée ; jamais la descente ni le tracé. Rien ne s'ajoute seul : « ski » peut être de la piste ou de la rando, et c'est à toi de le dire.
 // Une sortie ajoutée est rangée avec les séances d'escalade (« seances »), reconnue à mo : { act, t0, dur en secondes, d et u en mètres s'ils sont connus, src }. Elle ne compte pas dans les classements.
 const MONTRE=(()=>{
- const S=window.Native?.sante,CHOIX={ski:['piste','ski'],raq:['raq'],rando:['rando'],course:['trail'],velo:['route','gravel','vtt'],autre:['ski','raq','rando','alpi']},NOM={ski:'Ski',raq:'Raquettes',rando:'Randonnée',course:'Course à pied',velo:'Vélo',autre:'Autre sortie'},JOURS=30;
+ const S=window.Native?.sante,CHOIX={ski:['piste','ski'],raq:['raq'],rando:['rando'],course:['trail'],velo:['route','gravel','vtt'],autre:['ski','raq','rando','alpi','para']},NOM={ski:'Ski',raq:'Raquettes',rando:'Randonnée',course:'Course à pied',velo:'Vélo',autre:'Autre sortie'},JOURS=30;
  let etat='absent',L=[],lu=0,rate=false;
  // « Ski » seul suffit ailleurs ; ici il faut le distinguer de la rando
  const nomDe=a=>a==='piste'?'Ski de piste':nomAct(a);

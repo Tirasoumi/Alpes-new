@@ -23,7 +23,7 @@ const GLA=(()=>{
  const ici=()=>{const b=map.getBounds();return cles().flatMap(k=>T.get(k)||[]).filter(h=>b.contains(h.m))},compte=()=>{let n=0,m=0;for(const h of ici())for(const c of h.c){const j=juge(c);if(j>0)n++;else if(!j)m++}return[n,m]};
  // ----- Carte -----
  const gP=L.layerGroup().addTo(map),allume=()=>known3.has('glace')&&favs().includes('glace'),vider=()=>{gP.clearLayers();M3.forEach(m=>m.remove());M3=[]};let placees='',posees=[];
- const place=A=>{const k=A.join();if(k!==placees){placees=k;posees=A;REF.occupe(A,'glace');ESC.refaire()}};
+ const place=A=>{const k=A.join();if(k!==placees){placees=k;posees=A;REF.occupe(A,'glace');ESC.refaire();VOL.refaire()}};
  const dessiner=()=>{vider();if(!allume()||tracing||map.getZoom()<PROCHE)return place([]);const mis=[],B=CO.posees.map(m=>{const p=map.latLngToContainerPoint(m);return[p.x-22,p.y-22,72,44]}),libre=(x,y,w,h)=>!B.some(b=>x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])&&B.push([x,y,w,h]);
   const X=ici().map(h=>[h,h.c.filter(c=>juge(c)>0).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   for(const[h,n]of X.slice(0,three?40:900)){const p=map.latLngToContainerPoint(h.m),l=40+String(n).length*8;if(!libre(p.x-22,p.y-22,l+14,44)){if(!three)L.circleMarker(h.m,{renderer:kc,interactive:false,radius:map.getZoom()<DETAIL?3:4,color:'#fff',weight:1.5,fillColor:teint('--repere'),fillOpacity:1}).addTo(gP);continue}
