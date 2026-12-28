@@ -54,6 +54,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) ni en cascade de glace |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
+| `39-traces` | itinéraires partagés avec un groupe par le créateur et les administrateurs (trente au plus) ; le tracé envoyé et relu passe par `SOR.texteTrace` et `SOR.lireTrace` |
 | `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
 | `38-tiroir` | fiche qui coulisse sur téléphone (réduite, moitié, plein écran) : `TIR.mettre()` après avoir rempli et montré `#kl` |
