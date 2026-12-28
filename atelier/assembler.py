@@ -20,5 +20,9 @@ s = s.replace(T, T + '\n<link rel="manifest" href="manifest.webmanifest"><link r
 s = s.replace('Ouverte comme simple fichier, l’appli n’y a pas toujours accès.', 'Autorise la localisation pour ce site dans Chrome.')
 i = s.rindex('}</script></body>')
 s = s[:i] + "if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.Native)navigator.serviceWorker.register('sw.js').catch(()=>{});\n" + s[i:]
+# Les commentaires restent dans les sources : ils pèseraient 28 ko sur 450 à l'ouverture (PRODUIT.md)
+# Sauf dans src/partage.js, repris tel quel : outils/robot.py contrôle que la page contient bien celui du robot
+partage = lire(RACINE, 'src', 'partage.js')
+s = partage.join(re.sub(r'^[ \t]*//.*\n', '', x, flags=re.M) for x in s.split(partage))
 open(os.path.join(RACINE, 'index.html'), 'w', encoding='utf-8').write(s)
 print('index.html :', len(s), 'caractères')

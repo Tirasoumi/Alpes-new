@@ -2,13 +2,13 @@
  "version": 86,
  "natif": 1,
  "fichiers": {
-  "index.html": "8285f01322f809404e790618f6bcd81cba04dfb1bec5d67598597204b9d5d10c",
+  "index.html": "8cbb2ea89f60b67b2ef09dc2eb37c7dd302bbe5e535a1c9b598d9a18b8fe1fa7",
   "firebase.js": "fb1db907682d838db3bc286043f0021d870019d6ae0f2efcc85df083eee85f79",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "bcd9a4456c9f31af27c85565b74ac52d0fbf9348a732cb181503e17ee6edfa12",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "7801c237f74599c13a672c57697b9fd67aa684c879a31860fbf95c7737082949",
-  "mentions.html": "378f828f30a721534f795e3d0d03243cd65f415bde63cdaf70ccb85218102b4a",
+  "confidentialite.html": "032444193989b652e93e26b88c72537dc851b74e66f8320e0f60aa833a54fa90",
+  "mentions.html": "893622f44fab5f25ee2e7409fff6799ae52877d500e6ded7da14771e2831ae13",
   "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
   "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -28,7 +28,7 @@
     "Trace, enregistre et propose des sorties à raquettes, avec près de 600 itinéraires de Camptocamp. Ajoute-la dans tes activités.",
     "Le point bleu te suit. Dans l’appli Android, ton partage avec un groupe continue téléphone verrouillé.",
     "Quand les dates sont connues, la fiche met en avant ce que tu trouves aujourd’hui : refuge gardé, ou hors gardiennage.",
-    "Ouvre le bulletin officiel de chaque massif, et télécharge les itinéraires qui ont un tracé."
+    "En France, le bulletin d’avalanche complet s’ouvre en PDF. Et tu peux télécharger chaque itinéraire qui a un tracé."
    ]
   },
   {
@@ -148,13 +148,13 @@
   }
  ],
  "blobs": {
-  "index.html": "2555a1408355c2a4f69e498eed6cb5f9eb78c94b",
+  "index.html": "b5df6892be003caad1187b0cc4e69536e56dfed1",
   "firebase.js": "5feca9a3a7b234050107cf18f14ce9a509c56364",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "f9a94420db851de91c7f95be57f41d78bd3066cc",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "9e01d946c38fce342a23cfe5e8ed8061f7b184f8",
-  "mentions.html": "dc693b016f5658bbbe1e7481aadc20d41d1f69e2",
+  "confidentialite.html": "2859034e742064b32a133dfa612ea9767bc79257",
+  "mentions.html": "39d0aef947e7121c12494bbc6d86897630f94510",
   "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
   "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",
