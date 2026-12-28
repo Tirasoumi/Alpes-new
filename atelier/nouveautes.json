@@ -1,4 +1,10 @@
 {
+ "86": [
+  ["La raquette a sa place", "Trace, enregistre et propose des sorties à raquettes, avec près de 600 itinéraires de Camptocamp. Ajoute-la dans tes activités."],
+  ["Les positions bougent en direct", "Le point bleu te suit. Dans l’appli Android, ton partage avec un groupe continue téléphone verrouillé."],
+  ["Les pistes ouvertes de 63 stations", "Une piste fermée est en pointillé, avec son nom barré. L’appli en tient compte pour ton trajet à ski."],
+  ["Bulletins et tracés", "Ouvre le bulletin officiel de chaque massif, et télécharge les itinéraires qui ont un tracé."]
+ ],
  "85": [
   ["Le risque d’avalanche sur la carte", "Dans Fond de carte, « Avalanche par massif » colore chaque massif selon son niveau du jour. Touche un massif pour lire son bulletin."],
   ["Ton profil suit ton sport", "Touche un sport en haut du profil : le grand chiffre change. Touche ce chiffre pour en choisir un autre."],

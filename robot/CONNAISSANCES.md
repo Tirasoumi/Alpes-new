@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v85
+- Vérifié pour la version : v86
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `7d0a3e8292bb`
 
@@ -114,7 +114,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
-- À publier, raquettes : **concerné**. Nouvelle partie « raquettes », dossier `raquettes/`, même format. À lancer à la main après la publication (environ 25 min) ; avant, aucun itinéraire à raquettes ne s’affiche.
+- v86, raquettes : **concerné**. Nouvelle partie « raquettes », dossier `raquettes/`, même format. À lancer à la main après la publication (environ 25 min) ; avant, aucun itinéraire à raquettes ne s’affiche.
 - v85, textes de Camptocamp : **concerné**. `net` retire ce qui reste d'une mise en forme mal fermée (étoiles, soulignés, barres, cases vides, codes à la place d'un signe). Même format : la page nettoie aussi les textes déjà copiés, aucun passage à relancer. Calque « Avalanche par massif » : pas concerné, contours et bulletins sont lus en direct, un bulletin copié serait vite périmé. Profil par sport, page à tirer pour relire, chiffres du suivi, ouverture avec un réseau muet : pas concerné.
 - v84 : challenges de groupe choisis par le créateur : pas concerné.
 - v83 : activités depuis la carte, accès unique au profil, 1/25 000 en 3D, icône, graphique du suivi, satellite d’hiver : pas concerné.
