@@ -44,7 +44,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | --- | --- |
 | `00`, `01-style.css`, `02-corps.html` | thème jour et nuit, styles, structure de la page |
 | `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
-| `13` | compter l’utilisation : annonce, message quotidien, refus. Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
+| `13` | compter l’utilisation : annonce, message quotidien, refus. Avec le pseudo si la personne l’accepte (`suivis` dans la base). Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
 | `14` | ma position en direct : tout ce qui reçoit une position passe par `ICI.poser` ; `ICI.une` pour un départ |
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
