@@ -3,7 +3,11 @@ import { Capacitor, registerPlugin, WebView } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil'), Partage = registerPlugin('Partage');
+const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin('Appareil'), Partage = registerPlugin('Partage'), Barometre = registerPlugin('Barometre'), Sante = registerPlugin('Sante');
+
+// Dernière pression reçue du baromètre, tant qu'un suivi tourne
+let pression = null, suivis = 0;
+Barometre.addListener('pression', o => { pression = { p: o.p, t: Date.now() }; });
 
 // ---------- Mise à jour de la page sans nouvel APK ----------
 // La nouvelle page est rangée dans un dossier de l'appli, puis ouverte à l'essai. Android ne la retient que si elle a démarré ;
@@ -77,11 +81,14 @@ window.Native = {
   signOut: () => FirebaseAuthentication.signOut(),
   // Suivi GPS par un service au premier plan : il continue écran éteint. Rend la fonction d'arrêt.
   async suivre(suite, echec) {
+    if (!suivis++) Barometre.ecouter().catch(() => {});
+    const finir = () => { if (!--suivis) { pression = null; Barometre.arreter().catch(() => {}); } };
     const id = await Suivi.addWatcher(
       { backgroundTitle: 'Sortie en cours d’enregistrement', backgroundMessage: 'Touche pour revenir à GROSSECARTE.', requestPermissions: true, stale: false, distanceFilter: 0 },
-      (l, e) => { if (e) echec(e.code); else if (l) suite({ la: l.latitude, lo: l.longitude, acc: l.accuracy ?? 99, z: l.altitude, v: l.speed, t: l.time }); }
-    );
-    return () => Suivi.removeWatcher({ id }).catch(() => {});
+      (l, e) => { if (e) echec(e.code); else if (l) suite({ la: l.latitude, lo: l.longitude, acc: l.accuracy ?? 99, z: l.altitude, v: l.speed, t: l.time, hp: pression && Date.now() - pression.t < 10000 ? pression.p : null }); }
+    ).catch(e => { finir(); throw e; });
+    let fini = false;
+    return () => { if (fini) return; fini = true; finir(); return Suivi.removeWatcher({ id }).catch(() => {}); };
   },
   reglages: () => Suivi.openSettings(),
   notifications: () => Appareil.notifications().catch(() => {}),
@@ -92,7 +99,7 @@ window.Native = {
     adresse: async () => (await Appareil.adresse()).adresse,
     oublier: () => Appareil.oublier()
   },
-  // Ce qui a ouvert l'appli : { sortie: 'groupe/sortie' }, { fichier: File } ou { echec: true }. Rien n'est perdu si la page écoute tard
+  // Ce qui a ouvert l'appli : { sortie: 'groupe/sortie' }, { fichier: File }, { confidentialite: true } ou { echec: true }. Rien n'est perdu si la page écoute tard
   arrivee: suite => Appareil.addListener('arrivee', async o => {
     if (!o.fichier) return suite(o);
     try {
@@ -104,6 +111,13 @@ window.Native = {
   // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
   partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
   partager: (title, text, url) => Share.share({ title, text, url }),
+  // Sorties de la montre (Sante.java) : etat et relier rendent « absent », « granted », « denied » ou « default »
+  sante: {
+    etat: async () => (await Sante.etat()).etat,
+    relier: async () => (await Sante.relier()).etat,
+    lire: async depuis => (await Sante.lire({ depuis })).sorties,
+    reglages: () => Sante.reglages()
+  },
   // « Ouvrir avec » : pour les applis absentes de la liste de partage, comme Garmin Connect
   async ouvrirAvec(name, text) {
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });

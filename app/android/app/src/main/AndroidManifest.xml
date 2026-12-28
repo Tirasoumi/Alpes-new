@@ -45,6 +45,18 @@
 
         </activity>
 
+        <!-- « À quoi servent ces données ? », demandé par Santé Connect. Sans cette entrée, Android refuse l'accès -->
+        <activity-alias
+            android:name=".UsageSante"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -78,6 +90,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Reconnaître les sommets : l'image reste sur l'appareil -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Sorties de la montre (Santé Connect), en lecture seule -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_ELEVATION_GAINED" />
+    <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 </manifest>

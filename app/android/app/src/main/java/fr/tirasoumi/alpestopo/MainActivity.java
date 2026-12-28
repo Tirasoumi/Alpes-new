@@ -16,6 +16,8 @@ public class MainActivity extends BridgeActivity {
         reprise = savedInstanceState != null;
         registerPlugin(Appareil.class);
         registerPlugin(Partage.class);
+        registerPlugin(Barometre.class);
+        registerPlugin(Sante.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Bouton retour : ferme d'abord ce qui est ouvert dans la page, puis met l'appli en arrière-plan

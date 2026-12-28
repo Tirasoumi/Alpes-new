@@ -90,6 +90,11 @@ public class Appareil extends Plugin {
             arrive(new JSObject().put("sortie", sortie));
             return;
         }
+        // Santé Connect demande à quoi servent les données : la page sur les données personnelles répond
+        if ("android.intent.action.VIEW_PERMISSION_USAGE".equals(i.getAction())) {
+            arrive(new JSObject().put("confidentialite", true));
+            return;
+        }
         Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData()
             : Intent.ACTION_SEND.equals(i.getAction()) ? IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri.class) : null;
         // « content » seulement, et pas les nôtres : une autre appli ne doit pas nous faire lire nos propres fichiers
