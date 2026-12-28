@@ -43,7 +43,7 @@ async function osm(pbf) {
     for await (const l of createInterface({ input: createReadStream(join(tmp, 'f.opl')), crlfDelay: Infinity })) {
       const id = +l.slice(1, l.indexOf(' ') < 0 ? undefined : l.indexOf(' ')), F = {}; for (const c of l.split(' ').slice(1)) F[c[0]] = c.slice(1);
       const tags = {}; if (F.T) for (const kv of F.T.split(',')) { const i = kv.indexOf('='); tags[net(kv.slice(0, i))] = net(kv.slice(i + 1)) }
-      if (l[0] === 'n') { const n = { lat: +F.y, lon: +F.x }; N.set(id, n); const e = { type: 'node', id, tags, ...n }; if (P.estStation(e)) E.push(e) }
+      if (l[0] === 'n') { const n = { lat: +F.y, lon: +F.x }; N.set(id, n); const e = { type: 'node', id, tags, ...n }; if (P.estStation(e) || P.estCime(e)) E.push(e) }
       else if (l[0] === 'w') { const g = (F.N || '').split(',').map(n => N.get(+n.slice(1).split('x')[0])).filter(Boolean), b = g.reduce(grand, vide()), e = { type: 'way', id, tags, geometry: g, bounds: b }; if (g.length) W.set(id, b); if (P.estPiste(e) || P.estStation(e)) E.push(e) }
       else if (l[0] === 'r') { const members = (F.M || '').split(',').filter(Boolean).map(m => ({ type: { n: 'node', w: 'way', r: 'relation' }[m[0]], ref: +m.slice(1).split('@')[0] })), b = members.reduce((b, m) => grand(b, m.type === 'way' ? W.get(m.ref) : m.type === 'node' ? N.get(m.ref) : null), vide()), e = { type: 'relation', id, tags, members, ...(b.minlat < 90 ? { bounds: b } : {}) }; if (P.estPiste(e) || P.estStation(e)) E.push(e) }
     }
@@ -58,6 +58,10 @@ async function ski(I) {
   rmSync(join(D, 'ski'), { recursive: true, force: true });
   for (const [k, v] of plein) { cases.push(k); v.p.forEach(w => np.add(w.id)); v.r.forEach(w => nr.add(w.id)); ecrire(`ski/${k.replace('/', '-')}.json`, v) }
   const T = {}; for (const [k, v] of P.stations(E.filter(P.estStation), K)) if (v.length) T[k] = v; ecrire('stations.json', T);
+  // Sommets nommés, tirés des mêmes extraits. S'il en manque la moitié, la copie précédente reste
+  const C = P.cimes(E.filter(P.estCime)), nc = [...C.values()].flat().length, dc = I.cimes?.nombre || 0;
+  if (nc && nc >= dc / 2) { rmSync(join(D, 'cimes'), { recursive: true, force: true }); for (const [k, v] of C) ecrire(`cimes/${k.replace('/', '-')}.json`, v); I.cimes = { date: jour, cases: [...C.keys()].sort(), nombre: nc } }
+  dire(`Sommets : ${nc} nommés${nc && nc >= dc / 2 ? '' : `, au lieu de ${dc} : copie précédente gardée`}`);
   I.ski = { date: jour, cases: cases.sort(), trous: [], stations: Object.values(T).flat().length, st: jour };
   dire(`Ski : ${cases.length} carreaux, ${np.size} pistes, ${nr.size} remontées, ${I.ski.stations} stations`);
 }
@@ -222,10 +226,10 @@ async function topos(I) {
 }
 
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'cimes', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
 for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['raquettes', raquettes], ['courses', courses], ['topos', topos], ['cascades', cascades], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\`, \`stations.json\` et \`cimes/\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

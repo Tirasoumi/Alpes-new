@@ -1,0 +1,74 @@
+# Reconnaître les sommets : relief factice, noms visibles ou cachés, boussole d'Android et d'iPhone, calage au doigt, appareil photo refusé, sans position, sans copie du robot, sans réseau
+import os,sys
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t58.py')).read().split('\nwith sync_playwright')[0])
+import json,math,mapbox_vector_tile
+# Un plateau à 1 000 m et trois pointes : au nord 2 500 m (elle en cache une autre, plus loin), à l'est 3 000 m, au sud 1 800 m
+LA,LO=45.9,6.87;k=math.cos(math.radians(LA))*111195
+PICS=[('Pic <b>Nord</b>',LA+5000/111195,LO,2500),('Le Caché',LA+9000/111195,LO,2000),('Dent de l’Est',LA,LO+10000/k,3000),('Sans Altitude',LA-4000/111195,LO,1800)]
+def relief(z,x,y):
+  n=2**z;X=(x+(np.arange(256)+.5)/256)/n*360-180;Y=np.degrees(np.arctan(np.sinh(np.pi*(1-2*(y+(np.arange(256)+.5)/256)/n))));lo,la=np.meshgrid(X,Y);h=np.full((256,256),1000.)
+  for _,a,o,s in PICS:h=np.maximum(h,s-np.hypot((la-a)*111195,(lo-o)*k)*.9)
+  v=h+32768;q=io.BytesIO();Image.fromarray(np.dstack([v//256,v%256,(v%1)*256]).astype('uint8')).save(q,'PNG');return q.getvalue()
+CAS={'copie':True,'ofm':'oui','relief':True};DEM={};VU=[]
+def rt2(r):
+  u=r.request.url;m=re.search(r'terrarium/(\d+)/(\d+)/(\d+)',u)
+  if m:
+    if not CAS['relief']:return r.abort()
+    t=tuple(map(int,m.groups()));VU.append(t);DEM[t]=DEM.get(t) or relief(*t);return r.fulfill(body=DEM[t],content_type='image/png',headers=H)
+  if 'openfreemap' in u:
+    if CAS['ofm']=='panne':return r.fulfill(status=503,body='',headers=H)
+    m=re.search(r'/(\d+)/(\d+)/(\d+)\.pbf',u)
+    if not m:return r.fulfill(json={'tiles':['https://tiles.openfreemap.org/planet/x/{z}/{x}/{y}.pbf']},headers=H)
+    z,x,y=map(int,m.groups());n=2**z;F=[]
+    for nom,a,o,s in PICS:
+      X=(o+180)/360*n-x;Y=(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2*n-y
+      if 0<=X<1 and 0<=Y<1:F.append({'geometry':f'POINT({round(X*4096)} {round(Y*4096)})','properties':{'class':'peak','name':nom,'ele':s}})
+    return r.fulfill(body=mapbox_vector_tile.encode([{'name':'mountain_peak','features':F}],default_options={'y_coord_down':True}),headers=H)
+  if '/donnees/' in u:
+    if u.endswith('index.json') and CAS['copie']:return r.fulfill(json={'format':1,'cimes':{'date':'x','cases':['13/91','14/91']}},headers=H)
+    if 'cimes/' in u and CAS['copie']:c=re.search(r'cimes/(\d+)-(\d+)',u);return r.fulfill(json=[[n,a,o,0 if n=='Sans Altitude' else s] for n,a,o,s in PICS if (int(o*2),int(a*2))==tuple(map(int,c.groups()))],headers=H)
+    return r.fulfill(status=404,body='',headers=H)
+  return rt(r)
+with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-fake-device-for-media-stream'])
+  for TH,W,HA in [x for x in (('jour',390,800),('nuit',360,640)) if x[0] in sys.argv[1:] or not {'jour','nuit'}&set(sys.argv[1:])]:
+    N=[0]
+    def neuf(perm=('geolocation','camera'),geo=(LA,LO),cap=True):
+      global c,pg
+      c=b.new_context(viewport={'width':W,'height':HA},has_touch=True,device_scale_factor=2,permissions=list(perm),service_workers='block',**({'geolocation':{'latitude':geo[0],'longitude':geo[1],'accuracy':8}} if geo else {}));pg=c.new_page();pg.set_default_timeout(8000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2)
+      pg.goto('http://localhost:8124/version.json');pg.evaluate("([t,v])=>{localStorage['alpes.theme']=t;localStorage['alpes.view']=v;localStorage['alpes.pos.dem']='9'}",[TH,f'[{LA},{LO},13]']);pg.goto('http://localhost:8124/index.html');pg.wait_for_timeout(1500)
+    def ph(n):N[0]+=1;pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t113-{TH}-{N[0]:02d}-{n}.png')
+    noms=lambda:sorted(pg.evaluate("[...document.querySelectorAll('#pan b')].map(e=>e.textContent)"));pab=lambda:pg.inner_text('#pab').replace('\u202f',' ');cap=lambda:pg.inner_text('#pah')
+    def tenir(alpha,beta=90,gamma=0,iphone=None,n=40):
+      pg.evaluate("""async([a,b,g,i,n])=>{for(let k=0;k<n;k++){const e=new Event(i==null?'deviceorientationabsolute':'deviceorientation');Object.assign(e,{alpha:a,beta:b,gamma:g});if(i!=null)Object.assign(e,{webkitCompassHeading:i,webkitCompassAccuracy:10});dispatchEvent(e);await new Promise(r=>setTimeout(r,8))}}""",[alpha,beta,gamma,iphone,n]);pg.wait_for_timeout(500)
+    def pret():pg.wait_for_function("document.querySelector('#pah').textContent&&!/Calcul/.test(document.querySelector('#pab').textContent)",timeout=30000);pg.wait_for_timeout(700)
+    # Avec l'appareil photo et la boussole
+    neuf();r=pg.evaluate("(()=>{const r=cim.getBoundingClientRect(),n=nav.getBoundingClientRect();return[r.width>=44&&r.height>=44,r.bottom<n.top,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')?.id]})()");egal('bouton libre',r,[True,True,'cim']);ph('carte')
+    pg.click('#cim');pret();egal('image de l’appareil photo',pg.evaluate("!pav.hidden&&pav.videoWidth>0"),True);tenir(0);dit('boussole',pab(),'La boussole peut se tromper','OpenStreetMap')
+    egal('vers le nord, écart magnétique compris',cap(),'N 3°');egal('au nord : l’un visible, l’autre caché, texte neutralisé',noms(),['Pic <b>Nord</b>']);ph('nord')
+    tenir(270);egal('vers l’est',(cap(),noms()),('E 93°',['Dent de l’Est']))
+    # Le nom est à sa place : 3,3° à gauche du centre, à l'échelle de l'image
+    pt=pg.evaluate("(()=>{const r=document.querySelector('#pan button').getBoundingClientRect();return r.x+r.width/2})()");vw,vh=pg.evaluate("[pav.videoWidth,pav.videoHeight]");F=max(W/vw,HA/vh)*max(vw,vh)/2/math.tan(math.radians(33.5));egal('nom posé au bon endroit',abs(pt-(W/2-F*math.tan(math.radians(3.27))))<6,True)
+    tenir(270,60);egal('téléphone penché : même direction',cap(),'E 93°');tenir(270,90)
+    # Caler au doigt : 100 points vers la droite
+    pg.mouse.move(200,400);pg.mouse.down();pg.mouse.move(250,400);pg.mouse.move(300,400);pg.mouse.up();pg.wait_for_timeout(400);egal('calé au doigt',cap(),f'E {round(93.27-math.degrees(100/F))}°')
+    tenir(270);egal('le calage reste',cap(),f'E {round(93.27-math.degrees(100/F))}°')
+    pg.locator('#pan button').first.click();dit('fiche',pab(),'Dent de l’Est','3 000 m','10 km','à l’est');ph('fiche');egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#pano button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).length"),0)
+    pg.evaluate('retour()');egal('retour : la fiche se ferme',(pg.is_visible('#pano'),'Dent' in pab()),(True,False));pg.click('#paf');pg.wait_for_timeout(300);egal('dessin : caméra coupée',pg.evaluate("pav.srcObject===null&&pav.hidden"),True);ph('dessin')
+    tenir(180);dit('sans altitude',' '.join(noms()),'Sans Altitude');pg.locator('#pan button').first.click();dit('altitude inconnue dite',pab(),'Altitude inconnue','au sud')
+    pg.locator('#pab .k').click();pg.wait_for_timeout(500);egal('sur la carte',(pg.is_visible('#pano'),pg.inner_text('#msg')[:13]),(False,'Sans Altitude'));ph('sur-la-carte')
+    # Rouvrir : tout repart à zéro. Fermer pendant le calcul ne laisse rien
+    pg.click('#cim');pret();egal('dessin retenu',pg.is_visible('#pav'),False);pg.click('#pax');pg.click('#cim');pg.click('#pax');pg.wait_for_timeout(1500);egal('fermé',(pg.is_visible('#pano'),pg.evaluate("document.querySelectorAll('#pan button').length")),(False,0))
+    # Sans réseau : l'endroit déjà vu s'ouvre
+    pg.evaluate("localStorage['alpes.cim.vue']=''");CAS['relief']=False;pg.reload();pg.wait_for_timeout(1500);pg.click('#cim');pret();tenir(0);egal('déjà vu, sans réseau',noms(),['Pic <b>Nord</b>']);CAS['relief']=True
+    # iPhone : alpha part de n'importe où, la boussole est à part
+    pg.click('#pax');pg.click('#cim');pret();tenir(123,90,0,90,80);egal('iPhone vers l’est',cap(),'E 93°');c.close()
+    # Appareil photo refusé, pas de boussole
+    neuf(('geolocation',));pg.click('#cim');pret();dit('refus dit',pab(),'n’est pas autorisé','horizon dessiné','glisser');egal('tourné vers un sommet',len(noms())>0,True);ph('refus');x=cap();pg.focus('#pac');pg.keyboard.press('ArrowRight');pg.wait_for_timeout(200);egal('clavier',cap()!=x,True);c.close()
+    # Appli Android sans l'autorisation
+    neuf();pg.evaluate("window.Native={niveau:1}");pg.click('#cim');pret();dit('appli Android actuelle',pab(),'nouvelle version de l’appli Android');egal('pas de bouton Photo',pg.is_visible('#paf'),False);c.close()
+    # Sans position, puis depuis la carte ; relief en panne ; noms absents
+    CAS.update(copie=False,ofm='panne');neuf(('camera',),None);pg.click('#cim');pg.wait_for_timeout(1500);dit('sans position',pab(),'introuvable','Depuis la carte');ph('sans-position');CAS['relief']=False;pg.locator('#pab .k').click();pg.wait_for_function("/relief n/.test(pab.textContent)");CAS['relief']=True;pg.locator('#pab .k').click();pret();dit('noms absents dits',pab(),'milieu de la carte','n’ont pas pu se charger');ph('sans-noms');c.close()
+    CAS['ofm']='oui';neuf();pg.click('#cim');pret();tenir(0);egal('sans copie du robot : OpenFreeMap',noms(),['Pic <b>Nord</b>']);CAS['copie']=True;c.close()
+  print('tuiles de relief par horizon :',len(set(VU)));b.close()
+print('errors',er)
