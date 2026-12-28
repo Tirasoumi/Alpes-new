@@ -17,8 +17,11 @@ const NOMS = {
   thollon: 'Thollon-les-Mémises', tignes: 'Tignes', 'val-d-allos': 'Val d’Allos', 'val-d-arly': 'Val d’Arly', 'val-d-isere': 'Val d’Isère', 'val-thorens': 'Val Thorens', valberg: 'Valberg', valfrejus: 'Valfréjus',
   'le-lioran': 'Le Lioran', 'monts-jura': 'Monts Jura', 'les-rousses': 'Les Rousses', artouste: 'Artouste', luchon: 'Luchon', 'luz-ardiden': 'Luz Ardiden', mourtis: 'Le Mourtis', peyragudes: 'Peyragudes', piau: 'Piau-Engaly', 'porte-puymorens': 'Porté-Puymorens',
   'saint-lary': 'Saint-Lary', 'val-louron': 'Val Louron', metabief: 'Métabief', 'chastreix-sancy': 'Chastreix-Sancy', laguiole: 'Laguiole', 'mont-dore': 'Le Mont-Dore', 'super-besse': 'Super-Besse', gerardmer: 'Gérardmer', bresse: 'La Bresse', 'la-schlucht': 'La Schlucht', 'rouge-gazon': 'Le Rouge Gazon',
+  'sept-laux': 'Les Sept Laux', 'plaine-joux': 'Plaine-Joux',
   vars: 'Vars', risoul: 'Risoul', flaine: 'Flaine', samoens: 'Samoëns', morillon: 'Morillon', 'les-carroz': 'Les Carroz', sixt: 'Sixt', valloire: 'Valloire', valmeinier: 'Valmeinier', 'saint-sorlin': 'Saint-Sorlin', 'la-toussuire': 'La Toussuire', 'le-corbier': 'Le Corbier', 'saint-colomban': 'Saint-Colomban', 'les-saisies': 'Les Saisies', 'crest-voland': 'Crest-Voland',
 };
+// Restées sur l'ancien site de Lumiplan. Les autres y ont laissé une page figée depuis des mois (Alpe d'Huez, Orcières, Saint-Lary…) : ne pas les ajouter sans regarder leur date
+const ANCIEN = new Set(['sept-laux', 'plaine-joux']);
 // Les règles de comparaison des noms sont celles de la page, lues dans sa source
 const flat = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const PAGE = readFileSync(new URL('../atelier/page/39-itineraire-ski.js', import.meta.url), 'utf8'), ligne = d => PAGE.split('\n').find(l => l.startsWith(' ' + d));
@@ -39,7 +42,7 @@ for (const w of T) if (w.n) { const k = w.x + w.n; par.has(k) ? par.get(k).push(
 const B = [];
 for (const [id, nom] of Object.entries(NOMS)) {
   const f = `${BUL}/${id}.html`; if (!existsSync(f)) continue;
-  let O; try { O = lire(readFileSync(f, 'utf8'), { id, nom, url: '', min: 5 }); } catch { console.log(`${nom} : pas de bulletin lisible`); continue; }
+  let O; try { O = lire(readFileSync(f, 'utf8'), { id, nom, url: '', min: 5, ancien: ANCIEN.has(id) }); } catch { console.log(`${nom} : pas de bulletin lisible`); continue; }
   const cles = k => [...new Set(O[k].map(x => nomDe(k, x[0].split(' - ')[0])).filter(Boolean))], V = { p: cles('p'), r: cles('r') };
   const M = ['p', 'r'].flatMap(x => V[x].flatMap(n => (par.get(x + n) || []).map(w => ({ ...w, k: x + n }))));
   // Le cœur de la station : là où le plus de noms différents se retrouvent dans un rayon de 9 km
@@ -81,7 +84,7 @@ const S = pris.map(b => {
   const L = Z.get(b).sort((a, c) => a[0] - c[0] || a[1] - c[1]), R = [];
   for (const [y, x] of L) { const r = R[R.length - 1]; if (r && r[0] === y && r[3] === x) r[3]++; else R.push([y, x, y + 1, x + 1]); }
   const F = []; for (const r of R) { const o = F.find(f => f[2] === r[0] && f[1] === r[1] && f[3] === r[3]); if (o) o[2]++; else F.push(r); }
-  return { id: b.id, nom: b.nom, min: Math.max(5, Math.round((b.O.p.length + b.O.r.length) / 2)), z: F.map(r => [rond(r[0] * PAS[0]), rond(r[1] * PAS[1]), rond(r[2] * PAS[0]), rond(r[3] * PAS[1])]) };
+  return { id: b.id, nom: b.nom, ...(ANCIEN.has(b.id) ? { ancien: 1 } : {}), min: Math.max(5, Math.round((b.O.p.length + b.O.r.length) / 2)), z: F.map(r => [rond(r[0] * PAS[0]), rond(r[1] * PAS[1]), rond(r[2] * PAS[0]), rond(r[3] * PAS[1])]) };
 }).filter(s => s.z.length).sort((a, b) => a.id < b.id ? -1 : 1);
 writeFileSync(new URL('../robot/stations-ski.json', import.meta.url), '[\n' + S.map(s => JSON.stringify(s)).join(',\n') + '\n]\n');
 console.log(`${S.length} stations, ${S.reduce((n, s) => n + s.z.length, 0)} rectangles`);
