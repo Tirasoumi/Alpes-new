@@ -23,5 +23,6 @@ printf '%s\n' ${@:-$(ls t*.py | sed "s/^t//;s/\.py$//" | sort -n)} | xargs -P "$
 for t in $(sort "$R1"); do un "$t" " (échec à plusieurs, réussi seul : à surveiller)" || rate=1; done; rm -f "$R1"
 cd ../..
 if command -v osmium >/dev/null; then osmium cat atelier/tests/robot.osm -o /tmp/e.osm.pbf --overwrite; node atelier/tests/robot.mjs > /tmp/essais/robot.txt 2>&1 && echo "robot $(grep -c 'sortie' /tmp/essais/robot.txt) passages" || rate=1; else echo "robot : osmium absent (apt-get install osmium-tool), test sauté"; fi
+node atelier/tests/saisons.mjs > /tmp/essais/saisons.txt 2>&1 && echo "dates de garde des refuges errors []" || { echo "dates de garde des refuges en échec"; rate=1; }
 node atelier/tests/robot-escalade.mjs > /tmp/essais/robot-escalade.txt 2>&1 && echo "robot escalade $(grep -c "^ok" /tmp/essais/robot-escalade.txt) contrôles" || { echo "robot escalade en échec"; rate=1; }
 exit $rate

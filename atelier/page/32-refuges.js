@@ -29,6 +29,48 @@ const analyser=(t,unique)=>{const B={g:{},h:{}},H=[];let ctx='g',suite=false,non
    for(const[k,[,,x]]of Object.entries(MATOS)){if(!x)continue;for(const m of f.matchAll(x)){const av=f.slice(0,m.index),v=!(NON.test(av)||APPORTER.test(av)||APRES.test(f.slice(m.index+m[0].length)));if(k==='chien'&&v&&!/accept|admis|autoris|bienvenu/i.test(f))continue;B[c][k]=k in B[c]&&B[c][k]!==v?null:v}}}
   suite=/:\s*\**\s*$/.test(l)||suite&&/^\s*[-•*]/.test(l)}
  return{...B,H:[...new Set(H)],hiver:non&&!np?false:oui?true:null,np}};
+// ----- Gardé en ce moment ? Les dates écrites dans la fiche, comparées au jour voulu -----
+// Rend 'g' (gardé), 'h' (hors gardiennage) ou null, avec la phrase qui le dit. Dates absentes, contradictoires ou trop proches du changement : null, on ne devine pas
+const SAISONS=(()=>{const J=(m,j)=>(m-1)*31+j,AN=372,plat=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘`]/g,"'").toLowerCase().replace(/\b(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?=\d)/g,'').replace(/\bw\.?-?e\b\.?/g,'week-end');
+ const M=['janv','fev','mars','avr','mai','juin','juil','aout','sept','oct','nov','dec'],MM="(janv(?:ier)?|fev(?:rier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|aout|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|dec(?:embre)?)\\b\\.?";
+ const B=`(?:(debut|mi|milieu|fin|courant)?[\\s-]*(?:du mois |mois )?(?:de |d')?(?:(\\d{1,2})(?:er)?\\s+)?${MM}(?:\\s+(20\\d\\d))?|(\\d{1,2})[/.](\\d{1,2})(?:[/.](?:20)?(\\d\\d))?(?![\\d/]))`,X=`${B}(?:\\s*(?:,|ou|/|-)\\s*${B})?`,LA="(?:la |le |les )?",RX=()=>new RegExp(`(?<![a-z\\d])${X}\\s*(?:(?:,\\s*)?(?:jusqu'\\s*)?(?:a|au|aux|en)\\s+${LA}(?:la )?|[-–—>→]+\\s*${LA})${X}`,'g');
+ // Une date écrite, en premier et dernier jour possibles : « mi-juin » va du 11 au 20, « de juin » du 1er au 15
+ const borne=(g,an,fin)=>{const[q,j,m,y,j2,m2,y2]=g;let mo,d;if(m){mo=M.findIndex(x=>new RegExp('^'+x).test(m))+1;d=+j||0}else if(m2){mo=+m2;d=+j2}else return null;if(mo<1||mo>12||d>31)return null;const a=y?+y:y2?2000+ +y2:0,f=d?(a===an?0:a?15:7):0;return d?[J(mo,d)-f,J(mo,d)+f]:q==='debut'?[J(mo,1),J(mo,10)]:q==='mi'||q==='milieu'?[J(mo,11),J(mo,20)]:q==='fin'?[J(mo,21),J(mo,31)]:fin?[J(mo,15),J(mo,31)]:[J(mo,1),J(mo,15)]};
+ const MOIS2=new RegExp(`(?<!(?:a|au|debut|fin|mi)[ -])\\b${MM}\\s*(?:/|,|et)\\s*${MM}`,'g');
+ const union=(a,b)=>!a?null:!b?a:[a[0],b[1]<a[0]?b[1]+AN:b[1]];
+ const entre=(t,a,b)=>{const n=(((b-a)%AN)+AN)%AN;return(((t-a)%AN)+AN)%AN<=n};
+ // Dedans, dehors, ou trop près du bord pour le dire
+ const place=(t,[a,b])=>{if(entre(t,a[0],a[1])||entre(t,b[0],b[1]))return'bord';return entre(t,a[1],b[0])?'dans':'hors'};
+ const ETE=[[J(6,1),J(7,5)],[J(9,1),J(9,30)]],PRI=[[J(3,1),J(4,10)],[J(5,1),J(6,10)]],HIV=[[J(12,1),J(1,10)],[J(3,10),J(4,20)]];
+ const H=/hors[\s-]*(?:periodes?|saison|gard)|non[\s-]*gard|pas (?:de )?gard|sans gard|(?:refuge|local|partie|salle|dortoir|abri|chambre)s?\s+(?:d'\s*)?hiver|\bferm(?:e|ee|es|eture)\b/g,G=/(?<!hors[\s-]*)(?<!hors periodes? de )(?<!non[\s-]*)(?<!pas (?:de )?)(?<!sans )\bgard(?:e|ee|iennage|ienne|iennee)s?\b|\bouvert(?:e|ure)?\b|\bgardien (?:present|sur place)/g,FLOU=/week[\s-]*end|sur (?:demande|reservation)|\broute|piste|telepherique|telecabine|navette|\btrain\b|\bbus\b|parking|tarif|\bgroupes?\b|selon la meteo/;
+ const dernier=(x,t)=>Math.max(-1,...[...t.matchAll(x)].map(m=>m.index));
+ // textes : [texte, vrai si tout le texte parle du gardiennage]
+ return(textes,date=new Date())=>{const t=J(date.getMonth()+1,date.getDate()),an=date.getFullYear(),V=[];
+  for(const[T,sur]of textes){let titre='';for(const l of String(T||'').split(/\n|(?<=[a-zà-ÿ)\d][.!?;])\s+(?=[A-ZÉÈÀÂÊÎÔ*(])/)){if(!l.trim())continue;const p=plat(l).replace(MOIS2,'$1 a $2'),dit=l.replace(/^[-•*#\s]+/,'').replace(/[*\s]+$/,'');
+   // Un intertitre (« Dates de gardiennage : ») vaut pour la liste qui le suit
+   if(/:[*\s]*$/.test(l)&&!/\d/.test(l.replace(/20\d\d/,''))){if(H.test(p)||G.test(p)){H.lastIndex=G.lastIndex=0;titre=p}else if(!/printemps|ete\b|estival|hiver/.test(p))titre='';H.lastIndex=G.lastIndex=0;if(/printemps|estival|hivernal|\bete\b/.test(p))continue}else if(!/^\s*[-•*>]/.test(l))titre='';
+   let fin=0,de='',vu=false,reste=p;
+   for(const m of p.matchAll(RX())){const g=m.slice(1),a=union(borne(g.slice(0,7),an),borne(g.slice(7,14),an)),b=union(borne(g.slice(14,21),an,1),borne(g.slice(21,28),an,1));if(!a||!b)continue;const av=(fin?'':titre+' ')+p.slice(fin,m.index),ap=p.slice(m.index+m[0].length).split(/[,;.(]/)[0].replace(/^\s*(?:ou|et|puis|hors|selon|\+)\b.*$|^\s*\+.*$/,'');fin=m.index+m[0].length;reste=reste.slice(0,m.index)+' '.repeat(m[0].length)+reste.slice(fin);
+    let h=dernier(H,av),k=dernier(G,av);const HI="(?:refuge|local|partie|salle|dortoir|abri|chambre)s?\\s+(?:d'\\s*)?hiver",lh=new RegExp(HI).test(av);
+    if(new RegExp(HI+"[^,;.(]{0,25}\\bferm").test(av))de='g';else if(/\bferm/.test(av)&&dernier(/\bferm/g,av)>dernier(/\bgard/g,av)||lh&&k>h&&/ouvert/.test(av.slice(k,k+7)))de='h';else if(h>=0||k>=0)de=h>k?'h':'g';else if(!de){h=ap.search(H);k=ap.search(G);de=h>=0&&(k<0||h<=k)?'h':k>=0||sur?'g':''}
+    if(!de)continue;vu=true;V.push({s:FLOU.test(av.split(/[,;]/).pop()+' '+ap)?'x':de,w:place(t,[a,b]),dit})}
+   // « à partir de mi-juin », sans date de fin : on ne sait pas quand ça s'arrête
+   if(vu||G.test(p)){G.lastIndex=0;for(const m of reste.matchAll(new RegExp(`(?:a partir|des|depuis) (?:de |du |d'|la |le )*${B}`,'g'))){const w=borne(m.slice(1),an);if(w&&!/20[01]\d|202[0-5]/.test(m[0])&&entre(t,w[0]-7,w[0]+150)){vu=true;V.push({s:'x',w:'bord',dit})}}}G.lastIndex=0;
+   const hors=dernier(H,reste)>=0;
+   if(vu){// Le reste de la phrase parle d'une autre saison ou d'un autre mois : tant qu'on y est, on ne conclut pas
+    if(!hors)for(const[x,w]of[[/printemps/,PRI],[/\bhiver\b/,HIV]])if(x.test(reste)&&place(t,w)!=='hors')V.push({s:'x',w:'bord',dit});
+    for(const m of reste.matchAll(new RegExp('\\b'+MM,'g'))){const mo=M.findIndex(x=>m[1].startsWith(x))+1;if(entre(t,J(mo,1)-7,J(mo,31)+7))V.push({s:'x',w:'bord',dit})}continue}
+   if(/\bgard[^,;.]*vacances (?:de )?noel/.test(p)&&entre(t,J(12,15),J(1,10)))V.push({s:'x',w:'bord',dit});
+   const c=p.match(/\bgard(?:e|ienne)e?\b[^,;.]{0,30}?(?:toute l'annee|a l'annee|en permanence)/);if(c&&!/(?:non|pas) gard|mois|hiver|\bete\b/.test(p)){V.push({s:'g',w:'dans',dit});continue}
+   const s=(p.match(/(?<!non[\s-]*)(?<!pas )\bgard(?:e|ienne)e?\b(?: \([^)]*\))?(?: (?:uniquement|seulement|que))? (?:en |l'|au |pendant |a |d')[^;.]*/)||p.match(/\bgardiennage\s*[:,]\s*(?:printemps|ete|hiver)[^;.]*/)||(sur&&!/abri|non garde|toute l'annee/.test(p)?[p]:[]))[0];if(!s||FLOU.test(s)||/station|hiver sur/.test(s))continue;
+   for(const[x,w]of[[/\bete\b|estival/,ETE],[/printemps/,PRI],[/\bhiver/,HIV]])if(x.test(s)&&!/(?:refuge|local|abri)\s+(?:d'\s*)?hiver/.test(s))V.push({s:'g',w:place(t,w),dit})}}
+  if(!V.length)return{s:null,dit:''};
+  const dans=x=>V.find(v=>v.s===x&&v.w==='dans'),g=dans('g'),h=dans('h'),x=V.find(v=>v.s==='x'&&v.w!=='hors'),bord=V.find(v=>v.w==='bord');
+  if(g&&h||bord||x&&!g)return{s:null,dit:(bord||x||g).dit,pres:true};if(g)return{s:'g',dit:g.dit};if(h)return{s:'h',dit:h.dit};const q=V.find(v=>v.s==='g');
+  // Des dates de garde qui sautent juillet ou août : il en manque sûrement une partie
+  if(q&&t>=J(7,1)&&t<=J(8,31))return{s:null,dit:q.dit,pres:true};return q?{s:'h',dit:q.dit}:{s:null,dit:V[0].dit}}})();
+// Met en avant le bloc d'équipement de la période en cours
+const ENCE=b=>{b.classList.add('ecm');b.querySelector('h3').firstChild.after(el('b',{},'En ce moment'));return b};
 // Site officiel et réservation, tirés des adresses de la fiche
 const adresses=t=>{const L=[];for(const l of t.split('\n'))for(const m of l.matchAll(/https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"]/g))L.push({u:m[0],l,h:SAIH.test(l)||/-hg\b/.test(m[0]),r:/r[ée]serv|resa\b|booking/i.test(m[0])||/r[ée]serv/i.test(l)&&!/site officiel/i.test(l)});const sur=x=>!/facebook|instagram|youtu|refuges\.info|openstreetmap|google\.|wikipedia|camptocamp|gazzett|ledauphine|\.pdf$/i.test(x.u),S=L.filter(x=>sur(x)&&!x.h);return{site:(S.find(x=>/site (?:officiel|internet|web)|site\s*:/i.test(x.l)&&!x.r)||S.find(x=>!x.r))?.u,resa:S.find(x=>x.r)?.u}};
 const REF=(()=>{
@@ -82,7 +124,11 @@ const REF=(()=>{
   const T=['proprio','acces','remarque'].map(k=>q[k]).filter(x=>x&&net(x.valeur)).map(x=>bloc(x.nom||'',net(x.valeur))),K=[...d.c].sort((a,b)=>String(b.date_commentaire||'').localeCompare(a.date_commentaire||'')).map(c=>({t:net(c.texte_commentaire),a:net(c.auteur_commentaire)||'Anonyme',j:jour(c.date_commentaire),r:c['photo-reduite'],g:c['photo-originale']||c['photo-reduite']})),F=K.filter(c=>c.r),M=K.filter(c=>c.t);
   const com=c=>bloc('',c.t,el('small',{},[c.a,c.j].filter(Boolean).join(', '))),liste=el('div',{},...M.slice(0,3).map(com)),plus=M.length>3?[el('button',{type:'button',className:'rm',onclick:e=>{e.currentTarget.remove();liste.append(...M.slice(3).map(com))}},M.length===4?'Voir l’autre commentaire':`Voir les ${M.length-3} autres commentaires`)]:[];
   const lien=(u,t,c='')=>el('a',{href:u,target:'_blank',rel:'noopener',className:c},t),site=W.site||(/^https?:\/\//.test(J?.h.u||'')?J.h.u:''),B=[site?lien(site,'Site officiel ↗','k'):lien(o.u||`${HOTE}/point/${o.i}`,'Fiche Refuges.info ↗','k'),...(W.resa?[lien(W.resa,'Réserver ↗')]:[])],pl=n=>+n?`${n} couchage${n>1?'s':''}`:'',mur=vrai(ic.manque_un_mur?.valeur)?[el('p',{},'Attention : il manque un mur.')]:[];
+  // Les dates viennent de Refuges.info, sinon de Camptocamp. Même calcul pour la date d'un passage publié (34-communaute.js)
+  const dates=j=>{const D=j||new Date(),a=SAISONS([[txt[1]],[txt[0]]],D),b=a.dit?a:SAISONS([[J?.h.o,true]],D);return{...b,c2c:!a.dit}};o.quand=o.t===10&&!mort(o)?dates:null;const Q=o.quand?.(),cite=t=>{if(t.length<=170)return t;const k=Math.max(0,t.search(/\d ?(?:janv|f[ée]v|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)|\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|[ée]t[ée]|hiver|printemps)\b/i)-70);return(k?'…'+t.slice(k).replace(/^\S*\s/,''):t).slice(0,170).replace(/\s\S*$/,'')+'…'};
+  const quand=!Q?[]:[el('p',{className:'qd'},...(Q.s?[]:[el('b',{},Q.pres?'Pas sûr qu’il soit gardé en ce moment.':'Gardé en ce moment ? La fiche ne donne pas de dates claires.'),' Appelle le refuge avant de partir.']),...(Q.dit?[(Q.s?'':' ')+`D’après ${Q.c2c?'Camptocamp':'la fiche'} : « ${cite(Q.dit)} »`]:[]))];
   const E=o.t===10?[equip('Gardiennage',A.g,pl(o.p),['couv','eau','douche','wc','repas','elec','wifi','cb','chien']),equip('Hors gardiennage',A.hiver===false?{}:A.h,A.hiver===false?'':pl(A.np),A.hiver?['couv','mat','eau','wc','cuis','gaz','poele','bois']:[],el('p',{},el('b',{},A.hiver===false?'Pas de refuge d’hiver.':A.hiver?'Refuge d’hiver : oui.':'Refuge d’hiver : non précisé dans la fiche.')),...A.H.slice(0,4).map(t=>el('p',{},...texte('« '+t.replace(/^[-•*\s]+/,'')+' »'))))]:[equip(o.t===7?'Équipements, sans gardien':'Équipements',A.g,pl(o.p),['couv','mat','eau','wc','cuis','gaz','poele','bois'],...mur)];
+  if(Q?.s){const b=ENCE(E[Q.s==='g'?0:1]);if(Q.s==='h')E.reverse();b.querySelector('h3').after(...quand)}else E.unshift(...quand);
   const zone=el('div',{},el('small',{style:'margin:8px 4px'},'Recherche des sommets et des itinéraires autour…'));
   carte(o,el('div',{className:'ra'},...B),...(F.length?[el('div',{className:'rp'},...F.map(c=>el('a',{href:HOTE+c.g,target:'_blank',rel:'noopener'},el('img',{src:HOTE+c.r,alt:c.t?c.t.slice(0,120):'Photo de '+o.n,loading:'lazy'}),el('small',{},`© ${c.a}${c.j?', '+c.j.slice(3):''}`))))]:[]),...E,...courses(J),zone,...T,...(M.length?[el('div',{className:'rt'},el('h3',{},M.length>1?`Commentaires (${M.length})`:'Commentaire')),liste,...plus]:[]),lignes([['Position',`${o.m[0].toFixed(5)}, ${o.m[1].toFixed(5)}`],['Fiche à jour au',jour(q.date?.derniere_modif||q.date?.creation)]]),...credit(o,vieux));
   autour(o).then(N=>zone.isConnected&&zone.replaceWith(...N))};
