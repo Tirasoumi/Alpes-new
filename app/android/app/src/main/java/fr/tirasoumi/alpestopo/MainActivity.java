@@ -8,8 +8,12 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    // Vrai si Android rouvre l'appli qu'il avait fermée : la demande de départ a déjà été traitée (Appareil)
+    static boolean reprise;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        reprise = savedInstanceState != null;
         registerPlugin(Appareil.class);
         registerPlugin(Partage.class);
         super.onCreate(savedInstanceState);

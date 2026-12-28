@@ -1,5 +1,5 @@
 // Fonctions propres à l'appli installée (Capacitor). Absent de la version web.
-import { registerPlugin, WebView } from '@capacitor/core';
+import { Capacitor, registerPlugin, WebView } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -46,6 +46,7 @@ const en64 = octets => new Promise((ok, non) => {
 window.Native = {
   // À augmenter à chaque nouveauté Android dont la page dépend, avec NATIF dans atelier/version.py
   niveau: 2,
+  photo: true, // l'autorisation de l'appareil photo est dans AndroidManifest.xml
   maj: {
     verdict: verdict().catch(() => null),
     // fichiers : { nom: octets }, déjà contrôlés. La page est rechargée juste après.
@@ -84,9 +85,30 @@ window.Native = {
   },
   reglages: () => Suivi.openSettings(),
   notifications: () => Appareil.notifications().catch(() => {}),
+  // Annonces de sorties, appli fermée comprise (Messages.java). permission et demander rendent « granted », « denied » ou « default »
+  messages: {
+    permission: async () => (await Appareil.permission()).etat,
+    demander: async () => (await Appareil.notifications()).etat,
+    adresse: async () => (await Appareil.adresse()).adresse,
+    oublier: () => Appareil.oublier()
+  },
+  // Ce qui a ouvert l'appli : { sortie: 'groupe/sortie' }, { fichier: File } ou { echec: true }. Rien n'est perdu si la page écoute tard
+  arrivee: suite => Appareil.addListener('arrivee', async o => {
+    if (!o.fichier) return suite(o);
+    try {
+      const r = await fetch(Capacitor.convertFileSrc(o.fichier));
+      if (!r.ok) throw new Error('fichier illisible');
+      suite({ fichier: new File([await r.blob()], o.nom || 'Tracé importé.gpx') });
+    } catch { suite({ echec: true }); }
+  }),
   // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
   partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
   partager: (title, text, url) => Share.share({ title, text, url }),
+  // « Ouvrir avec » : pour les applis absentes de la liste de partage, comme Garmin Connect
+  async ouvrirAvec(name, text) {
+    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    await Appareil.ouvrirAvec({ uri, titre: 'Ouvrir le GPX avec' });
+  },
   async share(name, text) {
     const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
     await Share.share({ title: name, files: [uri], dialogTitle: 'Enregistrer ou partager le GPX' });

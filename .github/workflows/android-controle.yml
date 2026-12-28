@@ -26,4 +26,6 @@ jobs:
       - working-directory: app/android
         run: |
           chmod +x gradlew
-          ./gradlew :app:compileReleaseJavaWithJavac --no-daemon --console=plain
+          ./gradlew :app:compileReleaseJavaWithJavac :app:processReleaseResources :app:lintVitalRelease --no-daemon --console=plain
+      - name: Manifeste réuni (autorisations, services)
+        run: find app/android/app/build/intermediates/merged_manifest* -name AndroidManifest.xml | head -1 | xargs grep -E "uses-permission|<service|<activity|<receiver|mimeType|auto_init" -A2

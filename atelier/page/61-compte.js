@@ -1,8 +1,8 @@
 // ---------- Compte ----------
 const FIREBASE={apiKey:'AIzaSyCtzILpnTS-CPbhWSSNfotZo5FKuZL-UKI',authDomain:'alpes-topo.firebaseapp.com',projectId:'alpes-topo',storageBucket:'alpes-topo.firebasestorage.app',messagingSenderId:'241111335372',appId:'1:241111335372:web:8a34b3687856581fb89d69'};
-let stops=[];
+let stops=[],connu;const compteConnu=new Promise(f=>connu=f);
 const pour=async k=>{for(const p of[...local[k]]){if(!local[k].includes(p))continue;const q=remote[k].find(x=>x.id===p.id);if(!q||(p.maj||0)>(q.maj||0))await cloud.put(k,p);writeLocal(k,local[k].filter(x=>x.id!==p.id))}};
-const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();NOTIF.compte();SUI.compte();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];remote.seances=[];
+const onUser=u=>{stops.forEach(f=>f());stops=[];user=u;AVIS.compte();GR.compte();POS.compte();RES.compte();MOI.compte();SOR.compte();NOTIF.compte();SUI.compte();connu();remote.points=[];remote.routes=[];remote.folders=[];remote.prefs=[];remote.seances=[];
  $('in').disabled=false;$('ao').hidden=!!u;$('ai').hidden=!u;
  if(!u){$('at').textContent='Pour choisir tes activités et retrouver tes points et itinéraires sur tous tes appareils.';$('wel').hidden=true;return lists()}
  const n=local.points.length+local.routes.length+local.seances.length;
@@ -42,5 +42,7 @@ if(tracing){trace(true);say('Tracé en cours retrouvé.',4000)}else draw();ENR.r
 // Une fois par appareil : ce que l'appli ne sait pas, avant de s'en servir. L'augmenter si le texte change vraiment
 if(store.get('averti')!=='1'){$('sec').hidden=false;$('sek').focus({preventScroll:true})}$('sek').onclick=()=>{store.set('averti','1');$('sec').hidden=true};
 setTimeout(ICI.debut,3500);
+// Appli Android ouverte par l'annonce d'une sortie ou par un fichier GPX. La sortie attend de savoir qui est connecté
+window.Native?.arrivee?.(o=>o.sortie?compteConnu.then(()=>{location.hash='#sortie='+o.sortie}):gpxRecu(o.fichier));
 MAJ.demarre(); // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
 }</script></body></html>

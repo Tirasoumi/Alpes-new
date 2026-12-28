@@ -267,14 +267,14 @@ export const suivreAnnonces = (next, etat) => {
   return () => { fini = true; S.forEach(f => f()); };
 };
 // ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
-const notif = () => doc(col('moi'), 'notif'), adresse = async () => getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
+const notif = () => doc(col('moi'), 'notif'), adresse = async () => window.Native?.messages ? Native.messages.adresse() : getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
 export const mesAlertes = async () => { const d = await getDoc(notif()); return d.exists() ? { g: d.data().g || [], j: Object.keys(d.data().j || {}) } : { g: [], j: [] }; };
 // L'adresse peut changer : avant, celle d'hier, est alors remplacée
 export const inscrireAppareil = async avant => {
-  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
+  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: window.Native ? 'android' : 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
 };
 export const alerter = (g, oui) => setDoc(notif(), { g: oui ? arrayUnion(g) : arrayRemove(g) }, { merge: true });
-export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await deleteToken(getMessaging(appli)).catch(() => {}); };
+export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await (window.Native?.messages ? Native.messages.oublier() : deleteToken(getMessaging(appli))).catch(() => {}); };
 // Demande au script de prévenir le groupe. Envoyé en texte simple : ce serveur ne répond pas aux demandes préalables des navigateurs
 export const envoyerAlerte = async (url, g, s) => (await fetch(url, { method: 'POST', body: JSON.stringify({ jeton: await auth.currentUser.getIdToken(), g, s }), signal: AbortSignal.timeout(30000) })).json();
 // ----- Suivi de l'utilisation. « mesures/<jour>/envois » : un message par appareil et par jour ; « mesures/<jour> » : le total du jour -----
