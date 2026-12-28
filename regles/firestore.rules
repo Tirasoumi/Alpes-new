@@ -148,7 +148,7 @@ service cloud.firestore {
           && (request.resource.data.e != 0 || request.resource.data.f.size() == 0 && request.resource.data.a.size() == 0 && request.resource.data.c.size() == 0 && request.resource.data.get('x', 0) == 0)
           && request.resource.data.get('s', '') in ['', 'pas', 's7', 's8', 's9', 's10', 's11', 's12', 's13']
           && request.resource.data.get('x', 0) is int && request.resource.data.get('x', 0) >= 0 && request.resource.data.get('x', 0) <= 9999
-          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'gro', 'sor', 'par', 'cla'])
+          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'cim', 'gro', 'sor', 'par', 'cla'])
           && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq'])
           && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro'])
           && nb(request.resource.data.c, 'cpt') && nb(request.resource.data.c, 'iti') && nb(request.resource.data.c, 'pts') && nb(request.resource.data.c, 'gps') && nb(request.resource.data.c, 'ref') && nb(request.resource.data.c, 'sor') && nb(request.resource.data.c, 'gro');

@@ -15,9 +15,14 @@ jobs:
     timeout-minutes: 30
     env:
       APP_BUILD: ${{ github.run_number }}
-      ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+      # Depuis une branche (APK d'essai) : jamais de clé, donc jamais de lien public, seulement « a-signer »
+      ANDROID_KEY: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEY || '' }}
     steps:
       - uses: actions/checkout@v4
+      # Les branches n'envoient pas la page fabriquée : on la refait ici. Sur main, on contrôle celle qui est en ligne
+      - name: Page web d'une branche
+        if: github.ref != 'refs/heads/main'
+        run: atelier/fabriquer.sh
       - name: Charte graphique et accord avec le robot
         run: python3 outils/charte.py && python3 outils/robot.py
       - uses: actions/setup-node@v4

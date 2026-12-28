@@ -35,7 +35,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `robot/bera.mjs`, `.github/workflows/bera.yml` | copie quotidienne des bulletins d'avalanche (PDF de Météo-France) ; essayé par `atelier/tests/robot-bera.mjs` |
-| `app/` | enveloppe Android (Capacitor) |
+| `app/` | enveloppe Android (Capacitor). `Appareil.java` : notifications, ouverture par une annonce ou un GPX ; `Messages.java` : annonce des sorties ; `Partage*.java`, `Envoi.java` : position partagée ; `Barometre.java`, `Sante*.java`. `.github/workflows/android-controle.yml` compile et contrôle chaque branche, sans APK |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
 
 Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms : un seul script, tout est partagé entre eux. Un nom déclaré deux fois casse la page.
@@ -63,12 +63,14 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
 | `39-glace` | cascade de glace : choisir une cascade, secteurs sur la carte, fiche avec danger et description (sorties publiées : `34`) |
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
+| `41-montre` | sorties de la montre lues dans Santé Connect (`Sante.java`, Android 14 et plus) : à ajouter une par une dans « Mes sorties », jamais dans un classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp ; avalanche : bulletin d’un massif, calque des massifs (`BER`) |
 | `52` | tirer vers le bas pour relire une page qui lit des données en ligne : sa clé va dans `OUI` |
+| `53` | reconnaître les sommets : appareil photo ou horizon dessiné, boussole, calage au doigt. Ce qui se voit est calculé dans `src/calc.js` (`horizon`, `enVue`) ; noms dans `cimes/` (robot) |
 | `60`, `61` | import GPX, compte |
 
 ## Fabriquer, tester, publier
@@ -77,6 +79,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 - `atelier/tests/lancer.sh` lance tout, trois tests à la fois (5 à 15 min selon la machine, à lancer en arrière-plan) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
 - `python3 atelier/tests/vitesse.py` mesure l’ouverture de l’appli et la compare aux objectifs de `PRODUIT.md` (40 s). À lancer avant chaque publication.
 - `maplibre-gl.js` est MapLibre 5.24.2 avec une correction à nous (chercher « GROSSECARTE » dedans, essayée par `t102.py`) : la refaire si on le met à jour.
+- Nouvel APK (seulement si Thibault le demande) : augmenter `niveau` dans `src/native.js` avant de le fabriquer, à chaque fois. Une fois l’APK sur le lien des amis, avec son accord, et pas avant : mettre ce niveau, la taille et ce qu’il apporte dans `atelier/apk.json`, puis publier. L’appli affiche alors « Nouvelle APK à installer ».
 - `.github/workflows/essai-maj.yml` (à lancer à la main) installe l’APK des amis sur un Android simulé, met à jour, ferme et rouvre l’appli. À lancer sur la branche avant de publier un changement de `44-mise-a-jour.js` ou `src/native.js`. `atelier/tests/native-apk82.js` est la partie Android de cet APK, avec son défaut connu.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
 - À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre, chacune avec un titre et une explication simples : titres avant l’installation, explications après, dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.

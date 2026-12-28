@@ -25,7 +25,7 @@ const MESURE=(()=>{const vide=()=>({f:[],a:[],c:{},x:0}),jour=()=>new Date().toL
   try{const c={};if(!pas)for(const k in S.p.c)c[k]=Math.min(200,S.p.c[k]);const m={p:window.Native?'a':'w',v:await MAJ.version(),e:Math.min(400,e),f:pas?[]:S.p.f,a:pas?[]:S.p.a,c,s,x:pas?0:S.p.x||0};if(!ok())return;await cloud.poserMesure(j,m);if(ok()){if(pas)S.z=1;else{if(e<0)S.o=j;if(s)S.r=1;S.d=j;S.p=vide()}garder();if(e<0)agir()}}catch(x){console.warn('mesure',x)}finally{envoi=false}};
  // L'annonce, une fois, quand rien d'autre n'est ouvert. Elle compte comme lue si elle est restée affichée
  const DIT='L’appli compte les fonctions utilisées et les erreurs, sans nom ni position.';
- const calme=()=>['msg','enr','gt','sec','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis','kl','set','mas'].every(i=>$(i).hidden)&&!tracing&&!cur&&!three&&!document.hidden&&!document.body.classList.contains('seek');
+ const calme=()=>['msg','enr','gt','sec','wel','gd','pano','ig','menu','prof','route','pin','sv','pil','mjp','vis','kl','set','mas'].every(i=>$(i).hidden)&&!tracing&&!cur&&!three&&!document.hidden&&!document.body.classList.contains('seek');
  const annoncer=()=>{if(ok()||refus()||!cloud?.poserMesure||!calme())return;say(DIT,20000,['Voir ou refuser',()=>SUI.reglage()]);setTimeout(()=>{if(!$('msg').hidden&&$('msg').textContent.startsWith(DIT)&&!refus())choisir(true)},4000)};
  const passer=()=>ok()?envoyer():annoncer();setTimeout(passer,9000);setInterval(passer,6e4);
  return{vu,actives,plus,page,choisir,get oui(){return!refus()}}})();

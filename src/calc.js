@@ -174,6 +174,38 @@ const hors=async({a,b,ref,V})=>{const rad=Math.PI/180,n=256*2**13,q=[a,b].map(p=
   const p=c.map(([x,y])=>[latOf(y/n),lngOf(x/n)]);p[0]=a;p[p.length-1]=b;
   return{p,z:c.map(([x,y])=>{const i=Math.max(0,Math.min(W-1,Math.round((x-x0)/k))),j=Math.max(0,Math.min(H-1,Math.round((y-y0)/k)));return Z[j*W+i]}),steep:bad/all}})};
 
+// ---------- Reconnaître les sommets : ce que le relief laisse voir depuis un point ----------
+// Plus c'est loin, plus la grille est grosse : [zoom du relief, jusqu'à tant de mètres]
+const ANNEAUX=[[12,5e3],[11,15e3],[10,3e4],[9,55e3],[8,12e4]],TERRE=6371008,COURBE=.87/(2*TERRE); // la réfraction de l'air rattrape environ 13 % de la courbure
+const SOLS=new Map();
+// Gardé sur l'appareil : un horizon déjà vu s'ouvre sans réseau
+const solDe=(z,x,y)=>{garde(SOLS,70);return once(SOLS,[z,x,y].join('/'),async()=>{const u=`https://tuiles.invalid/relief/${z}/${x}/${y}`;let box=null,b=null;try{box=await caches.open(TUILES);b=await(await box.match(u))?.blob()}catch{}
+ if(!b){b=await aller(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,AbortSignal.timeout(20000));box?.put(u,new Response(b)).catch(()=>{})}
+ const im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),[,g]=sheet256();g.drawImage(im,0,0);im.close();const d=g.getImageData(0,0,256,256).data,H=new Float32Array(65536);for(let i=0;i<65536;i++){const h=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;H[i]=h>-500&&h<4900?h:0}return H})};
+// Le relief autour d'un point, puis de quoi suivre un rayon : altitude à d mètres dans une direction
+const autour=async q=>{const[X,Y]=norm([q[1],q[0]]),large=40075016.7*Math.cos(q[0]*Math.PI/180),T=[];let manque=0,total=0,avant=0;
+ await Promise.all(ANNEAUX.map(([z,r],i)=>{const n=2**z,k=n/large,a=r*k*1.03,x=X*n,y=Y*n,M=T[i]=new Map(),J=[],dedans=avant*k*.97;avant=r;
+  for(let u=Math.floor(x-a);u<=Math.floor(x+a);u++)for(let v=Math.floor(y-a);v<=Math.floor(y+a);v++){const px=Math.max(u-x,0,x-u-1),py=Math.max(v-y,0,y-v-1),lx=Math.max(x-u,u+1-x),ly=Math.max(y-v,v+1-y);if(Math.hypot(px,py)>a||Math.hypot(lx,ly)<dedans)continue;total++;J.push(solDe(z,u,v).then(H=>M.set(u*n+v,H),()=>{manque++}))}return Promise.all(J)}));
+ const s0=Math.sin(q[0]*Math.PI/180),c0=Math.cos(q[0]*Math.PI/180);
+ const lit=(i,x,y)=>{for(;i<ANNEAUX.length;i++){const n=2**ANNEAUX[i][0],a=x*n,b=y*n,u=Math.floor(a),v=Math.floor(b),H=T[i].get(u*n+v);if(!H)continue;const p=Math.max(0,Math.min(254.99,(a-u)*256-.5)),r=Math.max(0,Math.min(254.99,(b-v)*256-.5)),e=p|0,f=r|0,o=f*256+e,P=p-e,R=r-f;return(H[o]*(1-P)+H[o+1]*P)*(1-R)+(H[o+256]*(1-P)+H[o+257]*P)*R}return NaN};
+ const vers=(sa,ca,d)=>{const t=d/TERRE,sd=Math.sin(t),cd=Math.cos(t),s=s0*cd+c0*sd*ca,l=Math.atan2(sa*sd*c0,cd-s0*s);let i=0;while(i<ANNEAUX.length-1&&d>ANNEAUX[i][1])i++;return lit(i,X+l/(2*Math.PI),.5-Math.log((1+s)/(1-s))/(4*Math.PI))};
+ return{lit,vers,manque,total,sol:lit(0,X,Y)}};
+const PAS=(()=>{const L=[];for(let d=60;d<12e4;d+=Math.max(25,d*.012))L.push(d);return L})();
+// Tout le tour d'horizon. « plans » : hauteur apparente du relief par tranche de distance, pour le dessiner. « cretes » : là où le relief en cache un autre [hauteur, distance], de la plus proche au ciel
+const horizon=async({q,N=2880,B=12,K=8})=>{const A=await autour(q);if(!Number.isFinite(A.sol))throw new Error('relief');const oeil=A.sol+2,plans=new Float32Array(N*B).fill(-2),cretes=new Float32Array(N*K*2),bande=PAS.map(d=>Math.max(0,Math.min(B-1,Math.floor(Math.log(d/300)/Math.log(400)*B))));
+ for(let a=0;a<N;a++){const t=a/N*2*Math.PI,sa=Math.sin(t),ca=Math.cos(t),C=[];let m=-9,me=0,md=0;
+  for(let j=0;j<PAS.length;j++){const d=PAS[j],h=A.vers(sa,ca,d);if(h!==h)continue;const e=Math.atan((h-oeil)/d-d*COURBE),k=a*B+bande[j];if(e>plans[k])plans[k]=e;if(e>m){if(md&&d>md*1.05+60)C.push([me,md]);m=me=e;md=d}}
+  if(md)C.push([me,md]);C.slice(-K).forEach(([e,d],i)=>{cretes[(a*K+i)*2]=e;cretes[(a*K+i)*2+1]=d})}
+ return{plans,cretes,N,B,K,z:Math.round(A.sol),manque:A.manque/A.total}};
+// Parmi des sommets [latitude, longitude, altitude ou 0], ceux qu'aucun relief ne cache : [numéro, direction, hauteur apparente, distance]
+const enVue=async({q,L})=>{const A=await autour(q),oeil=A.sol+2,R=Math.PI/180,s0=Math.sin(q[0]*R),c0=Math.cos(q[0]*R),O=[];
+ L.forEach(([la,lo,z],i)=>{const s=Math.sin(la*R),c=Math.cos(la*R),l=(lo-q[1])*R,cd=s0*s+c0*c*Math.cos(l),d=Math.acos(Math.min(1,cd))*TERRE;if(d<150||d>12e4)return;const az=Math.atan2(Math.sin(l)*c,c0*s-s0*c*Math.cos(l)),sa=Math.sin(az),ca=Math.cos(az);
+  // Altitude de la carte si elle s'accorde avec le relief, dont la grille rabote un peu les pointes
+  let h=-9;for(const e of[-.006,0,.006])h=Math.max(h,A.vers(sa,ca,d*(1+e))||-9);if(h<-8)return;if(z&&z>h-60&&z<h+350)h=z;const e=Math.atan((h-oeil)/d-d*COURBE),fin=d-Math.max(120,d*.03);
+  for(const p of PAS){if(p>=fin)break;const g=A.vers(sa,ca,p);if(Math.atan((g-oeil)/p-p*COURBE)>e+.0012)return}
+  O.push([i,(az+2*Math.PI)%(2*Math.PI),e,d])});return O};
+const TRAVAUX={hors,horizon,enVue};
+
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
 const TUILES='grossecarte-tuiles-12',MAXT=1500;
 const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
@@ -184,5 +216,5 @@ const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.in
 const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.length>MAXT)for(const q of k.slice(0,k.length-MAXT*.75))await b.delete(q);const d=new Date().toISOString().slice(0,10);for(const q of k){const p=new URL(q.url).pathname.split('/');if(p[1]==='neige'&&p[2]!=='hiver'&&p[2]!==d)await b.delete(q)}};
 // En arrière-plan : l'image de loin d'abord, puis les dernières tuiles demandées, celles qui ont quitté l'écran sont abandonnées
 if(EN_FOND){const wait=[],live=new Map();let on=0;
- const next=()=>{while(on<4&&wait.length){const v=wait.findLastIndex?.(w=>w.kind==='neige'&&w.c.z<12)??-1,q=wait.splice(v,1)[0];on++;const a=new AbortController();live.set(q.id,a);(q.kind==='hors'?hors(q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
+ const next=()=>{while(on<4&&wait.length){const v=wait.findLastIndex?.(w=>w.kind==='neige'&&w.c.z<12)??-1,q=wait.splice(v,1)[0];on++;const a=new AbortController();live.set(q.id,a);(TRAVAUX[q.kind]?TRAVAUX[q.kind](q.o).then(out=>({out})):tuile(q.kind,q.c,q.o,a.signal)).then(r=>a.signal.aborted?r.bmp?.close():postMessage({id:q.id,...r},r.bmp?[r.bmp]:[]),e=>{if(!a.signal.aborted)postMessage({id:q.id,err:String(e?.message||e)})}).finally(()=>{on--;live.delete(q.id);next()})}};
  onmessage=e=>{const q=e.data;if(q.stop){const i=wait.findIndex(w=>w.id===q.stop);if(i>=0)wait.splice(i,1);else live.get(q.stop)?.abort()}else if(q.kind==='menage')menage().catch(()=>{});else{wait.push(q);next()}}}

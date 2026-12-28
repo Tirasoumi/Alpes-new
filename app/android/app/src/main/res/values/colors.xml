@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Le bleu canard de la charte : sur le cyan, l'icône blanche des notifications se lirait mal -->
+    <color name="marque">#0f7b9c</color>
+</resources>

@@ -2,9 +2,9 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v86
+- Vérifié pour la version : v87
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `0c58315b9a85`
+- Empreinte de `src/partage.js` : `5a33761830b0`
 
 ## La règle
 
@@ -25,6 +25,7 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'extraits complets) | | |
 | `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
+| `cimes/X-Y.json` | par carreau d'un demi-degré : sommets nommés (`natural=peak` ou `volcano`) `[nom, latitude, longitude, altitude]`, altitude 0 si elle manque ou ne se lit pas | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site, période d'ouverture `o` telle qu'elle est écrite, vide si absente ou si la copie date d'avant ce champ) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `raquettes/X-Y.json` | par carreau d'un demi-degré : itinéraires à raquettes avec tracé, même forme que `vtt/`, mais avec la cotation `c` (R1 à R5, vide si elle manque), la montée `h`, le point haut `z` et les orientations `o`. Sans tracé, l'itinéraire est laissé de côté | Camptocamp | CC BY-SA 3.0 |
@@ -42,9 +43,12 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## Les ouvertures des pistes (robot à part)
 
-`.github/workflows/ouvertures.yml` lance `robot/ouvertures.sh` de décembre à avril : il relit toutes les 10 min de 8 h à 17 h 10 (heure de Paris) avec `robot/ouvertures.mjs`, puis une fois par heure le soir. GitHub saute beaucoup de départs programmés (un seul en 90 min le 25 décembre 2026) : un passage reste donc en route 5 h 30, et le suivant, en attente, prend la suite. Des passages « annulés » dans l'onglet Actions sont normaux. Il lit une fois le bulletin public de La Plagne (`bulletinv3.lumiplan.pro`) et écrit `la-plagne.json` sur la branche `ouvertures` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
+`.github/workflows/ouvertures.yml` lance `robot/ouvertures.sh` de décembre à avril : il relit toutes les 10 min de 8 h à 17 h 10 (heure de Paris) avec `robot/ouvertures.mjs`, puis une fois par heure le soir. GitHub saute beaucoup de départs programmés (un seul en 90 min le 25 décembre 2026) : un passage reste donc en route 5 h 30, et le suivant, en attente, prend la suite. Des passages « annulés » dans l'onglet Actions sont normaux. Il lit le bulletin public des 65 stations de `robot/stations-ski.json` (`bulletinv3.lumiplan.pro`), une page à la fois avec une seconde de pause, toutes les 20 min (La Plagne : 10). Sur la branche `ouvertures`, il écrit `stations.json` (nom et zone de chaque station, en rectangles) et un fichier par station, comme `la-plagne.json` : heure du bulletin (`maj`), pistes `p` et remontées `r`, chacune avec nom, couleur ou type, état, heure d'ouverture, heure de fermeture (minutes) et message.
 
-- Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (24 décembre 2026). Si la station s'y oppose : arrêter le robot (onglet Actions) et effacer la branche `ouvertures`.
+- Aucune condition de réutilisation trouvée sur le bulletin. Thibault a choisi de le lire sans attendre d'accord (La Plagne le 24 décembre 2026, les autres stations françaises le 28). Si une station s'y oppose : retirer sa ligne de `robot/stations-ski.json` et son fichier de la branche `ouvertures` ; pour tout arrêter, onglet Actions, puis effacer la branche.
+- Ajouter une station : son identifiant et son nom dans `outils/stations-ski.mjs`, sa page enregistrée, puis relancer cet outil. Il retrouve les noms sur la carte (mêmes règles que la page, lues dans sa source), en déduit la zone et refuse une station trop peu reconnue. Deux stations voisines se partagent la carte sans se recouvrir. À relancer aussi si OpenStreetMap a beaucoup changé.
+- Certaines stations marquent « prévu » le matin et n'y touchent plus : la page dit alors « Prévue ouverte aujourd’hui », pas « Ouverte ». L'heure « Mis à jour le » d'un bulletin est celle de la page, pas celle du dernier changement fait par la station.
+- Pas lues : les stations dont la page de l’ancien site (`bulletin.lumiplan.pro`) est figée depuis des mois (Alpe d’Huez, Orcières, Saint-Lary, Ax, Font-Romeu…) et celles dont la page est sans pistes (Serre Chevalier, Pra Loup). Les Sept Laux et Plaine-Joux, encore à jour sur l’ancien site, y sont lues (`ancien` dans la liste).
 - Bulletin illisible ou trop court : rien n'est écrit, la copie d'avant reste avec son heure. Au-delà de 90 min en journée, l'appli ne s'en sert plus et dit « ouvertures inconnues ».
 - L'appli relie les noms du bulletin à ceux d'OpenStreetMap (`etatDe`, dans `39-itineraire-ski.js`). Un nom non reconnu reste « état inconnu », jamais « ouvert ».
 - Pendant le guidage (« C'est parti »), l'appli relit cette copie toutes les 5 min et cherche un autre trajet si une étape à venir est fermée.
@@ -63,6 +67,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 - Module `COPIE` dans la page : lit `index.json` à l'ouverture, puis seulement les carreaux utiles, gardés sur l'appareil jusqu'à la copie suivante.
 - Un carreau absent de `cases` et de `trous` est vide. Un carreau de `trous`, une copie absente ou d'un autre format : l'appli demande en direct à Overpass, comme avant.
+- Reconnaître les sommets (`53-sommets.js`) : lit les carreaux `cimes/` à moins de 120 km. Le versant espagnol des Pyrénées n'est pas dans les extraits : l'appli y lit OpenFreeMap en direct, comme partout si `cimes` manque au sommaire.
 - Alpinisme : le calque lit `c2c/` (refuges de départ) et `sommets/` (toutes les courses, regroupées par sommet ; carreaux dans `courses.cases` du sommaire), la fiche d'une course lit son lot dans `courses/`. Sans `courses` dans le sommaire, la fiche dit que la description n'est pas encore là et renvoie à Camptocamp.
 - Escalade : le calque lit `grimpe/` (carreaux dans `escalade.cases` du sommaire), une fiche lit son lot dans `voies/`. Sans `escalade` dans le sommaire, l'appli dit que les voies ne sont pas encore dans la copie : Camptocamp ne peut pas être lu depuis une page web, il n'y a donc pas de lecture en direct.
 - Cascade de glace : le calque lit `cascades/` (carreaux dans `cascades.cases` du sommaire), regroupé par secteur (le nom avant « : ») ; la fiche lit son lot dans `glace/`. Sans `cascades` dans le sommaire, l'appli dit qu'elles ne sont pas encore là.
@@ -100,7 +105,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tiles.maps.eox.at` | satellite Sentinel-2 | direct : trop lourd |
 | `sentinel-cogs.s3.us-west-2.amazonaws.com`, `earth-search.aws.element84.com` | images satellite récentes | direct : change tous les jours |
 | `s3.amazonaws.com` | relief hors LiDAR | direct : trop lourd |
-| `tiles.openfreemap.org` | noms et lieux OpenStreetMap | direct |
+| `tiles.openfreemap.org` | noms et lieux OpenStreetMap ; sommets en Espagne, ou si la copie `cimes/` manque | direct |
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
@@ -111,6 +116,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org`, `www.openstreetmap.org` | liens et licences | liens seulement |
 | `tirasoumi.github.io` | la page elle-même : l’appli Android y prend ses mises à jour | direct, seulement quand on touche le bouton |
 | `api.github.com` | les mêmes fichiers de mise à jour, quand le site sert encore l’ancienne page juste après une publication | direct, seulement à ce moment-là (60 demandes par heure et par adresse) |
+| `github.com` | l’APK du lien des amis, ouvert dans le navigateur du téléphone | lien seulement, quand on touche « Télécharger » |
 | `tuiles.local`, `tuiles.invalid` | adresses internes du cache de l'appareil | n'existe pas sur Internet |
 | `tirasoumi.github.io` | adresse du site, écrite dans les liens d’invitation aux groupes ; rien n’y est lu | non concerné : les groupes sont des données de comptes (Firestore) |
 
@@ -124,6 +130,9 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- À venir, reconnaître les sommets : **concerné**. La partie `ski` écrit aussi `cimes/` (sommets nommés, mêmes extraits, aucun téléchargement de plus), même format. À relancer après la publication ; avant, l'appli lit les sommets dans OpenFreeMap, moins complet.
+- v87, itinéraires partagés avec un groupe, annonce d’un nouvel APK : pas concerné.
+- v87, ski de piste : ouvertures lues dans 65 stations françaises au lieu de La Plagne seule : **concerné**. Le format de chaque fichier ne change pas, `stations.json` s’ajoute. À lancer à la main après la publication, sinon l’appli ne connaît que La Plagne.
 - v86, raquettes : **concerné**. Nouvelle partie « raquettes », dossier `raquettes/`, même format. À lancer à la main après la publication (environ 25 min) ; avant, aucun itinéraire à raquettes ne s’affiche. Refuges « En ce moment » : **concerné**, la partie `c2c` copie en plus le champ `o` (dates de garde), même format, à relancer aussi. Bulletins d’avalanche en PDF : **concerné**, nouveau robot à part (`robot/bera.mjs`), copie quotidienne des 35 bulletins, à lancer une fois à la main après la publication. Position en direct, position des membres, pente du tracé et téléchargement : pas concerné.
 - v85, textes de Camptocamp : **concerné**. `net` retire ce qui reste d'une mise en forme mal fermée (étoiles, soulignés, barres, cases vides, codes à la place d'un signe). Même format : la page nettoie aussi les textes déjà copiés, aucun passage à relancer. Calque « Avalanche par massif » : pas concerné, contours et bulletins sont lus en direct, un bulletin copié serait vite périmé. Profil par sport, page à tirer pour relire, chiffres du suivi, ouverture avec un réseau muet : pas concerné.
 - v84 : challenges de groupe choisis par le créateur : pas concerné.

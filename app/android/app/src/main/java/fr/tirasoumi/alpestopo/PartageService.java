@@ -188,6 +188,7 @@ public class PartageService extends Service {
         String heure = new java.text.SimpleDateFormat("H 'h' mm", java.util.Locale.FRANCE).format(new java.util.Date(fin));
         return new NotificationCompat.Builder(this, CANAL)
             .setSmallIcon(R.drawable.ic_partage)
+            .setColor(getColor(R.color.marque))
             .setContentTitle("Position partagée avec « " + nom + " »")
             .setContentText("Jusqu’à " + heure + ". Le groupe voit ta dernière position.")
             .setContentIntent(ouvrir)

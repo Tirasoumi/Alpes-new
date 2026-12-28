@@ -50,6 +50,7 @@ dependencies {
     implementation project(':capacitor-android')
     // Même version que le greffon de suivi GPS
     implementation "com.google.android.gms:play-services-location:21.4.0"
+    implementation "com.google.firebase:firebase-messaging:26.0.3"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

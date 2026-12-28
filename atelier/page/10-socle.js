@@ -37,7 +37,7 @@ let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='un
   w.onmessage=({data:d})=>{const j=J.get(d.id);J.delete(d.id);if(!j)d.bmp?.close();else d.err?j.ko(new Error(d.err)):j.ok(d)};w.onerror=()=>{for(const j of J.values())j.ko(new Error('calcul'));J.clear()};return w})}catch{POOL=[]}return POOL};
 const calc=(kind,c,o={},signal)=>{const P=pool();if(!P.length)return tuile(kind,c,o,signal);const k=Math.max(0,c.z-12),w=P[((c.x>>k)+(c.y>>k)*2)%P.length],id=++jobId;
  return new Promise((ok,ko)=>{if(signal?.aborted)return ko(new DOMException('','AbortError'));w.jobs.set(id,{ok,ko});w.postMessage({id,kind,c:{z:c.z,x:c.x,y:c.y},o});signal?.addEventListener('abort',()=>{if(!w.jobs.delete(id))return;w.postMessage({stop:id});ko(new DOMException('','AbortError'))},{once:true})})};
-const travail=(kind,o)=>{const P=pool();if(!P.length)return hors(o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
+const travail=(kind,o)=>{const P=pool();if(!P.length)return TRAVAUX[kind](o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
 setTimeout(()=>{const f=()=>POOL?.length?POOL[0].postMessage({kind:'menage'}):menage().catch(()=>{});window.requestIdleCallback?requestIdleCallback(f):f()},25000);
 const DAYS=new Map();
 const neigeO=fresh=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=(c,fresh)=>[fresh,c.z,c.x,c.y].join('/');

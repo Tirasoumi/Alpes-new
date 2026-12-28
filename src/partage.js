@@ -12,8 +12,12 @@ const PARTAGE=(()=>{
  const qPistes=(B,t=25)=>`[out:json][timeout:${t}];(way["piste:type"="downhill"](${B});way["aerialway"~"^(${REMONTEES})$"](${B});way["railway"="funicular"](${B}););out tags geom qt;relation["piste:type"="downhill"]["route"](${B});out body;`;
  const qStations=(B,t=25)=>`[out:json][timeout:${t}];(nwr["landuse"="winter_sports"]["name"](${B});relation["site"="piste"]["name"](${B}););out tags bb;`;
  // Les mêmes choix, pour trier un extrait complet d'OpenStreetMap : filtres d'osmium, puis tri fin
- const FILTRE=['w/piste:type=downhill','w/aerialway='+REMONTEES.replace(/\|/g,','),'w/railway=funicular','r/piste:type=downhill','nwr/landuse=winter_sports','r/site=piste'],MONTE=new Set(REMONTEES.split('|'));
+ const FILTRE=['w/piste:type=downhill','w/aerialway='+REMONTEES.replace(/\|/g,','),'w/railway=funicular','r/piste:type=downhill','nwr/landuse=winter_sports','r/site=piste','n/natural=peak,volcano'],MONTE=new Set(REMONTEES.split('|'));
  const estPiste=e=>{const t=e.tags||{};return e.type==='way'?t['piste:type']==='downhill'||MONTE.has(t.aerialway)||t.railway==='funicular':e.type==='relation'&&t['piste:type']==='downhill'&&!!t.route},estStation=e=>{const t=e.tags||{};return!!t.name&&(t.landuse==='winter_sports'||e.type==='relation'&&t.site==='piste')};
+ // Les sommets nommés, par carreaux d'un demi-degré : nom, latitude, longitude, altitude (0 si elle manque ou ne se lit pas)
+ const nomCime=t=>texte(t['name:fr']||t.name).slice(0,80),estCime=e=>e.type==='node'&&/^(peak|volcano)$/.test(e.tags?.natural||'')&&!!nomCime(e.tags);
+ const altitude=v=>{const n=Math.round(parseFloat(texte(v).replace(/\s/g,'').replace(',','.')));return n>=10&&n<4900?n:0};
+ const cimes=E=>{const G=new Map();for(const e of E){if(e.lat<ZONE[0]||e.lat>ZONE[2]||e.lon<ZONE[1]||e.lon>ZONE[3])continue;const k=CARREAU(e.lat,e.lon);if(!G.has(k))G.set(k,[]);G.get(k).push([nomCime(e.tags),+e.lat.toFixed(5),+e.lon.toFixed(5),altitude(e.tags.ele)])}return G};
  // Range la réponse par carreau : p pistes, r remontées, q itinéraires de pistes. Un objet à cheval va dans chaque carreau traversé
  const pistes=(E,cles)=>{const G=new Map(cles.map(k=>[k,{p:[],r:[],q:[]}])),c=v=>Math.round(v*1e5)/1e5,Q=[];
   for(const e of E){const t=e.tags||{};if(e.type==='relation'){Q.push({n:t['name:fr']||t.name||'',f:t['piste:ref']||t.ref||'',c:t['piste:difficulty']||'',m:(e.members||[]).filter(m=>m.type==='way').map(m=>m.ref)});continue}
@@ -95,5 +99,5 @@ const PARTAGE=(()=>{
   if(!o.t||!o.i&&!o.n&&(!o.y||/num[ée]rique|omegaroc/i.test(o.t+r+o.u)))return null;for(const k in o)if(!o[k])delete o[k];return o};
  // Ce que le livre décrit dans la zone : numéros des courses et des sites
  const couvre=d=>['routes','waypoints'].flatMap(k=>(d.associations?.[k]||[]).filter(x=>{const m=point(x);return m&&m[0]>=ZONE[0]&&m[0]<=ZONE[2]&&m[1]>=ZONE[1]&&m[1]<=ZONE[3]}).map(x=>x.document_id));
- return{versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,raquette,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,net,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{estCime,cimes,versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,raquette,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,net,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;
