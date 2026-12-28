@@ -14,8 +14,7 @@ with sync_playwright() as p:
       if det and pg.locator('.pps.apr').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
       return kl()
     def ouvre(b_,det=True):
-      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
-      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini(det)
+      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.mouse.click(195,400);pg.wait_for_selector('#kl .se .bt');pg.click('#kl .se .bt');pg.wait_for_function("!gui.hidden||!kl.hidden&&!kl.querySelector('.se')&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.is_visible('#gui') and pg.click('#gui .cx');return fini(det)
     gui=lambda:pg.inner_text('#gui').replace('\u202f',' ').replace('\xa0',' ');import math
     px=lambda a,o,z=15:(256*2**z*(o+180)/360,256*2**z*(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2)
     def voir(b_,vue=(45.504,6.674)):
