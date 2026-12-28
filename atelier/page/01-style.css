@@ -264,3 +264,5 @@ body.egr:not(:is(.trace,.pin,.save,.menu,.imp)) :is(#nav,#av1,#cc,#gca,#bar,#rdb
 #sec{z-index:1100}#ac small.age{display:block;margin-top:8px}:is(#gt,#sec) a,#ac a.age{display:flex;align-items:center;justify-content:center;min-height:44px;color:var(--lien);font-size:14px}#sec button{margin-bottom:12px}
 /* Challenges du classement */
 #gdb .def .cq small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}#gdb .def .cq{padding:6px 0;margin-top:0}#gdb .def .cq+.cq{border-top:1px solid var(--line)}#gdb>.rf+.bt{margin-top:10px}#gdb .tot{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* Refuges : période en cours mise en avant */
+#kl .eq.ecm{background:var(--teinte);box-shadow:inset 0 0 0 1.5px var(--lien)}#kl .eq.ecm h3{align-items:center;justify-content:flex-start;flex-wrap:wrap}#kl .eq.ecm h3 b{padding:3px 9px;border-radius:11px;background:var(--lien);color:var(--bg);font-size:13px}#kl .eq.ecm h3 span{margin-left:auto;color:var(--ink)}#kl .eq.ecm :is(small,.no){color:var(--ink)}#kl .qd{margin:8px 4px 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}#kl .eq .qd{margin:0 0 10px}
