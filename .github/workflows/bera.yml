@@ -6,7 +6,6 @@ on:
     # De novembre à juin, heure universelle. Les bulletins paraissent vers 16 h à Paris ; GitHub saute beaucoup de départs, d'où plusieurs essais. Ensuite, les corrections
     - cron: '9,24,39,54 13-16 * 11,12,1-6 *'
     - cron: '17 5,7,9,17-20 * 11,12,1-6 *'
-  push: { branches: [claude/project-thread-fgdwto], paths: ['.github/workflows/bera.yml'] } # provisoire
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,14 +28,3 @@ jobs:
           DEPOT: ${{ github.repository }}
           METEOFRANCE_CLE: ${{ secrets.METEOFRANCE_CLE }}
         run: robot/bera.sh "$RUNNER_TEMP/b"
-      - name: Essai provisoire du ménage et du remplacement
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEPOT: ${{ github.repository }}
-          METEOFRANCE_CLE: ${{ secrets.METEOFRANCE_CLE }}
-        run: |
-          export GH_REPO=$DEPOT; B="$RUNNER_TEMP/b"
-          echo essai > BERA-Essai-vieux.pdf; gh release upload bera BERA-Essai-vieux.pdf
-          node -e "const f='$B/bera.json',fs=require('fs'),j=JSON.parse(fs.readFileSync(f));delete j.massifs[3];fs.writeFileSync(f,JSON.stringify(j))"
-          sed "s/2 days ago/1 second ago/" robot/bera.sh > robot/essai.sh; bash robot/essai.sh "$B"; echo "code $?"
-          gh release view bera --json assets --jq '.assets|length'
