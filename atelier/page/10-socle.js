@@ -18,7 +18,8 @@ const REG=wmts('IGNF_CARTES_SCAN-REGIONAL','jpeg',0,'SCANREG'),MILLION=wmts('IGN
 // L'IGN ne donne le 1/100 000 qu'au zoom 13 : un peu plus loin, on le réduit nous-mêmes (quatre images). Tout au fond, où plus rien ne se lit, le 1/25 000 réduit a les mêmes couleurs, en une image
 const cent=async(c,signal)=>{const d=13-c.z;if(d>1)return fetchTile(ign25(c),signal);if(d<1)return fetchTile(ignMix(c),signal);const[t,g]=sheet256(),L=[];
  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const q={z:13,x:c.x*2+i,y:c.y*2+j};if(cover(SHAPES.fr,q)!=='none')L.push(fetchTile(ignMix(q),signal).then(b=>{g.drawImage(b,i*128,j*128,128,128);b.close()}))}
- const R=await Promise.allSettled(L);if(signal?.aborted||L.length&&R.every(r=>r.status==='rejected'))throw new Error('réseau');return t};
+ // Une image manque : le 1/25 000 réduit plutôt qu'un trou
+ try{await Promise.all(L);return t}catch(e){if(signal?.aborted)throw e;return fetchTile(ign25(c),signal)}};
 const MAPS={
  it:{max:16,credit:'© OpenTopoMap (CC-BY-SA), OpenStreetMap',url:c=>topo(c)},
  fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c),relief:[[ign25,16,'IGN 1/25 000'],[cent,13,'IGN 1/100 000'],[REG,12,'IGN 1/250 000'],[MILLION,10,'IGN 1/1 000 000']]},

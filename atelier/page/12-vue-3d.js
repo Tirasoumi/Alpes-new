@@ -10,7 +10,8 @@ const enHiver=()=>Object.keys(PAYS).some(hiverDe);
 const tile3=k=>`alpes://${k}/{z}/{x}/{y}${k==='fond'||k==='loin'?'?'+Object.values(choix).join('-')+'-'+ECH.n:''}`;
 const drape=async(u,ctl)=>{const[,k,z,x,y]=u.match(/^alpes:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/),c={z:+z,x:+x,y:+y},g=ctl.signal;
  if(k==='dem')return{data:c.z<=14&&(c.z<14||cover(SHAPES.fr,c)==='none')?await fetchTile(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,g,{colorSpaceConversion:'none',premultiplyAlpha:'none'}):(await calc('dem',c,{},g)).bmp};
- if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};const t=await assemble(DRAPE[k](),c,g);return{data:t.getContext?await createImageBitmap(t):t}};
+ if(k==='loin'&&!enHiver())return{data:await createImageBitmap(new ImageData(1,1))};if((k==='fond'||k==='loin')&&unis())return{data:await neigeT(c,g,fondDe('fr').fresh)};// Si l'échelle ou le fond a changé pendant l'attente, une réponse lente ne doit pas remettre l'ancien dessin
+ const dit=tile3(k),t=await assemble(DRAPE[k](),c,g);if(tile3(k)!==dit)return drape(u,ctl);return{data:t.getContext?await createImageBitmap(t):t}};
 const lib3=()=>window.maplibregl?Promise.resolve():new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='maplibre-gl.css';document.head.append(c);const j=document.createElement('script');j.src='maplibre-gl.js';j.onload=ok;j.onerror=()=>{j.remove();ko(new Error('réseau'))};document.head.append(j)});
 const FC=f=>({type:'FeatureCollection',features:f}),ft=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties}),lonlat=p=>[p[1],p[0]];
 // Ce qui s'efface pendant qu'on regarde le tracé d'une course
