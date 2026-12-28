@@ -10,6 +10,7 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   si(LIEU,'lieu '+LIEU);si(three,'3d');si(vu('rdb'),'rdb '+$('rdb').dataset.n);si(tracing,'tra');
   if(si(vu('prof'),`prof ${here||''} ${here==='sav'?tab+' '+(openF===null?'*':openF):''}`))o.prof={here,tab,openF,h:$('prof').scrollTop};
   if(si(vu('kl'),'kl '+(FICHE?.[0]||'?')))o.kl={f:FICHE?.[1],h:$('kl').scrollTop,o:$('kl').querySelector('.on [aria-selected=true]')?.dataset.o};
+  if(o.kl?.o)C.push('vue '+o.kl.o);
   if(si(look&&vu('sv'),'sv '+(look?.known?.id||look?.id)))o.sv=look;
   if(si(cur,'pin '+cur?.id))o.pin=cur;
   if(si(document.body.classList.contains('seek')||$('res').textContent,'seek'))o.seek=$('q').value;
@@ -19,7 +20,7 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   o.C=C;o.k=C.join('|');return o};
  const fin=()=>E[E.length-1],dans=(A,B)=>A.every(c=>B.includes(c)),genres=e=>e.C.map(genre);
  // Compare l'écran au dernier connu. Le repère de rendez-vous se place sans quitter le formulaire : rien à noter
- const voir=()=>{if(muet||vu('vis'))return;const n=etat(),c=fin();if(!c)return void E.push(n);if(n.k===c.k){n.p0=c.p0;E[E.length-1]=n;return}
+ const voir=()=>{if(muet||vu('vis'))return;const n=etat(),c=fin();if(!c)return void E.push(n);if(n.k===c.k||n.C.filter(x=>genre(x)!=='vue').join('|')===c.k){n.p0=c.p0;E[E.length-1]=n;return}ARME?.();
   // Fermé : on oublie ce qui l'était au-dessus. Ouvert : l'écran s'ajoute, sauf si c'est celui d'où l'on vient
   const la=i=>{n.p0=E[i].p0;E.length=i;E.push(n)},trouve=()=>E.findLastIndex(e=>e.k===n.k),ferme=dans(n.C,c.C),vide=!n.C.some(x=>PLEIN.has(genre(x)));
   if(ferme&&c.C.some(x=>!n.C.includes(x)&&!PASSAGE.has(genre(x)))){const i=trouve();if(i>=0)return void la(i);// Le bandeau d'une sortie reste affiché : la page d'où il vient aussi
@@ -27,12 +28,13 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   else{while(E.length&&fin().C.some(x=>PASSAGE.has(genre(x))&&!n.C.includes(x)))E.pop();const i=trouve();if(i>=0&&(i>=E.length-2||ferme&&vide))return void la(i)}
   if(fin()?.k!==n.k)E.push(n);if(E.length>MAX)E.shift()};
  // ----- Aller d'un écran à l'autre -----
- const fiches=()=>{panel('');document.body.classList.toggle('pin',!!cur||!!look)},FERMER={gd:()=>close(),pano:()=>CIM.fermer(),ig:()=>importer(false),menu:()=>menu(false),acl:()=>actes(false),set:fiches,mas:fiches,choix:()=>PISTER.renoncer(),lecture:()=>{openKn.n++;LECTURE=0;say('')},seek:()=>seek(false),pin:()=>card(null),sv:()=>sheet(null,true),kl:fiches,prof:fiches,tra:()=>$(step===1?'rq':'rx').click(),rdb:()=>$('rdx').click(),lieu:()=>{},'3d':()=>view3D(false)};
+ const fiches=()=>{panel('');document.body.classList.toggle('pin',!!cur||!!look)},FERMER={gd:()=>close(),pano:()=>CIM.fermer(),ig:()=>importer(false),menu:()=>menu(false),acl:()=>actes(false),set:fiches,mas:fiches,choix:()=>PISTER.renoncer(),lecture:()=>{openKn.n++;LECTURE=0;say('')},seek:()=>seek(false),pin:()=>card(null),sv:()=>sheet(null,true),kl:fiches,vue:()=>{},prof:fiches,tra:()=>$(step===1?'rq':'rx').click(),rdb:()=>$('rdx').click(),lieu:()=>{},'3d':()=>view3D(false)};
  // Rouvre une couche. Faux si ce qu'elle montrait n'existe plus
  const OUVRIR={'3d':()=>true,lieu:()=>true,rdb:()=>true,tra:()=>false,choix:()=>false,lecture:()=>false,ig:()=>false,pano:()=>false,
   set:()=>{panel('set');return true},mas:()=>{panel('mas');return true},menu:()=>{menu(true);return true},acl:()=>{panel('');actes(true);return true},
   prof:({prof:p})=>{if(p.openF&&!folders.some(f=>f.id===p.openF))return false;panel('fo');openF=p.openF;tab=p.tab;rub(p.here);shelf();$('prof').scrollTop=p.h;return true},
   kl:({kl:f})=>{if(!f.f)return false;f.f();if(f.o)$('kl').querySelector(`.on [data-o="${f.o}"]`)?.click();$('kl').scrollTop=f.h;return vu('kl')},
+  vue:({kl:f})=>{const b=$('kl').querySelector(`.on [data-o="${f.o}"]`);if(b?.getAttribute('aria-selected')==='false')b.click();$('kl').scrollTop=f.h;return!!b},
   sv:({sv})=>{const p=sv.known?sv:trajet(sv.id);if(p)sheet(p);return!!p},
   pin:({pin})=>{const p=pts.find(x=>x.id===pin.id)||(pin.maj?null:pin);if(p)card(p);return!!p},
   seek:({seek:t})=>{$('q').value=t;seek(true);lookup(true);return true},
@@ -50,7 +52,7 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   E.length=Math.max(0,k);const poser=()=>{muet=false;const n=etat();if(t.k===n.k&&k>=0){n.p0=t.p0;E.push(n)}else voir()};
   if(!ok&&k>0)return aller(k-1);att?att.then(poser,poser):poser()};
  // Ce qui se défait sans changer d'écran : une bulle, une question, le dernier point d'un tracé, la page d'avant
- const pas1=()=>{const hit=i=>()=>$(i).click(),C=fin().C,haut=C[C.length-1];if(vu('vis'))return hit('via');if(vu('mjp'))return hit('mjn');if(bub)return()=>bubble(null);if(vu('gt'))return hit('gtl');
+ const pas1=()=>{const hit=i=>()=>$(i).click(),C=fin().C,haut=C[C.length-1];if(ARME)return ARME;if(vu('vis'))return hit('via');if(vu('mjp'))return hit('mjn');if(bub)return()=>bubble(null);if(vu('gt'))return hit('gtl');
   if(vu('pano')&&CIM.couches>1)return CIM.reculer;if(vu('gd'))return SUI.oter||(GH.length?reculer:null);if(vu('wel'))return hit('wl');if(vu('cch'))return()=>SAISON.fermer();
   if(haut==='tra'){if(step===3)return hit('rq');if(step===2)return hit('rb');if(!step){if(past.length>fin().p0)return hit('ru');
     const avant=E[E.length-2];if(!avant?.C.includes('tra')&&!wps.length&&!rid&&pick.act)return()=>{step=2;kind()}}}
@@ -62,7 +64,7 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   aller(k);return true};
  // ----- Ce qui change à l'écran -----
  const guet=new MutationObserver(voir);for(const i of['kl','set','mas','prof','gd','sv','pin','acl','menu','ig','pano','vis','rdb','route','gl'])guet.observe($(i),{attributes:true,attributeFilter:['hidden']});
- for(const i of['kl','fo','si','gdb','res'])guet.observe($(i),{childList:true});guet.observe($('prb'),{attributes:true,attributeFilter:['hidden']});guet.observe(document.body,{attributes:true,attributeFilter:['class']});
+ for(const i of['kl','fo','si','gdb','res'])guet.observe($(i),{childList:true});guet.observe($('kl'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-selected']});guet.observe($('prb'),{attributes:true,attributeFilter:['hidden']});guet.observe(document.body,{attributes:true,attributeFilter:['class']});
  // Avant chaque toucher, on retient où en est la lecture
  for(const t of['pointerdown','click'])addEventListener(t,voir,true);
  return{retour,voir,get pas(){return E.length},
@@ -70,7 +72,7 @@ const RETOUR=(()=>{let E=[],muet=false;const vu=i=>!$(i).hidden,genre=c=>c.split
   avant:(c,ou)=>{voir();const x=fin().C.find(x=>genre(x)===c),i=E.findLastIndex(e=>!e.C.includes(x));if(!x||i<0||!genres(E[i]).includes(ou))return false;aller(i);return true},
   lu:oui=>{if(!oui){const c=fin(),seul=c?.C[c.C.length-1]==='lecture';if(seul&&E.length>1){const m=$('msg').textContent;aller(E.length-2);if(m&&$('msg').hidden)say(m,4000);LECTURE=0;return}LECTURE=0}voir()},
   // Nombre de retours possibles, pour le navigateur
-  get couches(){return Math.min(30,E.reduce((n,e)=>n+1+(e.gd?.gh.length||0),0)+(vu('gd')?GH.length+(SUI.oter?1:0):0)+(bub?1:0)+(vu('pano')?CIM.couches:0)+['vis','gt','wel','cch','mjp'].filter(vu).length+(tracing?past.length+3:0))}}})();
+  get couches(){return Math.min(30,E.reduce((n,e)=>n+1+(e.gd?.gh.length||0),0)+(vu('gd')?GH.length+(SUI.oter?1:0):0)+(bub?1:0)+(ARME?1:0)+(vu('pano')?CIM.couches:0)+['vis','gt','wel','cch','mjp'].filter(vu).length+(tracing?past.length+3:0))}}})();
 // Le bouton d'Android appelle retour() ; faux s'il n'y a rien à défaire, l'appli passe alors en arrière-plan
 window.retour=RETOUR.retour;
 // Dans un navigateur, le bouton retour du téléphone suit l'historique de la page : on y tient une entrée par retour possible.

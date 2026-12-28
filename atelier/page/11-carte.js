@@ -44,6 +44,8 @@ const fond=on=>{document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute(
 const redo=()=>{layers();what();if(gl){for(const k of['fond','loin'])gl.getSource(k)?.setTiles([tile3(k)]);if(gl.getSource('dem'))finesse();mirror()}};fond();
 // FICHE : [clé, de quoi la rouvrir] pour la fiche montrée dans #kl. LIEU change quand l'appli emmène la carte ailleurs : « retour » y ramène (54-retour.js)
 let FICHE=null,LIEU=0,lieux0=0;const partirVers=()=>{LIEU=++lieux0};
+// Un bouton attend un second appui : de quoi l'annuler. Rend la fonction, à appeler aussi au second appui
+let ARME=null;const armer=(f,ms)=>{ARME?.();const g=ARME=()=>{clearTimeout(t);if(ARME===g)ARME=null;f()},t=setTimeout(g,ms)};
 let auPanneau=null;const panel=n=>{auPanneau?.();FICHE=null;actes(false);document.body.classList.remove('skv');$('kl').hidden=true;$('kl').classList.remove('long','haut');$('set').hidden=n!=='set';$('mas').hidden=n!=='mas';$('mb').setAttribute('aria-expanded',n==='mas');$('op').setAttribute('aria-expanded',n==='set');$('prof').hidden=n!=='fo';$(n==='fo'?'fb':'cb').setAttribute('aria-current','page');$(n==='fo'?'cb':'fb').removeAttribute('aria-current');if(n)seek(false);document.body.classList.toggle('save',n==='fo')};
 const seek=on=>{document.body.classList.toggle('seek',on);if(on){if(!$('set').hidden||!$('mas').hidden)panel('')}else{$('res').textContent='';$('q').blur()}};
 $('q').onfocus=()=>{seek(true);if($('q').value.trim())$('q').select()};$('qx').onclick=()=>{$('q').value='';turnQ++;clearTimeout(wt);seek(false)};$('cb').onclick=$('opx').onclick=()=>panel('');

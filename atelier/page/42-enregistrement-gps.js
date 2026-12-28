@@ -152,8 +152,8 @@ const newPin=q=>{if(SOR.vise)return;held=Date.now();down=fingers.size>0;if(cur&&
 $('pin').onsubmit=e=>{e.preventDefault();const d=picked('pf','nf');if(d===null)return;
  const p={...cur,dossier:d,name:$('pn').value.trim()||'Point '+(pts.length+1),note:$('pt').value.trim(),maj:Date.now()};
  if(saveItem('points',p)){navigator.storage?.persist?.().catch(()=>{});store.set('dossier',d);if(masked.has(keyOf(p)))mask(keyOf(p),false);document.activeElement?.blur();card(null);say(`Point enregistré ${where()}.`,3000)}};
-$('pd').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('pd').textContent='Confirmer ?';setTimeout(()=>$('pd').textContent='Supprimer',4000);return}
- sure=0;$('pd').textContent='Supprimer';if(dropItem('points',cur.id))card(null)};
+$('pd').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('pd').textContent='Confirmer ?';armer(()=>{sure=0;$('pd').textContent='Supprimer'},4000);return}
+ ARME?.();if(dropItem('points',cur.id))card(null)};
 $('pc').onclick=()=>card(null);
 // Appui long au doigt, clic droit à la souris ; jamais pendant la création d'itinéraire
 let hold=0,at=null;const calm=()=>{clearTimeout(hold);hold=0};

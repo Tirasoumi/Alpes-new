@@ -40,7 +40,7 @@ with sync_playwright() as p:
   crs('Refuge');kb('Aiguille du Tour');est('course',TOUR);pg.click('#kl .cx');est('croix','carte');egal('croix : fini',pg.evaluate('retour()'),False)
   # Refuge, puis un autre : retour les rouvre dans l'ordre, sur le même onglet et au même endroit
   crs('Refuge');kb('Tout voir') if pg.locator('#kl button',has_text='Tout voir').count() else None;kb('Voir la fiche du refuge');est('refuge',REFU);pg.wait_for_function("kl.innerText.includes('Communauté')");pg.locator('#kl [data-o=avis]').click();pg.evaluate("document.querySelector('.crs[aria-label^=Bivouac]').click()");est('autre refuge','fiche Bivouac du Test')
-  ret('la fiche du refuge',REFU);egal('le même onglet',pg.locator('#kl .on [aria-selected=true]').get_attribute('data-o'),'avis');ret('la liste des courses',REFU);egal('c’est bien la liste',pg.locator('#kl .on').count(),0);ret('la carte','carte')
+  ret('la fiche du refuge',REFU);egal('le même onglet',pg.locator('#kl .on [aria-selected=true]').get_attribute('data-o'),'avis');ret('l’onglet d’avant',REFU);egal('Infos',pg.locator('#kl .on [aria-selected=true]').get_attribute('data-o'),'infos');ret('la liste des courses',REFU);egal('c’est bien la liste',pg.locator('#kl .on').count(),0);ret('la carte','carte')
   # Choisir, voir la carte, et revenir au choix
   pg.locator('#cc [data-c=alpi]').click();est('choix','page Choisir une course');pg.click('#gdb .bt');est('carte du choix','carte');ret('le choix','page Choisir une course');ret('la carte','carte');egal('puis rien',pg.evaluate('retour()'),False)
   # Profil, dossiers, itinéraire, page du journal
@@ -57,6 +57,9 @@ with sync_playwright() as p:
   # Tracé : le dernier point, puis les réglages, puis la carte
   pg.click('#rt');pg.click('#mn');est('activité','tracé activité');pg.locator('#rg button').first.click();pg.click('#rn');est('nom','tracé nom');ret('activité','tracé activité');pg.click('#rn');pg.click('#rn');est('prêt','tracé 0 points')
   pg.locator('[data-m=wild]').click();pg.mouse.click(150,300);est('un point','tracé 1 points');pg.wait_for_timeout(450);pg.mouse.click(230,380);est('deux points','tracé 2 points');ret('un point','tracé 1 points');ret('aucun point','tracé 0 points');ret('le nom','tracé nom');ret('activité','tracé activité');ret('fin','carte')
+  # Une sortie commencée dans le journal revient si l'on quitte la page
+  pg.click('#fb');pg.locator('#pm button',has_text='Mes sauvegardes').click();pg.locator('#fo .tabs button').nth(1).click();pg.locator('#fo .pt1',has_text='Balade une').click();NO=lambda:pg.click('#jn');NO();pg.locator('#gdb .et button',has_text='Bonnes').click();pg.fill('#jw','Névé au col');pg.evaluate('retour()');est('la fiche','itinéraire Balade une');NO();egal('récit gardé',[pg.input_value('#jw'),pg.locator('#gdb .et [aria-pressed=true]').inner_text()],['Névé au col','Bonnes'])
+  pg.locator('#gdb .bt').click();pg.wait_for_timeout(300);NO();egal('récit enregistré : page neuve',pg.input_value('#jw'),'');pg.reload();pg.wait_for_timeout(1500)
   # Modifier un itinéraire, puis renoncer : sa fiche revient
   pg.click('#rt');pg.click('#mk');pg.locator('#fo .pt1',has_text='Balade une').click();est('itinéraire','itinéraire Balade une');pg.click('#se');est('modifier','tracé 2 points');ret('la fiche','itinéraire Balade une');ret('la liste','profil Mes sauvegardes Itinéraires (1)');ret('la carte','carte')
   # 3D : la fiche ouverte en 3D, puis la carte à plat
@@ -82,6 +85,9 @@ with sync_playwright() as p:
    if comment=='bandeau':pg.click('#rdr');est('la sortie, par le bandeau',T0)
    else:ret('la sortie, par le téléphone',T0)
    ret('le groupe','page Les Rouleurs')
+  # Nom du groupe tapé puis retour : gardé ; bouton à confirmer : retour l'annule sans quitter la page
+  pg.locator('#gdb button',has_text='Gérer le groupe').click();pg.fill('#grn','Les Grimpeurs');pg.evaluate('retour()');pg.locator('#gdb button',has_text='Gérer le groupe').click();egal('nom gardé',pg.input_value('#grn'),'Les Grimpeurs')
+  pg.locator('#gdb button',has_text='Renouveler le code').click();egal('à confirmer',pg.locator('#gdb button',has_text='Confirmer ?').count(),1);egal('retour pris',pg.evaluate('retour()'),True);egal('annulé, même page',[pg.locator('#gdb button',has_text='Renouveler le code').count(),pg.locator('#gdb button',has_text='Confirmer ?').count()],[1,0]);ret('le groupe','page Les Rouleurs')
   # Une deuxième sortie montrée après la première : « Retour » ramène à la deuxième
   va=lambda t:(pg.locator('.so1',has_text=t).click(),pg.locator('#gdb button',has_text='Voir sur la carte').first.click(),est('sur la carte : '+t,'bandeau'))
   va('Col du matin');pg.click('#fb');pg.locator('#pm button',has_text='Mes groupes').click();pg.locator('#gdb button',has_text='Les Rouleurs').last.click();va('Tour du soir');pg.click('#rdr');pg.wait_for_timeout(300);dit('la deuxième sortie',pg.inner_text('#gd'),'Tour du soir','Mairie');c.close()
