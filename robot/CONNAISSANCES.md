@@ -2,7 +2,7 @@
 
 Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils restent d'accord.
 
-- Vérifié pour la version : v86
+- Vérifié pour la version : v87
 - Format des fichiers : 1
 - Empreinte de `src/partage.js` : `0c58315b9a85`
 
@@ -128,7 +128,8 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
-- À venir : ouvertures lues dans 65 stations françaises au lieu de La Plagne seule : **concerné**. Le format de chaque fichier ne change pas, `stations.json` s’ajoute. À lancer à la main après la publication, sinon l’appli ne connaît que La Plagne.
+- v87, itinéraires partagés avec un groupe, annonce d’un nouvel APK : pas concerné.
+- v87, ski de piste : ouvertures lues dans 65 stations françaises au lieu de La Plagne seule : **concerné**. Le format de chaque fichier ne change pas, `stations.json` s’ajoute. À lancer à la main après la publication, sinon l’appli ne connaît que La Plagne.
 - v86, raquettes : **concerné**. Nouvelle partie « raquettes », dossier `raquettes/`, même format. À lancer à la main après la publication (environ 25 min) ; avant, aucun itinéraire à raquettes ne s’affiche. Refuges « En ce moment » : **concerné**, la partie `c2c` copie en plus le champ `o` (dates de garde), même format, à relancer aussi. Bulletins d’avalanche en PDF : **concerné**, nouveau robot à part (`robot/bera.mjs`), copie quotidienne des 35 bulletins, à lancer une fois à la main après la publication. Position en direct, position des membres, pente du tracé et téléchargement : pas concerné.
 - v85, textes de Camptocamp : **concerné**. `net` retire ce qui reste d'une mise en forme mal fermée (étoiles, soulignés, barres, cases vides, codes à la place d'un signe). Même format : la page nettoie aussi les textes déjà copiés, aucun passage à relancer. Calque « Avalanche par massif » : pas concerné, contours et bulletins sont lus en direct, un bulletin copié serait vite périmé. Profil par sport, page à tirer pour relire, chiffres du suivi, ouverture avec un réseau muet : pas concerné.
 - v84 : challenges de groupe choisis par le créateur : pas concerné.

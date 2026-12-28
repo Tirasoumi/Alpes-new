@@ -1,14 +1,14 @@
 {
- "version": 86,
+ "version": 87,
  "natif": 1,
  "fichiers": {
-  "index.html": "8cbb2ea89f60b67b2ef09dc2eb37c7dd302bbe5e535a1c9b598d9a18b8fe1fa7",
-  "firebase.js": "fb1db907682d838db3bc286043f0021d870019d6ae0f2efcc85df083eee85f79",
+  "index.html": "99328b76cb1cc0beb2ab712f627cc007e0b3b829a062b74a82b3679d5f21a71c",
+  "firebase.js": "3ff79447ee83821bde65d3822752097c3ac2fad5f9ce9b63de7d7d4c9d41d863",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "bcd9a4456c9f31af27c85565b74ac52d0fbf9348a732cb181503e17ee6edfa12",
   "maplibre-gl.css": "ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732",
-  "confidentialite.html": "032444193989b652e93e26b88c72537dc851b74e66f8320e0f60aa833a54fa90",
-  "mentions.html": "893622f44fab5f25ee2e7409fff6799ae52877d500e6ded7da14771e2831ae13",
+  "confidentialite.html": "60b8a9baa16af68fb94ae39b0532bf50a42af1c87d072a04af8712259ef9e8c3",
+  "mentions.html": "3354fe6b9df509ee0621d7451d99693c5e36453484323a54b276e7c63a503391",
   "icon-192.png": "473d6957c38c287e9e9cff8239103ef504102a1fd25a751f0a597ab12229a55c",
   "icon-512.png": "ace964de21b693702dd428c9e8bf4c89016d1834b12aa44cc6edf317908b7053",
   "manifest.webmanifest": "1a06b69759f974d05d27523c0680df1c19bb6e0e21e8715263c486e9165ee5c8",
@@ -16,6 +16,21 @@
   "red-hat-display.woff2": "f7a7830b81e351f89b91f0201de71c8d937e25df5a3e31ecca9b4ee877abedb7"
  },
  "nouveautes": [
+  {
+   "v": 87,
+   "t": [
+    "Les ouvertures de plus de 60 stations",
+    "Des pistes plus faciles à toucher",
+    "Partage un itinéraire avec ton groupe",
+    "La prochaine APK se téléchargera depuis l’appli"
+   ],
+   "d": [
+    "Val Thorens, Courchevel, Tignes, Chamonix, Megève, Vars… Ce que la station annonce fermé est en pointillé sur le plan, et le trajet à ski en tient compte.",
+    "Traits plus épais en 3D. Toucher une piste ne dézoome plus, et tu peux te rendre à son départ ou à son arrivée.",
+    "Le créateur et les administrateurs d’un groupe y partagent leurs itinéraires. Chaque membre peut les voir, les garder ou les télécharger.",
+    "Quand il y en aura une, l’appli affichera « Nouvelle APK à installer » avec un bouton pour la télécharger."
+   ]
+  },
   {
    "v": 86,
    "t": [
@@ -134,27 +149,21 @@
     "Un groupe temporaire passe dans les archives une semaine après son dernier jour. Un groupe permanent reste ouvert.",
     "Range un groupe terminé et retrouve-le dans « Groupes archivés », avec ses sorties et son classement."
    ]
-  },
-  {
-   "v": 77,
-   "t": [
-    "Aller à ski : « C’est parti » te guide étape par étape",
-    "À La Plagne, les ouvertures de pistes sont relues plus souvent"
-   ],
-   "d": [
-    "Avec le GPS, écran allumé. L’appli cherche un nouveau trajet si tu t’écartes, ou si la station ferme une étape à venir.",
-    "Toutes les 10 minutes environ en journée. Avant l’ouverture, l’appli ne dit plus à tort que tout est fermé. Vérifie toujours sur place."
-   ]
   }
  ],
+ "apk": {
+  "niveau": 1,
+  "mo": 9.5,
+  "t": []
+ },
  "blobs": {
-  "index.html": "b5df6892be003caad1187b0cc4e69536e56dfed1",
-  "firebase.js": "5feca9a3a7b234050107cf18f14ce9a509c56364",
+  "index.html": "df9679a19ef3212aa84a1ff1d8764a58f1ee7385",
+  "firebase.js": "4f8ae2f73e57b86c5a538a578a2156041184d980",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "f9a94420db851de91c7f95be57f41d78bd3066cc",
   "maplibre-gl.css": "6b4bfda742afff685002a0aad0c1fcaaa966296b",
-  "confidentialite.html": "2859034e742064b32a133dfa612ea9767bc79257",
-  "mentions.html": "39d0aef947e7121c12494bbc6d86897630f94510",
+  "confidentialite.html": "08260377aaf6be9a8e148236336068c71eecf878",
+  "mentions.html": "d3e2c1bef6cea14ac7327fa51542fcdb3d2502ca",
   "icon-192.png": "285e73bb8baaa02048fbda1428efbc766ef6fbb9",
   "icon-512.png": "deadcb470165d865a898c50391061772486aa3ac",
   "manifest.webmanifest": "7bafc28905e5f699a99209cc5af46a30e046302f",
