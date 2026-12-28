@@ -93,7 +93,7 @@ const PANNES=new Map(),enPanne=u=>{const p=PANNES.get(u);return p?.n>5&&Date.now
 // Les tuiles qui n'ont pas pu se charger sont redemandées au retour du réseau, et de temps en temps tant qu'il en manque (télécabine, fond de vallon)
 let bad=0;const CREDITS=new Set(),credit=t=>{if(!CREDITS.has(t)){CREDITS.add(t);map.attributionControl.addAttribution(t)}};
 const MANQUE=new Map(),RESEAU='Pas de réseau : les cartes ne peuvent pas se charger.',reprise=()=>{const L=[...MANQUE];MANQUE.clear();for(const[t,f]of L)if(t.isConnected)f()},arrivee=t=>{MANQUE.delete(t);if(bad){bad=0;if($('msg').firstChild?.textContent===RESEAU||$('msg').textContent.startsWith('Les cartes IGN ne se chargent pas'))say('')}};
-addEventListener('online',()=>setTimeout(reprise,300));setInterval(()=>{if(MANQUE.size&&!document.hidden&&navigator.onLine!==false)reprise()},15000);
+addEventListener('online',()=>{PANNES.clear();setTimeout(reprise,300)});setInterval(()=>{if(MANQUE.size&&!document.hidden&&navigator.onLine!==false)reprise()},15000);
 const rate6=()=>{if(++bad===6)say(navigator.onLine===false?RESEAU:'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.')};
 const Clipped=L.GridLayer.extend({
  onAdd(m){if(!this.stops){this.stops=new Map();this.on('tileunload',e=>{this.stops.get(e.tile)?.abort();this.stops.delete(e.tile)})}return L.GridLayer.prototype.onAdd.call(this,m)},

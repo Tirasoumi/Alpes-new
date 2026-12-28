@@ -35,10 +35,11 @@ layers();what();
 
 // ---------- Commandes ----------
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();
-$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();store.set('pentes',on?'1':'');legendeP();if(on)MESURE.vu('pen');if(on)say(mesPays.every(c=>c==='fr'||c==='ch')?'Pentes de plus de 30° : cartes de l’IGN et de swisstopo.':'Pentes de plus de 30°. Hors de France et de Suisse, elles sont calculées sur un relief peu précis : des passages raides peuvent manquer.',7000)};
+$('sl').onclick=()=>{const on=!map.hasLayer(slopes);on?slopes.addTo(map):slopes.remove();$('sl').setAttribute('aria-pressed',on);$('po').hidden=!on;compte();mirror();store.set('pentes',on?'1':'');legendeP();if(on)MESURE.vu('pen');if(on)say(mesPays.every(c=>c==='fr'||c==='ch')?'Pentes de plus de 30° : cartes de l’IGN et de swisstopo.':'Pentes calculées hors de France et de Suisse : des passages raides peuvent manquer.',7000)};
 // Les couleurs de la couche de l'IGN, d'après sa légende officielle, reprises pour les pentes calculées. Rien n'est dit sous 30°
 const legendeP=()=>{const on=map.hasLayer(slopes);$('pgs').hidden=!on;$('pgl').hidden=!on||map.getZoom()<10};map.on('zoomend',legendeP);
 for(const i of['pgl','pgs'])$(i).innerHTML=[['#f1e70b','30 à 35°'],['#f86f21','35 à 40°'],['#f80000','40 à 45°'],['#cb87ba','plus de 45°']].map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+$('pgs').append(Object.assign(document.createElement('small'),{textContent:'Cartes officielles en France et en Suisse. Ailleurs, les pentes sont calculées sur un relief peu précis : des passages raides peuvent manquer.'}));
 // Le chiffre sur le bouton : ce qui est posé par-dessus la carte, pentes, avalanche et refuges
 const compte=()=>{const n=['sl','bv','ri'].filter(k=>$(k).getAttribute('aria-pressed')==='true').length;$('opn').textContent=n;$('opn').hidden=!n;$('op').setAttribute('aria-label',n?`Fond de carte, ${n} par-dessus`:'Fond de carte')};
 $('so').oninput=e=>{slopes.setOpacity(e.target.value/100);mirror()};

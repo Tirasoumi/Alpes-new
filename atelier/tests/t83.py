@@ -28,12 +28,16 @@ with sync_playwright() as p:
     va(41.9,12.5,12);egal('Rome',info(),'OpenTopoMap');va(40.4,-3.7,12);egal('Madrid',info(),'IGN Espagne');egal('Madrid, tuiles',[otm(),any('ign.es' in u for u in VU)],[False,True])
     va(37.7,15,12,fonds={'fr':'neige','ch':'neige','it':'neige','es':'sat','eu':'sat'});egal('hiver en Sicile : satellite d’été',info(),'Satellite Sentinel-2');egal('Sicile, pas de date',pg.is_visible('#nd'),False)
     va(45.9,6.87,13,fonds={'fr':'topo','ch':'topo','it':'topo','es':'topo'})
+    egal('contours pas lus pour rien',[pg.evaluate("performance.getEntriesByType('resource').filter(e=>e.name.includes('europe.json')).length"),pg.evaluate("localStorage['alpes.contours']||''")],[0,''])
     # Ma position hors des pays choisis : l'appli propose de choisir
     pg.click('#me');pg.wait_for_timeout(900);egal('position hors des pays','hors des pays' in pg.inner_text('#msg'),True);pg.click('#msg button');pg.wait_for_timeout(300)
     egal('page Mes pays',[pg.inner_text('#prt'),pg.locator('#pyl input').count()>=42,pg.locator('#pyl input:checked').count()],['Mes pays',True,4]);pg.screenshot(path=f'{OUT}/t83-{TH}-pays.png')
     # Choisir l'Autriche, y aller
     VU.clear();pg.click('#pyl label:has-text("Autriche")');pg.wait_for_timeout(400);egal('message','Pays ajouté : Autriche' in pg.inner_text('#msg'),True);pg.screenshot(path=f'{OUT}/t83-{TH}-ajout.png');pg.click('#msg button');pg.wait_for_timeout(1500)
     egal('en Autriche',[info(),otm(),pg.evaluate("localStorage['alpes.pays']")],['OpenTopoMap',True,'["fr","ch","it","es","at"]']);pg.screenshot(path=f'{OUT}/t83-{TH}-autriche.png')
+    # L'Autriche reste affichée à l'ouverture suivante, même si europe.json ne répond pas ; un autre pays demande alors du réseau
+    pg.route('**/europe.json',lambda r:r.abort());va(47.27,11.6,11);egal('réouverte sans europe.json',info(),'OpenTopoMap')
+    pg.click('#op');pg.click('#fcp');pg.click('#pyl label:has-text("Norvège")');pg.wait_for_timeout(500);egal('pays sans réseau',['pas pu se charger' in pg.inner_text('#msg'),pg.is_checked('[data-p=no]')],[True,False]);pg.unroute('**/europe.json');pg.click('#cb')
     pg.click('#op');pg.wait_for_timeout(300);egal('panneau',pg.locator('#fc h3:visible').all_inner_texts(),['France','Suisse','Italie','Espagne et Andorre','Autriche']);VU.clear();pg.click('[data-c=eu][data-f=sat]');pg.wait_for_timeout(900);egal('satellite',[info(),any('s2cloudless' in u for u in VU)],['Satellite Sentinel-2',True]);pg.locator('#fcp').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t83-{TH}-fonds.png');pg.click('#fcp');egal('raccourci',pg.inner_text('#prt'),'Mes pays');pg.click('#cb')
     # Recherche : un lieu d'Autriche, mais pas d'un pays non choisi
     VU.clear();pg.fill('#q','heiligen');pg.keyboard.press('Enter');pg.wait_for_timeout(1200);t=pg.inner_text('#res');egal('recherche',['Heiligenblut' in t,'Heiligen Spitze' in t,'Munich' in t],[True,True,False]);pg.fill('#q','');pg.click('#qx')
