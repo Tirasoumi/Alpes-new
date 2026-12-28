@@ -38,4 +38,4 @@ const ICI=(()=>{
   const poserQuestion=()=>{if(id!=null)return;if(!calme()){if(++essais<20)setTimeout(poserQuestion,3000);return}store.set('pos.dem',n+1);say('Pour voir ta position bouger en direct sur la carte, l’appli a besoin de la localisation.',20000,['Autoriser',demander])};poserQuestion()};
  // Une seule position, pour un départ : celle du point si elle est fraîche. En redemander une pendant l'écoute peut ne jamais répondre
  const une=(ok,ko,o)=>q&&prec<=100&&Date.now()-vu<15000?ok({coords:{latitude:q[0],longitude:q[1],accuracy:prec}}):navigator.geolocation.getCurrentPosition(ok,ko,o);
- return{poser,une,en3D,debut,suivre,get q(){return q},get vieux(){return vieux()}}})();
+ return{poser,une,en3D,debut,suivre,get q(){return q},get prec(){return prec},get vieux(){return vieux()}}})();
