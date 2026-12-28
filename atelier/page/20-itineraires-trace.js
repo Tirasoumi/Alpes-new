@@ -147,7 +147,7 @@ const net=async(a,b,A,far)=>{const k=act||'rando',g=goal;let none=null,line=Prom
  all[0].sure=!why.length;return all[0]};
 const ALL={best:g=>[IGN,...foot({max_hiking_difficulty:6,use_hills:1})(g)],use:[BR('hiking-mountain'),OS('foot')]};
 const quiet=e=>{if(e instanceof NoPath)return null;throw e};
-const nomAct=k=>k==='piste'?'Ski':k==='escalade'?'Escalade':ACTS[k].name;
+const nomAct=k=>k==='piste'?'Ski':k==='escalade'?'Escalade':ACTS[k]?.name||'Autre activité';
 const known=new Map();
 // 1. le réseau de l'activité ; 2. à défaut, ou s'il impose un grand détour, les sentiers d'été ; 3. sinon le terrain.
 // Un itinéraire connu écarté est proposé, jamais imposé.
@@ -221,7 +221,7 @@ const draw=()=>{if(grab?.on)return;release();bubble(null);gRoute.clearLayers();g
  else if(!segs.length)h='Touche la carte pour poser le point suivant.';
  else{const d=long(t);h=`<b>${nk.format(d/1000)} km`;
   if(wait)h+='</b><small>Calcul du tracé…';else if(e=estim(segs,act||'rando'))h+=` · ≈ ${clock(e.h)}</b><small>D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m`;else h+='</b><small>Dénivelé indisponible';h+='</small>'}
- $('st').innerHTML=h;$('hy').textContent=e?speeds(act||'rando',e)+'.':'';$('ru').disabled=!past.length;$('rs').disabled=!segs.length||wait;
+ $('st').innerHTML=h;$('hy').textContent=(act==='raq'?'Sentiers d’été : vérifie le risque d’avalanche. ':'')+(e?speeds(act||'rando',e)+'.':'');$('ru').disabled=!past.length;$('rs').disabled=!segs.length||wait;
  store.set('route',JSON.stringify({on:tracing&&!!act,rid,chg,act,but:goal,dos,name:$('gn').value,wps,segs:segs.map(s=>s.pts?{snap:s.snap,...voie(s),off:s.off,walk:s.walk,miss:s.miss,pts:s.pts}:{snap:s.snap,...voie(s),pts:null,raw:s.raw})}))};
 const drawn=v=>!v.snap&&!v.miss;
 // Retire un point : ses deux tronçons n'en font plus qu'un ; un dessin à la main garde sa forme

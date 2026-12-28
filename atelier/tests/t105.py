@@ -45,6 +45,7 @@ with sync_playwright() as p:
     neuf('oui');croise();pg.locator('#kl .kb',has_text='Crêt commun').click();pg.wait_for_timeout(1000);dit('fiche commune',sv(),'Fiche commune avec : ski de rando','ébauche','non notée')
     # Tracer : l'avertissement, une fois
     neuf('oui');pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);pg.click('#rg [data-a=raq]');ph('tracer');pg.click('#rn');pg.click('#rn');pg.wait_for_timeout(300);dit('avertissement',pg.inner_text('#msg'),'Sentiers d’été','avalanches','Bulletin');ph('avertissement');pg.locator('#msg button').click();pg.wait_for_timeout(500);dit('bulletin',gd(),'Risque d’avalanche')
+    pg.evaluate('window.retour()');pg.wait_for_timeout(400);dit('rappel qui reste',pg.inner_text('#route'),'vérifie le risque d’avalanche');ph('rappel')
     # Enregistrer
     neuf('oui');pg.click('#rt');pg.click('#mg');pg.wait_for_timeout(300);dit('enregistrer',gd(),'Raquettes');egal('proposée en premier',pg.evaluate("document.querySelector('#gdb .ga button').textContent"),'Raquettes');ph('enregistrer')
     # Cotations
