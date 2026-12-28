@@ -148,8 +148,8 @@ service cloud.firestore {
           && (request.resource.data.e != 0 || request.resource.data.f.size() == 0 && request.resource.data.a.size() == 0 && request.resource.data.c.size() == 0 && request.resource.data.get('x', 0) == 0)
           && request.resource.data.get('s', '') in ['', 'pas', 's7', 's8', 's9', 's10', 's11', 's12', 's13']
           && request.resource.data.get('x', 0) is int && request.resource.data.get('x', 0) >= 0 && request.resource.data.get('x', 0) <= 9999
-          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'gro', 'sor', 'par', 'cla'])
-          && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq'])
+          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'dec', 'hik', 'sta', 'gps', 'dir', 'pos', 'gro', 'sor', 'par', 'cla'])
+          && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq', 'para'])
           && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro'])
           && nb(request.resource.data.c, 'cpt') && nb(request.resource.data.c, 'iti') && nb(request.resource.data.c, 'pts') && nb(request.resource.data.c, 'gps') && nb(request.resource.data.c, 'ref') && nb(request.resource.data.c, 'sor') && nb(request.resource.data.c, 'gro');
       }
@@ -286,7 +286,7 @@ service cloud.firestore {
       // Une sortie proposée au groupe : activité, date, heure, rendez-vous, ce qu'il faut prendre, et les réponses de chacun (rep)
       match /sorties/{s} {
         function libre(d) {
-          return d.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'route', 'gravel', 'vtt', 'raq'] && d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          return d.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'route', 'gravel', 'vtt', 'raq', 'para'] && d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
             && d.h is string && d.h.matches('^[0-2][0-9]:[0-5][0-9]$') && d.t is string && d.t.size() >= 2 && d.t.size() <= 60 && d.rv is string && d.rv.size() <= 80
             && (d.la == null && d.lo == null || d.la is number && d.la >= -90 && d.la <= 90 && d.lo is number && d.lo >= -180 && d.lo <= 180)
             && d.pre is string && d.pre.size() <= 600 && d.x is map && d.x.keys().hasOnly(['niv', 'sta', 'dej', 'all', 'cot', 'ref', 've'])

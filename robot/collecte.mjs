@@ -1,6 +1,6 @@
 // Robot de GrosseCarte : une fois par mois, copie les pistes de ski (OpenStreetMap, extrait de Geofabrik) et les refuges, courses et itinéraires à VTT et à raquettes (Camptocamp).
 // Il range tout avec src/partage.js, le même code que l'appli. Voir robot/CONNAISSANCES.md.
-//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,vtt,raquettes,courses,topos,cascades] ou [--seul escalade]
+//   node robot/collecte.mjs <dossier de sortie> [--sauf ski,c2c,vtt,raquettes,courses,topos,cascades,vol] ou [--seul escalade]
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -221,11 +221,42 @@ async function topos(I) {
   dire(`Topos papier : ${lus} lus, ${gardes} gardés de la fois d'avant, ${rates} manquants ; ${N} décrivent ${I.topos.courses} courses ou sites de la zone`);
 }
 
+// ----- Parapente : décollages de la FFVL (France), de Camptocamp (sommets d'où l'on vole à pied) et de ParaglidingEarth (Suisse, Italie). Une source muette garde ce qu'elle avait donné la dernière fois -----
+const FFVL = process.env.FFVL || 'https://www.data.gouv.fr/api/1/datasets/r/4375c95d-cf26-4e71-b72d-2e09be5a0e36', PGE = process.env.PGE || 'https://www.paragliding.earth/api/geojson/getBoundingBoxSites.php';
+async function vol(I) {
+  const avant = { f: [], c: [], p: [] }, n = I.vol?.lus || {}, lus = {}; const L = [];
+  for (const [k, v] of Object.entries(lire('vol-sources.json', {}))) if (avant[k]) avant[k] = v;
+  const source = async (k, nom, f) => {
+    let R; try { R = (await f()).filter(Boolean); if (!R.length || R.length < (n[k] || 0) / 2) throw new Error(`${R.length} lieux au lieu de ${n[k] || 'quelques-uns'}`) }
+    catch (x) { R = avant[k]; dire(`  ${nom} : ${x.message}. ${R.length} lieux gardés de la fois d'avant`) }
+    avant[k] = R; lus[k] = R.length; L.push(...structuredClone(R));
+  };
+  await source('f', 'FFVL', async () => { const r = await demander(FFVL, {}, 180000); return (Array.isArray(r) ? r : Object.values(r)).map(P.terrain) });
+  await source('c', 'Camptocamp', async () => {
+    const R = [], vieux = new Map(avant.c.map(t => [t.i, t]));
+    for (const w of ['paragliding_takeoff', 'paragliding_landing']) for (const [id, d] of await liste('waypoints?wtyp=' + w)) {
+      const b = P.decolle(d), v = vieux.get('c' + id); if (!b) continue;
+      // Un atterrissage est entier dans la liste. Un décollage dont la fiche n'a pas été lue garde son ancienne version, ou aucune : il sera relu au passage suivant
+      if (w === 'paragliding_landing') { R.push(b); continue }
+      if (v && v.vs === b.vs || tard()) { R.push(v || { ...b, vs: '' }); continue }
+      try { R.push(P.decolle(await camp('waypoints/' + id))) } catch { R.push(v || { ...b, vs: '' }) }
+    } return R;
+  });
+  await source('p', 'ParaglidingEarth', async () => {
+    const R = new Map(); for (let y = 43; y < 49; y += 2) for (let x = 5; x < 14; x += 3) { await attendre(PAUSE * 2); for (const f of (await demander(`${PGE}?north=${y + 2}&south=${y}&west=${x}&east=${x + 3}&limit=2000&style=detailled`)).features || []) { const t = P.planeur(f); if (t) R.set(t.i, t) } } return [...R.values()];
+  });
+  const G = P.voler(L), T = [...G.values()].flat(); if (!T.length) throw new Error('aucun décollage lu, copie précédente gardée');
+  rmSync(join(D, 'vol'), { recursive: true, force: true }); for (const [k, v] of G) ecrire(`vol/${k.replace('/', '-')}.json`, v);
+  ecrire('vol-sources.json', avant);
+  I.vol = { date: jour, cases: [...G.keys()].sort(), nombre: T.filter(t => !t.x).length, speed: T.filter(t => t.sr && !t.x).length, marche: T.filter(t => t.hf).length, lus };
+  dire(`Parapente : ${I.vol.nombre} lieux, ${I.vol.marche} pour monter à pied, ${I.vol.speed} où le speed riding est cité (lus : FFVL ${lus.f}, Camptocamp ${lus.c}, ParaglidingEarth ${lus.p})`);
+}
+
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
-for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['raquettes', raquettes], ['courses', courses], ['topos', topos], ['cascades', cascades], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies', 'vol']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['raquettes', raquettes], ['courses', courses], ['topos', topos], ['cascades', cascades], ['vol', vol], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\` et \`stations.json\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n- \`vol/\` et \`vol-sources.json\` : décollages et atterrissages de parapente. « s » dit la source de chaque lieu : « f » Fédération française de vol libre (« Terrains de pratique de la FFVL », Licence Ouverte 2.0, https://www.data.gouv.fr), « c » Camptocamp.org (CC BY-SA 3.0), « p » ParaglidingEarth (CC BY-SA 3.0, https://www.paragliding.earth)\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);

@@ -29,6 +29,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Guides intégrés : débuter sur Camptocamp et comprendre les cotations. Textes des cotations résumés d'après Camptocamp, licence CC BY-SA 3.0.
 - Itinéraires VTT décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0) : tracé, cotations, description et remarques dans la fiche ; lien vers les sorties, qui ne sont pas copiées.
 - Raquettes : itinéraires décrits sur Camptocamp (copie mensuelle du robot, CC BY-SA 3.0), avec leur tracé dès le zoom 10 ; la fiche donne la cotation (R1 à R5), la raideur sous la trace, l'orientation des pentes et un accès au bulletin d'avalanche. Classement de groupe sans vitesse ni temps.
+- Parapente et hike & fly : décollages répertoriés (FFVL, Licence Ouverte 2.0 ; Camptocamp et ParaglidingEarth, CC BY-SA 3.0 ; copiés par le robot), idées à monter à pied autour de soi, tracé jusqu'au décollage par les sentiers, vents favorables, restrictions et interdictions, speed riding là où la FFVL le cite. L'appli ne connaît ni le vent du jour ni l'espace aérien. À l'enregistrement, seule la montée faite à pied compte ; aucun classement.
 - Risque d'avalanche du massif au centre de la carte, d'après les bulletins officiels réunis par l'EAWS, avec liens vers le BERA de Météo-France. Calque « Avalanche par massif » (Fond de carte) : massifs colorés selon leur niveau, à plat et en 3D ; en toucher un ouvre son bulletin. En France, la page donne aussi le PDF officiel du massif, recopié chaque jour par le robot (`robot/bera.mjs`).
 - Création d'itinéraire, aimanté au réseau de l'activité ou à main levée (un doigt dessine, deux doigts déplacent la carte), avec distance, dénivelé et export GPX.
 - Bouton « Télécharger » (GPX) sur tout itinéraire qui a un tracé : itinéraires connus, avec toutes leurs parties et leur source, itinéraires enregistrés, courses d'alpinisme dessinées sur Camptocamp.
@@ -76,7 +77,7 @@ Règles dans `CHARTE.md`, valeurs permises dans `charte/`. `python3 outils/chart
 
 ## Robot des données
 
-Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires à VTT et à raquettes (Camptocamp) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
+Une fois par mois, `.github/workflows/robot.yml` copie les pistes de ski (OpenStreetMap) et les refuges, courses et itinéraires à VTT et à raquettes (Camptocamp) et les décollages de parapente (FFVL, Camptocamp, ParaglidingEarth) sur la branche `donnees`. L'appli les lit de là, et retourne aux sources en direct si la copie manque. Tout est expliqué dans `robot/CONNAISSANCES.md`, à relire et à mettre à jour à chaque version : `python3 outils/robot.py` le vérifie.
 
 ## Modifier l'appli
 
