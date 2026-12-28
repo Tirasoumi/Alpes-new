@@ -125,7 +125,7 @@ const PISTER=(()=>{
   const h=$('kl').hidden?0:$('kl').scrollTop;$('kl').classList.add('long');$('kl').replaceChildren(x,el('h2',{},'Aller à ski'),el('div',{className:'dea'},lieu('a','Départ',A,'Choisir sur la carte'),lieu('b','Arrivée',B,'Choisir sur la carte')),...(A?.n==='Ma position'?[]:[el('button',{type:'button',className:'lk',onclick:moi},'Partir de ma position')]),el('small',{className:'cou'},'Couleur à ne pas dépasser'),niv,...S,...(A&&B&&!T&&etat!=='…'?[el('small',{},source())]:[]));$('kl').hidden=false;$('kl').scrollTop=h;document.body.classList.add('pin')};
  const montrer=()=>{MESURE.vu('ski');presse=false;document.body.classList.remove('skv');panel('');ouvert=true;choix='';peindre();tracer()};
  const pointer=k=>{choix=k;court=false;panel('');document.body.classList.remove('pin','skv');if(map.getZoom()<13)map.setZoom(13);say(k==='a'?'Touche la piste ou la remontée d’où tu pars.':'Touche la piste ou la remontée où tu vas.',0,['Annuler',()=>{choix='';A||B?montrer():effacer()}])};
- const moi=()=>{if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);say('Recherche de ta position…');navigator.geolocation.getCurrentPosition(p=>{say('');if(!ouvert)return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};court=true;B?calculer():(tracer(),peindre())},()=>say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000),{enableHighAccuracy:true,timeout:15000})};
+ const moi=()=>{if(!navigator.geolocation)return say('Position indisponible dans ce navigateur.',5000);say('Recherche de ta position…');ICI.une(p=>{say('');if(!ouvert)return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};court=true;B?calculer():(tracer(),peindre())},()=>say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000),{enableHighAccuracy:true,timeout:15000})};
  // Le plus proche bout d'une remontée, ou l'endroit touché sur une piste
  const poser=(k,o,q)=>{const l=o.lines[0],r=o.x==='r';let p=q;if(r)p=dist(q,l[0])<=dist(q,l[l.length-1])?l[0]:l[l.length-1];else{let m=1/0;for(const z of o.lines)for(const w of dense(z,20)){const d=dist(q,w);if(d<m){m=d;p=w}}}
   const n=r?`${MONTE[o.k][0].split(' (')[0]} ${o.n||'sans nom'}`:o.n?/^piste/i.test(o.n)?o.n:`Piste ${o.n}`:o.c?`Piste ${o.c[0]}`:'Piste sans nom',t={q:p,n};k==='a'?A=t:B=t};
@@ -136,7 +136,7 @@ const PISTER=(()=>{
  // Depuis la fiche d'une piste ou d'une remontée : on part aussitôt vers son départ. Le panneau ne s'ouvre que s'il y a un choix à faire
  const vers=(o,haut)=>{effacer();poser('b',o,haut);ouvert=presse=true;say('Recherche de ta position…',0,['Annuler',()=>{effacer();say('')}]);const b=B,suite=()=>presse&&B===b,rate=()=>{montrer();say('Position refusée ou introuvable. Choisis le départ sur la carte.',6000)};
   if(!navigator.geolocation)return rate();
-  navigator.geolocation.getCurrentPosition(async p=>{if(!suite())return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};if(dist(A.q,B.q)<120){effacer();return say('Tu y es déjà, à moins de 120 m.',5000)}
+  ICI.une(async p=>{if(!suite())return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};if(dist(A.q,B.q)<120){effacer();return say('Tu y es déjà, à moins de 120 m.',5000)}
    say('Calcul du trajet…',0,['Annuler',()=>{effacer();say('')}]);await calculer();if(!suite())return;say('');if(!T)return montrer();presse=false;partir();
    // Lancé sans passer par l'aperçu : ce qu'on ne sait pas des ouvertures se dit ici
    const m=[T.bloque.length?'Trajet adapté. '+fermes(T.bloque):'',T.m==='direct'?'':source()].filter(Boolean).join(' ');if(G&&m)say(m,12000)},()=>{if(suite())rate()},{enableHighAccuracy:true,timeout:15000})};
@@ -165,7 +165,7 @@ const PISTER=(()=>{
  const dire=(t,ms=20000,intro)=>{if(!G)return;G.mot=t;G.intro=intro;const g=G;clearTimeout(g.dt);if(ms)g.dt=setTimeout(()=>{if(G===g){g.mot='';afficher()}},ms);afficher()};
  // Où en est-on ? Le point du trajet le plus proche, sans sauter plus loin que ce que permet le temps passé
  const situer=(q,t,partout)=>{const g=G,loin=g.avant||partout?1/0:g.p+100+18*Math.max(1,(t-g.t1)/1000),pres=g.avant||partout?-1:g.p-150;let m=null;g.Q.forEach((s,i)=>{if(s.d+s.e<pres||s.d>loin)return;const[k,d]=projeter(q,s.a,s.b),n=d+(g.avant?s.d*.002:Math.abs(s.d+k*s.e-g.p)*.02);if(!m||n<m.n)m={n,d,i,k,p:s.d+k*s.e}});return m};
- const recu=(q,acc,t)=>{const g=G;if(!g)return;if(acc>100){g.flou=true;return afficher()}const premier=!g.vu;g.vu=Date.now();g.q=q;if(dot)dot.setLatLng(q);else dot=L.marker(q,{interactive:false,icon:L.divIcon({className:'me',iconSize:[20,20]})}).addTo(map);mirror();
+ const recu=(q,acc,t)=>{const g=G;if(!g)return;if(acc>100){g.flou=true;return afficher()}const premier=!g.vu;g.vu=Date.now();g.q=q;ICI.poser(q,acc);
   const tol=Math.max(LOIN,Math.min(acc,60)+40);let m=situer(q,t);
   // Au réveil de l'écran, le téléphone peut redonner d'abord l'ancienne position : pendant une minute, puis avant tout nouveau calcul, on cherche sur le trajet entier
   if(!(m&&m.d<=tol)&&(Date.now()<(g.reveil||0)||g.hors>=2)){const n=situer(q,t,true);if(n&&n.d<=tol)m=n}const pres=m&&m.d<=tol;

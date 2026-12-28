@@ -79,7 +79,7 @@ const AVIS=(()=>{
  const reglement=()=>{say('');page('reglement',()=>reglement());
   vue('Règlement',el('section',{},el('ul',{className:'rgl'},...REGLES.map(([t,d])=>el('li',{},el('b',{},t),d)),el('li',{},el('b',{},'Une question, un problème ?'),'Écris à ',el('a',{href:'mailto:'+CONTACT},CONTACT)))))};
  // Photo réduite sur l'appareil, en deux tailles. Redessinée, elle perd la position GPS et le reste de ce que l'appareil photo y avait noté
- const reduire=async f=>{const b=await createImageBitmap(f),tail=(m)=>{const r=Math.min(1,m/Math.max(b.width,b.height)),c=el('canvas');c.width=Math.max(1,Math.round(b.width*r));c.height=Math.max(1,Math.round(b.height*r));c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c},jpg=async(c,max)=>{for(let q=.82;;q-=.1){const o=await new Promise(k=>c.toBlob(k,'image/jpeg',q));if(o.size<=max)return new Uint8Array(await o.arrayBuffer());if(q<.25)throw new Error('lourde')}};
+ const reduire=async f=>{const b=await createImageBitmap(f),tail=m=>{const r=Math.min(1,m/Math.max(b.width,b.height));return REDUIT(b,Math.max(1,Math.round(b.width*r)),Math.max(1,Math.round(b.height*r)))},jpg=async(c,max)=>{for(let q=.82;;q-=.1){const o=await new Promise(k=>c.toBlob(k,'image/jpeg',q));if(o.size<=max)return new Uint8Array(await o.arrayBuffer());if(q<.25)throw new Error('lourde')}};
   const g=tail(1600);if(!await FILTRE.photo(tail(448)))return null;const r=[await jpg(g,55e4),await jpg(tail(320),38e3)];b.close?.();return r};
  // Ce qui est commencé reste là si on revient en arrière sans publier
  const DEBUT=new Map();
