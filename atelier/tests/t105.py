@@ -1,4 +1,4 @@
-# Raquettes : menu des activités, itinéraires décrits sur Camptocamp (carte, liste, fiche, dès le zoom 10), tracer, enregistrer, journal, refuge ; copie absente ou sans raquettes
+# Raquettes : menu des activités, itinéraires décrits sur Camptocamp (carte, liste, fiche, dès le zoom 10), tracer, enregistrer, journal, profil, refuge ; copie absente ou sans raquettes
 import os,sys
 ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t58.py')).read().split('\nwith sync_playwright')[0])
 import json
@@ -49,6 +49,13 @@ with sync_playwright() as p:
     neuf('oui');pg.click('#rt');pg.click('#mg');pg.wait_for_timeout(300);dit('enregistrer',gd(),'Raquettes');egal('proposée en premier',pg.evaluate("document.querySelector('#gdb .ga button').textContent"),'Raquettes');ph('enregistrer')
     # Cotations
     neuf('oui');pg.click('#cc .q');pg.wait_for_timeout(300);dit('cotations',gd(),'R1','R5','Alpin')
+    # Profil : son propre grand chiffre
+    neuf('oui');pg.evaluate("""()=>{const j=new Date().toLocaleDateString('sv'),d=JSON.parse(localStorage.zD),x=(n,act,up)=>({name:n,act,but:'temps',dossier:'',km:7,up,dn:up,maj:1,data:JSON.stringify({wps:[[45.9,6.88],[45.91,6.89]],segs:[{snap:false,pts:[[45.9,6.88,1500],[45.91,6.89,1900]]}]}),log:JSON.stringify([{id:'e'+n,d:j,e:1,t:[]}])});
+      d.routes={a:x('Crêt','raq',620),b:x('Bois','raq',380),c:x('Col','rando',900)};localStorage.zD=JSON.stringify(d)}""");pg.reload();pg.wait_for_timeout(2500)
+    if pg.is_visible('#gd'):pg.evaluate('window.retour()');pg.wait_for_timeout(300)
+    pg.click('#fb');pg.wait_for_timeout(1700)
+    pr=lambda:pg.inner_text('#cou').replace('\u202f',' ').replace('\xa0',' ');dit('grand chiffre du profil',pr(),'Ta montée en raquettes','1 000','Raquettes','À pied');ph('profil')
+    pg.click('#con');pg.wait_for_timeout(300);dit('chiffres au choix',pg.inner_text('#cch'),'Montée','Distance','Sorties','Temps dehors');pg.locator('#cch button',has_text='Distance').click();pg.wait_for_timeout(1500);dit('distance',pr(),'Ta distance en raquettes','14')
     # En 3D : les mêmes tracés, sans calque manquant
     neuf('oui');pg.click('#td');pg.wait_for_timeout(9000);egal('3D ouverte',pg.is_visible('#gl'),True);ph('3d')
     for cas in('sans','panne'):neuf(cas);pg.mouse.click(195,400);pg.wait_for_timeout(400);egal('copie '+cas+' : rien',pg.is_visible('#sv') or pg.is_visible('#kl'),False)

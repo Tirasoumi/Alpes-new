@@ -43,7 +43,7 @@ with sync_playwright() as p:
       pg.evaluate("document.querySelector('#cb').click()")
       # Enregistrer une sortie
       pg.click('#rt') if pg.is_visible('#rt') else None;pg.wait_for_timeout(300);pg.click('#mg');pg.wait_for_timeout(200);pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();bt('Démarrer').click();pg.wait_for_timeout(300)
-      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.wait_for_timeout(300);pg.click('#ep')
+      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.clock.run_for(1300);pg.wait_for_timeout(300);pg.click('#ep')
       # En pause, petit panneau : les chiffres restent et la poignée ne gêne aucun bouton, même sur un petit téléphone
       for w in (360,390):
         pg.set_viewport_size({'width':w,'height':800});pg.click('#eg');pg.wait_for_timeout(200);egal('petit panneau',pg.evaluate("enr.className.includes('gr')"),False);dit('pause réduite',pg.inner_text('#enr').replace('\xa0',' ').replace('\u202f',' '),'En pause','km','Reprendre','Terminer')
