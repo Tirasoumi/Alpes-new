@@ -96,6 +96,8 @@ const ACTS={
  ski:{detour:3,found:'Itinéraire de ski connu',name:'Ski de rando',on:'Sur tracés',none:'tracé de ski de rando',pace:[4,400,2000],best:()=>[['Tracés',ski]],use:[]},
  // Sur les sentiers d'été, faute d'un réseau d'hiver : dit au premier tracé (33-calques-activites.js)
  raq:{detour:3,found:'Sentier connu',name:'Raquettes',on:'Sur sentiers',none:'sentier',pace:[3,300,500],best:plus(foot({max_hiking_difficulty:3,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
+ // Hike & fly : le tracé est la montée à pied, le vol ne se trace pas
+ para:{detour:3,found:'Sentier connu',name:'Parapente',on:'Sur sentiers',none:'sentier',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:5,use_hills:1,walkway_factor:.8})),use:[BR('hiking-mountain'),OS('foot')]},
  autre:{detour:3,found:'Chemin connu',name:'Autre',on:'Sur chemins',none:'chemin',pace:[4,300,500],best:plus(foot({max_hiking_difficulty:6,use_hills:1})),use:[BR('hiking-mountain'),OS('foot')]}};
 const long=t=>{let d=0;for(let i=1;i<t.length;i++)d+=dist(t[i-1],t[i]);return d};
 // Vitesses réglées par l'utilisateur, par activité ; à défaut, celles d'ACTS
@@ -240,7 +242,7 @@ const surTrace=(ll,px=13)=>{const n=256*2**map.getZoom(),W=a=>norm([a[1],a[0]]).
 // Pose une étape sur le tracé sans rien recalculer : il garde sa forme tant qu'on ne la déplace pas
 const poserSur=o=>{const{i,v,k,q}=o;if(segs[i]!==v)return;keep();const{raw,fix,...r}=v;wps=[...wps.slice(0,i+1),[q[0],q[1]],...wps.slice(i+1)];
  segs=[...segs.slice(0,i),{...r,pts:[...v.pts.slice(0,k),q]},{...r,pts:[q,...v.pts.slice(k)]},...segs.slice(i+1)];draw()};
-const suite=q=>{keep();wps=[...wps,[q.lat,q.lng]];if(wps.length>1)segs=[...segs,{snap:true,...voie({wild:mode==='wild',road:mode==='road'}),pts:null}];draw();run()};
+const suite=q=>{keep();const but=!wps.length&&VOL.arrivee();if(but){wps=[[q.lat,q.lng],but];segs=[{snap:true,pts:null}];draw();return run()}wps=[...wps,[q.lat,q.lng]];if(wps.length>1)segs=[...segs,{snap:true,...voie({wild:mode==='wild',road:mode==='road'}),pts:null}];draw();run()};
 const keep=()=>{past.push([wps,segs,rid,$('gn').value,act,goal,chg,dos]);chg=true;if(past.length>60)past.shift()};
 // Calcule les tronçons en attente un par un, dans l'ordre
 const run=async()=>{if(busy)return;busy=true;let i;
@@ -276,7 +278,7 @@ for(const t of['pointerup','pointercancel'])window.addEventListener(t,lift,true)
 // Tracés de ski affichés sur la carte pendant la création d'un itinéraire à ski
 const skiMap=[['fr',wmts('TRACES.RANDO.HIVERNALE','png',0),16],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo-karto.skitouren/default/current/3857/${c.z}/${c.x}/${c.y}.png`,16]].map(([shape,url,max])=>new Clipped({pane:'slope',shape,quiet:true,url,maxNativeZoom:max,maxZoom:18,minZoom:10,opacity:.85}));
 // Itinéraires connus, par activité. Ski : IGN et swisstopo. Le reste : itinéraires balisés d'OpenStreetMap (Waymarked Trails)
-const NET={rando:['hiking'],trail:['hiking'],alpi:[],glace:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],raq:['raq'],piste:['piste']};
+const NET={rando:['hiking'],trail:['hiking'],alpi:[],glace:[],escalade:[],route:['cycling'],gravel:['cycling','mtb'],vtt:['mtb'],ski:['ski'],raq:['raq'],piste:['piste'],para:[]};
 const marked=k=>c=>`https://tile.waymarkedtrails.org/${k}/${c.z}/${c.x}/${c.y}.png`;
 // Tracés touchables, avec leur nom : ils remplacent les images dès qu'ils sont chargés (zoom 12)
 const KN={ski:'#7b2cbf',hiking:'#b35900',cycling:'#0f6296',mtb:'#17803a',raq:'#006a6a',sortie:'#b3124f'},KC=new Map();let KR=[],KV=0,vec=new Set(),kt=0,kn=0,knSig='';
