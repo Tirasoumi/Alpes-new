@@ -26,14 +26,17 @@ const MESURE=(()=>{const vide=()=>({f:[],a:[],c:{},x:0}),jour=()=>new Date().toL
  let envoi=false;const envoyer=async()=>{if(envoi||!ok()||document.hidden||navigator.onLine===false||!cloud?.poserMesure)return;tourner();const j=jour(),pas=S.d===j;if(pas&&(S.o!==j||S.z||!aAgi()))return;
   const e=pas?0:S.d?Math.round((Date.parse(j)-Date.parse(S.d))/864e5):-1;if(e<-1)return void(S.d=j,garder());const k=S.o?Math.round((Date.parse(j)-Date.parse(S.o))/864e5):0,s=pas?'pas':!S.r&&k>6&&k<14?'s'+k:'';envoi=true;
   try{const c={};if(!pas)for(const k in S.p.c)c[k]=Math.min(200,S.p.c[k]);const m={p:window.Native?'a':'w',v:await MAJ.version(),e:Math.min(400,e),f:pas?[]:S.p.f,a:pas?[]:S.p.a,c,s,x:pas?0:S.p.x||0};if(!ok())return;await cloud.poserMesure(j,m);if(ok()){if(pas)S.z=1;else{if(e<0)S.o=j;if(s)S.r=1;S.d=j;ranger();S.p=vide()}garder();if(e<0)agir()}}catch(x){console.warn('mesure',x)}finally{envoi=false}};
- // q : ce qui attend de rejoindre les totaux du compte
- const ranger=()=>{if(!avec())return;if(S.q?.u!==moi)S.q={u:moi,n:0,f:{},a:null,c:{}};S.q.n++;if(S.p.u!==moi)return;for(const x of S.p.f)S.q.f[x]=(S.q.f[x]||0)+1;for(const x in S.p.c)S.q.c[x]=(S.q.c[x]||0)+S.p.c[x];S.q.a=[...S.p.a]};
- let part=false;const versCompte=async()=>{const u=moi,q=S.q;if(part||!q||!avec()||q.u!==u||document.hidden||navigator.onLine===false||!cloud?.ajouterSuivi)return;part=true;
-  try{const la=await cloud.ajouterSuivi(q,S.d,window.Native?'a':'w',await MAJ.version());if(moi!==u)return;if(S.q===q)S.q=null;if(!la)store.set('mes.ps','');garder()}catch(x){console.warn('mesure',x)}finally{part=false}};
- // Accepter ou retirer son accord. Ce qui a été fait avant l'accord ne part pas
- const pseudo=async oui=>{const u=moi;if(oui){await cloud.accepterSuivi(jour(),window.Native?'a':'w',await MAJ.version());S.p.u=S.n.u='*'}else await cloud.refuserSuivi();if(moi!==u)return;S.q=null;garder();store.set('mes.dem',u);store.set('mes.ps',oui?u:'')};
+ // q : ce qui attend de rejoindre les totaux du compte. l : le lot en cours d'envoi, numéroté et figé, pour qu'une réponse perdue ne le fasse pas compter deux fois
+ const ranger=()=>{if(!avec())return;if(S.q?.u!==moi)S.q={u:moi,n:0,f:{},a:null,c:{}};S.q.n++;S.q.d=S.d;if(S.p.u!==moi)return;for(const x of S.p.f)S.q.f[x]=(S.q.f[x]||0)+1;for(const x in S.p.c)S.q.c[x]=(S.q.c[x]||0)+S.p.c[x];S.q.a=[...S.p.a]};
+ let part=false;const versCompte=async()=>{const u=moi;if(S.l&&S.l.u!==u)S.l=null;if(part||!avec()||!S.l&&S.q?.u!==u||document.hidden||navigator.onLine===false||!cloud?.ajouterSuivi)return;part=true;
+  try{if(!S.l){S.l={...S.q,k:uid()};S.q=null;garder()}const q=S.l,j=jour(),la=await cloud.ajouterSuivi(q.d>j?{...q,d:j}:q,window.Native?'a':'w',await MAJ.version());if(moi!==u||S.l!==q)return;S.l=null;if(!la)oublier();garder()}catch(x){console.warn('mesure',x)}finally{part=false}};
+ const oublier=()=>{store.set('mes.ps','');S.q=S.l=null};
+ // Accepter ou retirer son accord. Ce qui a été fait avant l'accord ne part pas. Le retrait vaut tout de suite sur l'appareil ; sans réseau, l'effacement dans la base est refait plus tard (mes.ret)
+ const effacer=async()=>{const u=moi;if(!u||store.get('mes.ret')!==u||!cloud?.refuserSuivi)return;await cloud.refuserSuivi();if(store.get('mes.ret')===u)store.set('mes.ret','')};
+ const pseudo=async oui=>{const u=moi;store.set('mes.dem',u);if(!oui){oublier();garder();store.set('mes.ret',u);try{await effacer();return true}catch(x){console.warn('mesure',x);return false}}
+  await effacer();await cloud.accepterSuivi(jour(),window.Native?'a':'w',await MAJ.version());if(moi!==u)return;S.p.u=S.n.u='*';S.q=S.l=null;garder();store.set('mes.ps',u);return true};
  // L'accord vaut pour le compte : un autre appareil a pu le donner ou le retirer
- const relire=async()=>{const u=moi,la=await cloud.monSuivi();if(moi===u&&la!==avec()){store.set('mes.ps',la?u:'');if(!la)S.q=null;garder()}return la};
+ const relire=async()=>{const u=moi;await effacer();const la=await cloud.monSuivi();if(moi===u&&la!==avec()){if(la){store.set('mes.ps',u);S.p.u=S.n.u='*'}else oublier();garder()}return la};
  // Relu une fois par jour et par ouverture
  let luC='';const aJour=async()=>{const k=moi+jour();if(!moi||luC===k||!cloud?.monSuivi||navigator.onLine===false)return;await relire();luC=k};
  // La question, une seule fois par compte sur cet appareil, pas le premier jour. Jamais tant que l'accord n'a pas pu être lu
@@ -44,5 +47,5 @@ const MESURE=(()=>{const vide=()=>({f:[],a:[],c:{},x:0}),jour=()=>new Date().toL
  const DIT='L’appli compte les fonctions utilisées et les erreurs, sans nom ni position.';
  const calme=()=>['msg','enr','gt','sec','wel','gd','pano','ig','menu','prof','route','pin','sv','pil','mjp','vis','kl','set','mas'].every(i=>$(i).hidden)&&!tracing&&!cur&&!three&&!document.hidden&&!document.body.classList.contains('seek');
  const annoncer=()=>{if(ok()||refus()||!cloud?.poserMesure||!calme())return;say(DIT,20000,['Voir ou refuser',()=>SUI.reglage()]);setTimeout(()=>{if(!$('msg').hidden&&$('msg').textContent.startsWith(DIT)&&!refus())choisir(true)},4000)};
- const passer=()=>ok()?envoyer().then(aJour).then(versCompte).then(demander).catch(x=>console.warn('mesure',x)):annoncer();setTimeout(passer,9000);setInterval(passer,6e4);
+ const passer=()=>{if(!ok()&&navigator.onLine!==false)effacer().catch(x=>console.warn('mesure',x));return ok()?envoyer().then(aJour).then(versCompte).then(demander).catch(x=>console.warn('mesure',x)):annoncer()};setTimeout(passer,9000);setInterval(passer,6e4);
  return{vu,actives,plus,page,choisir,pseudo,relire,compte:()=>{moi=user?.uid||''},get avec(){return avec()},get oui(){return!refus()}}})();
