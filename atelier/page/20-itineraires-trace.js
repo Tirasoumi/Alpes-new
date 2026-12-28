@@ -318,7 +318,7 @@ const under=(ll,px)=>{const n=256*2**map.getZoom(),q=norm([ll.lng,ll.lat]).map(v
 map.on('click',e=>{if(tracing||cur||Date.now()-held<700)return;if(PISTER.clic(e))return;if(!shut&&PISTER.rouvrir(e))return;if(shut)return void(klSeul&&(REF.clic(e)||STA.clic(e)));if(REF.clic(e))return;const H=e.ids?KR.filter(r=>e.ids.includes(r.id)):under(e.latlng,16);if(!H.length)return void(STA.clic(e)||BER.clic(e));if(H.length===1)return openKn(H[0]);liste(H)});
 // Plusieurs itinéraires au même endroit : de quoi les distinguer avant d'ouvrir
 const croix=()=>{const b=el('button',{type:'button',className:'cx','aria-label':'Fermer',onclick:()=>{panel('');document.body.classList.remove('pin')}});b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>';return b};
-let depuis=null;const liste=H=>{const me=liste.n=(liste.n||0)+1;
+const liste=H=>{FICHE=['liste '+H.map(r=>r.id).join(),()=>{panel('');liste(H)}];const me=liste.n=(liste.n||0)+1;
  $('kl').replaceChildren(croix(),el('h2',{},`${H.length} itinéraires passent ici`),...H.map((r,j)=>{const i=el('i'),n=el('b',{},r.name),t=el('small',{},enBref(r));i.style.background=KN[r.k];
   if(j<10&&r.rel&&!/INT|NAT/.test(r.grp))detail(r).then(async d=>{if(me!==liste.n)return;r.km=(d.route?.length||0)/1000;const g=d.tags||{};if(r.iti.length<2&&g.from&&g.to)r.iti=[g.from,g.to];if(r.anon||r.iti.length<2)await baptise(r,trait(d));n.textContent=r.name;t.textContent=enBref(r)}).catch(()=>{});
-  return el('button',{type:'button',className:'kb',onclick:()=>openKn(r,H)},i,el('span',{},n,t))}));$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};
+  return el('button',{type:'button',className:'kb',onclick:()=>openKn(r)},i,el('span',{},n,t))}));$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};

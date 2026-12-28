@@ -123,7 +123,7 @@ const M=[['Mont-Blanc',45.8326,6.8652],['Aravis',45.93,6.47],['Beaufortain',45.6
  ['Ossau',42.8431,-.4382],['Vignemale et Gavarnie',42.7740,-.1476],['Néouvielle',42.8352,.1151],['Luchonnais',42.7014,.5455],['Couserans',42.7979,1.0857],['Canigou',42.5188,2.4568],
  ['Monte Cinto',42.3795,8.9459],['Monte Rotondo',42.2161,9.0579],['Monte Incudine',41.8494,9.2073],
  ['Vosges, Hohneck',48.0352,7.0253],['Jura, crêt de la Neige',46.2709,5.9395],['Sancy',45.5283,2.8135],['Cantal',45.0589,2.7614],['Mézenc',44.9110,4.1912],['Mont Lozère',44.5221,3.7553]];
-for(const[t,a,b]of[['Alpes françaises',0,12],['Pyrénées',19,25],['Corse',25,28],['Vosges, Jura, Massif central',28,34],['Suisse',12,15],['Italie et Slovénie',15,19]]){const h=document.createElement('h3'),d=document.createElement('div');h.textContent=t;d.append(...M.slice(a,b).map(([n,la,lo])=>{const x=document.createElement('button');x.type='button';x.textContent=n;x.onclick=()=>{panel('');map.setView([la,lo],12)};return x}));$('mas').append(h,d)}
+for(const[t,a,b]of[['Alpes françaises',0,12],['Pyrénées',19,25],['Corse',25,28],['Vosges, Jura, Massif central',28,34],['Suisse',12,15],['Italie et Slovénie',15,19]]){const h=document.createElement('h3'),d=document.createElement('div');h.textContent=t;d.append(...M.slice(a,b).map(([n,la,lo])=>{const x=document.createElement('button');x.type='button';x.textContent=n;x.onclick=()=>{partirVers();panel('');map.setView([la,lo],12)};return x}));$('mas').append(h,d)}
 $('mas').prepend(Object.assign(document.createElement('h2'),{textContent:'Aller à un massif'}));
 // Recherche : annuaires IGN (France), swisstopo (Suisse), Open-Meteo et Photon (Italie), interrogés ensemble
 const js=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}};
@@ -143,7 +143,7 @@ const ranked=(got,k,end)=>{const out=[],c0=map.getCenter(),ici=[c0.lat,c0.lng];g
  return out.sort((x,y)=>x[0]-y[0]).map(v=>v[1])};
 // `full` : recherche validée. Sinon ce sont des suggestions pendant la frappe.
 const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');MESURE.vu('rech');
- const item=(n,sub,go)=>{const b=document.createElement('button'),m=document.createElement('small');b.type='button';b.textContent=n;m.textContent=sub;b.append(m);b.onclick=()=>{turnQ++;clearTimeout(wt);seek(false);$('q').value=n;go()};return b};
+ const item=(n,sub,go)=>{const b=document.createElement('button'),m=document.createElement('small');b.type='button';b.textContent=n;m.textContent=sub;b.append(m);b.onclick=()=>{turnQ++;clearTimeout(wt);partirVers();seek(false);$('q').value=n;go()};return b};
  const own=k.length>1?nearby(k).map(v=>item(v[1],v[2],v[3])):[],note=t=>{const p=document.createElement('p');p.textContent=t;return p};
  if(own.length||full||!R.querySelector('button'))R.replaceChildren(...own,...(full||k.length>2?[note('Recherche…')]:[]));if(!full&&k.length<3)return;
  // Une demande par texte et par annuaire. Photon, plus lent et bénévole, attend quatre lettres.

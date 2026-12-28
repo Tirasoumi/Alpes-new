@@ -76,7 +76,7 @@ const POS=(()=>{
  $('gcd').onclick=cadrer;map.on('click',()=>{if(sel){sel='';peindre()}});
  // Ma position sert à dire les distances : on ne la demande pas si elle n'est pas déjà permise
  const situer=()=>{if(dot&&!moi)moi=(p=>[p.lat,p.lng])(dot.getLatLng());navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')navigator.geolocation.getCurrentPosition(p=>{moi=[p.coords.latitude,p.coords.longitude];peindre()},()=>{},{maximumAge:6e4,timeout:15000})}).catch(()=>{})};
- const montrer=(g,nom)=>{cacher();K={id:g,nom,G:null};cadre0=false;sel='';close();panel('');situer();dire();
+ const montrer=(g,nom)=>{cacher();K={id:g,nom,G:null};cadre0=false;sel='';partirVers();close();panel('');situer();dire();
   K.stop=C().suivreGroupe(g,v=>{if(K?.id!==g)return;if(GR.clos(v)){oublie(g);return say('Ce groupe est archivé : les positions ne s’y partagent plus.',6000)}if(GRAND(v)){oublie(g);return say('Ce groupe a dépassé 20 personnes : les positions ne s’y partagent plus.',6000)}K.G=v;K.nom=v.nom;regler();peindre()},()=>{if(K?.id!==g)return;oublie(g);say('Tu ne fais plus partie de ce groupe, ou il a été supprimé.',6000)},()=>{if(K?.id===g&&!K.G)say('Le groupe n’a pas pu être lu. Vérifie le réseau.',5000)})};
  const cacher=()=>{if(!K)return;K.stop?.();K=null;regler();X.clear();PR.clear();sel='';pilule();dessiner()};
  const oublie=g=>{if(S?.g===g){S=null;garder();lacher();natif()&&Native.partage.couper().catch(()=>{})}if(K?.id===g)cacher();dire()};

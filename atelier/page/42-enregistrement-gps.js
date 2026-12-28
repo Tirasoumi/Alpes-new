@@ -113,7 +113,7 @@ const ENR=(()=>{
 const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null,plusHaut=0;
 // k : une rubrique, ou rien pour l'accueil du profil. haut : où reprendre la lecture
 const rub=(k,haut=0)=>{const p=$('prof');if(k&&!here)plusHaut=p.scrollTop;here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;for(const i of['pm','cou','pst','pcr'])$(i).hidden=!!k;$('ac').hidden=user?k!=='reg':!!k;$('prb').hidden=!k;p.classList.toggle('tete',!k);$('prt').textContent=k?RUB[k][1]:AVIS.pseudo||'Profil';rows();p.scrollTop=haut;SAISON.defile()};
-$('prb').onclick=()=>{if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null,plusHaut)};
+$('prb').onclick=()=>{if(RETOUR.pas>1)return retour();if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null,plusHaut)};
 // Jour, nuit, ou selon le soleil
 const themes=()=>{$('th').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.t===Theme.choix));b.onclick=()=>{Theme.poser(b.dataset.t);themes()}});$('tn').textContent=Theme.choix==='auto'?`Clair le jour, sombre une fois le soleil couché. En ce moment : ${Theme.nuit?'nuit':'jour'}.`:Theme.choix==='nuit'?'Toujours sombre. La carte, elle, garde ses couleurs.':'Toujours clair, même la nuit.';};themes();addEventListener('theme',themes);
 const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n):'',S=routes.reduce((t,p)=>t+logOf(p).length,0)+ESC.seances().length+MONTRE.sorties().length,aj=MONTRE.aAjouter;

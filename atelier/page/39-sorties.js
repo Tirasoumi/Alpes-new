@@ -105,18 +105,18 @@ const SOR=(()=>{
     ...(mien&&!GR.clos(G)?[...(passee?[]:[bouton(s.pre?'Modifier la sortie':'Modifier, ou ajouter ce qu’il faut prendre',()=>corriger(s),'b2')]),...(non&&!passee?[bouton('Rétablir la sortie',e=>agir(e.currentTarget,()=>cloud.annulerSortie(G.id,s.id,'ok'),'Sortie rétablie.'),'b2')]:[]),...(passee||non?[AVIS.deux('Supprimer la sortie',b=>agir(b,()=>cloud.effacerSortie(G.id,s.id)).then(o=>{if(o){reculer();say('Sortie supprimée.',3000)}}),'b2 w')]:[AVIS.deux('Annuler la sortie',b=>agir(b,()=>cloud.annulerSortie(G.id,s.id,'non'),'Sortie annulée. Préviens aussi le groupe par message.').then(o=>{if(o)prevenir(G.id,s.id,'Sortie annulée. ')}),'b2 w')])]:[]));$('gd').scrollTop=h};
   GR.maj=peins;peins()};
  // ----- Sur la carte -----
- const oublierCarte=()=>{rep?.remove();rep=null;ou=null;$('rdb').hidden=true};
+ let nB=0;const oublierCarte=()=>{rep?.remove();rep=null;ou=null;$('rdb').hidden=true};
  const surCarte=(G,s)=>{oublierCarte();ou=()=>aller(G.id,s.id);say('');close();panel('');if(three)view3D(false);const t=`Rendez-vous à ${heure(s.h)}`;
   if(s.la!=null){const e=el('div',{className:'gmb on lieu'},el('button',{type:'button',className:'rv','aria-expanded':'false','aria-label':t+', enlever de la carte ?',onclick:()=>bulle(e)},el('b',{},t)),el('button',{type:'button',className:'ote',hidden:true,onclick:()=>oublierCarte()},'Enlever de la carte'));window.L.DomEvent.disableClickPropagation(e);rep=window.L.marker([s.la,s.lo],{keyboard:false,zIndexOffset:950,icon:window.L.divIcon({className:'gmk',html:e,iconSize:[0,0]})}).addTo(map);repP([s.la,s.lo]);map.setView([s.la,s.lo],15)}
   barre(t+(s.rv?' : '+s.rv:''),'Rendez-vous','Retour à la sortie')};
- const barre=(t,nom,retour)=>{const b=$('rdb');b.firstElementChild.textContent=t;b.setAttribute('aria-label',nom);$('rdr').setAttribute('aria-label',retour);b.hidden=false};
+ const barre=(t,nom,retour)=>{const b=$('rdb');b.dataset.n=++nB;b.firstElementChild.textContent=t;b.setAttribute('aria-label',nom);$('rdr').setAttribute('aria-label',retour);b.hidden=false};
  // Un itinéraire partagé : même bandeau, sans rendez-vous. f : ce que fait « Retour »
  const surTrace=(t,f)=>{oublierCarte();ou=f;say('');close();panel('');if(three)view3D(false);barre(t,'Itinéraire du groupe','Retour à l’itinéraire')};
  let rond=null;const repP=q=>{rond?.remove();rond=window.L.circleMarker(q,{radius:9,weight:4,color:teint('--carte'),fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(map);const r0=rep;rep={remove:()=>{r0.remove();rond?.remove();rond=null}}};
- const tracer=async(b,G,s)=>{const t=await faire(b,async()=>await cloud.traceSortie(G.id,s.id)||'rien');if(!t)return;const p=lireTrace(t,'sortie-'+s.id,s.maj,s.tr);if(!p)return say('Le tracé n’a pas pu être lu.',4000);surCarte(G,s);depuis=null;sheet(p,false,true)};
+ const tracer=async(b,G,s)=>{const t=await faire(b,async()=>await cloud.traceSortie(G.id,s.id)||'rien');if(!t)return;const p=lireTrace(t,'sortie-'+s.id,s.maj,s.tr);if(!p)return say('Le tracé n’a pas pu être lu.',4000);surCarte(G,s);sheet(p,false,true)};
  // Toucher le point propose de l'enlever ; toucher ailleurs referme
  const bulle=(e,on=e.lastChild.hidden)=>{e.lastChild.hidden=!on;e.firstChild.setAttribute('aria-expanded',on)};addEventListener('pointerdown',x=>{const e=document.querySelector('.gmb.lieu');if(e&&!e.contains(x.target))bulle(e,false)},true);
- $('rdx').onclick=()=>oublierCarte();$('rdr').onclick=()=>{const o=ou;oublierCarte();sheet(null,true);o?.()};
+ $('rdx').onclick=()=>oublierCarte();$('rdr').onclick=()=>{if(RETOUR.avant('rdb','gd'))return;const o=ou;oublierCarte();sheet(null,true);o?.()};
  // ----- Prévenir : une sortie proposée pendant mon absence, ou à l'instant -----
  const vus=()=>{try{const o=JSON.parse(store.get('sorties.vues')||'null');if(o&&o.u===user?.uid)return o}catch{}return{u:user?.uid,g:{}}},neuve=a=>!GR.archive(a.g)&&a.ds.u!==user?.uid&&a.ds.d>=auj()&&a.ds.le>(vus().g[a.g]||0),neuf=id=>{const a=AN.get(id);return!!a&&neuve(a)},toutes=()=>[...AN.values()].filter(neuve);
  const vu=id=>{const a=AN.get(id);if(!a||!user)return;const o=vus();o.g[id]=Math.max(o.g[id]||0,a.ds.le);store.set('sorties.vues',JSON.stringify(o));pastille()};
