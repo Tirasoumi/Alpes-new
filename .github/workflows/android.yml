@@ -22,6 +22,8 @@ jobs:
       # Les branches n'envoient pas la page fabriquée : on la refait ici. Sur main, on contrôle celle qui est en ligne
       - name: Page web d'une branche
         if: github.ref != 'refs/heads/main'
+        # Un APK d'essai lit la copie à part, avec toute l'Europe ; le site garde « donnees »
+        env: { DONNEES: donnees-europe }
         run: atelier/fabriquer.sh
       - name: Charte graphique et accord avec le robot
         run: python3 outils/charte.py && python3 outils/robot.py

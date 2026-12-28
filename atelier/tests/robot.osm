@@ -1,5 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?><osm version="0.6">
 <node id="1" lat="45.9" lon="6.87"/><node id="2" lat="45.91" lon="6.88"/><node id="3" lat="45.92" lon="6.7"/><node id="4" lat="45.95" lon="6.95"><tag k="landuse" v="winter_sports"/><tag k="name" v="Domaine skiable des Deux, Alpes = é"/></node>
+<node id="901" version="1" lat="47.0745" lon="12.7"><tag k="tourism" v="alpine_hut"/><tag k="name" v="Refuge Essai"/><tag k="ele" v="2802 m"/><tag k="capacity" v="40"/><tag k="website" v="https://refuge.example"/></node>
+<node id="902" version="1" lat="61.6" lon="8.3"><tag k="tourism" v="wilderness_hut"/><tag k="access" v="private"/></node>
 <node id="5" lat="45.8326" lon="6.8652"><tag k="natural" v="peak"/><tag k="name" v="Mont Blanc"/><tag k="ele" v="4805,6 m"/></node><node id="6" lat="45.95" lon="6.9"><tag k="natural" v="peak"/><tag k="name" v="Sans altitude"/><tag k="ele" v="environ"/></node><node id="7" lat="45.95" lon="6.91"><tag k="natural" v="peak"/></node><node id="8" lat="45.95" lon="6.92"><tag k="natural" v="saddle"/><tag k="name" v="Un col"/></node>
 <way id="10"><nd ref="1"/><nd ref="2"/><tag k="piste:type" v="downhill"/><tag k="piste:name" v="La Combe, dure % 30"/><tag k="piste:difficulty" v="intermediate"/></way>
 <way id="11"><nd ref="1"/><nd ref="3"/><tag k="aerialway" v="gondola"/><tag k="name" v="Milieu"/><tag k="aerialway:occupancy" v="8"/></way>

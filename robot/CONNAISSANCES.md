@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v87
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `7c18d73670f6`
+- Empreinte de `src/partage.js` : `6baa469eb2eb`
 
 ## La règle
 
@@ -23,9 +23,10 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | Fichier | Contenu | Source | Licence |
 | --- | --- | --- | --- |
 | `index.json` | format, date, carreaux présents (`cases`), carreaux non lus (`trous`, vide depuis que tout vient d'extraits complets) | | |
-| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
-| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
-| `cimes/X-Y.json` | par carreau d'un demi-degré : sommets nommés (`natural=peak` ou `volcano`) `[nom, latitude, longitude, altitude]`, altitude 0 si elle manque ou ne se lit pas | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
+| `ski/X-Y.json` | par carreau de 14 km (zoom 11) : pistes `p`, remontées `r`, itinéraires de pistes `q` | OpenStreetMap, extraits de Geofabrik, un par pays d'Europe | ODbL 1.0 |
+| `abris/X-Y.json` | par carreau d'un demi-degré : refuges (`k` = r) et cabanes sans gardien (`k` = c), nom, position, altitude, places, site, téléphone, ouverture ; ni privés, ni en ruine | OpenStreetMap, mêmes extraits | ODbL 1.0 |
+| `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits de Geofabrik, un par pays d'Europe | ODbL 1.0 |
+| `cimes/X-Y.json` | par carreau d'un demi-degré : sommets nommés (`natural=peak` ou `volcano`) `[nom, latitude, longitude, altitude]`, altitude 0 si elle manque ou ne se lit pas | OpenStreetMap, mêmes extraits | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site, période d'ouverture `o` telle qu'elle est écrite, vide si absente ou si la copie date d'avant ce champ) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `raquettes/X-Y.json` | par carreau d'un demi-degré : itinéraires à raquettes avec tracé, même forme que `vtt/`, mais avec la cotation `c` (R1 à R5, vide si elle manque), la montée `h`, le point haut `z` et les orientations `o`. Sans tracé, l'itinéraire est laissé de côté | Camptocamp | CC BY-SA 3.0 |
@@ -80,7 +81,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 
 ## S'il y a un souci
 
-- Un des deux extraits d'OpenStreetMap ne se télécharge pas, ou contient deux fois moins de carreaux que la dernière fois : la copie précédente est gardée.
+- Jusqu'à trois pays d'OpenStreetMap ne se téléchargent pas : leur copie précédente est gardée et leurs noms sont dans `index.json` (`ski.manque`). Au-delà, ou s'il y a deux fois moins de carreaux que la dernière fois, toute la copie précédente est gardée.
 - Camptocamp ne répond plus : les refuges et les descriptions déjà connus sont gardés.
 - Topos : environ 1 300 livres relus à chaque passage (un quart d’heure à une demi-heure), parce qu’un lien ajouté entre un livre et une course ne change aucun numéro de version. S’il manque du temps ou du réseau, les liens d’avant sont gardés.
 - Cascades de glace : une demi-heure à une heure la première fois, puis seulement les fiches corrigées.
@@ -95,7 +96,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | --- | --- | --- |
 | `raw.githubusercontent.com` | la copie du robot | c'est lui qui l'écrit |
 | `overpass-api.de` | pistes, remontées, stations | **copié** (le robot prend les mêmes données chez Geofabrik) ; direct en secours |
-| `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, Alpes et France (2,3 et 4,8 Go, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
+| `www.openstreetmap.org` | fiche d'un refuge | lien seulement |
+| `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, un par pays d'Europe (environ 30 Go en tout, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges, courses, itinéraires à VTT et à raquettes, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
 | `www.data.gouv.fr`, qui renvoie vers `static.data.gouv.fr` | « Terrains de pratique de la FFVL » (Licence Ouverte 2.0) : décollages, atterrissages, restrictions et speed riding en France | lu par le robot seulement, **copié** |
 | `www.paragliding.earth` | décollages en Suisse et en Italie | **copié** ; l'appli n'a que le lien vers la fiche |
@@ -115,8 +117,12 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
+| `www.ign.es`, `cache.kartverket.no`, `ags.cuzk.gov.cz`, `gis.lmi.is` | cartes d'Espagne, Norvège, Tchéquie, Islande (et photos d'Espagne et de Tchéquie) | direct : images affichées à la demande ; licences ouvertes, source citée sur la carte |
+| `mapsneu.wien.gv.at`, `mapy.geoportal.gov.pl`, `service.pdok.nl`, `wmts.geoportail.lu` | photos aériennes d'Autriche, Pologne, Pays-Bas, Luxembourg | direct, comme ci-dessus ; Pologne et Luxembourg refusent nos machines d'essai, pas vues en vrai (Sentinel-2 prend la place si ça échoue) |
+| `sgx.geodatenzentrum.de` | TopPlusOpen, carte de secours de toute l'Europe (agence allemande BKG) | direct, seulement si OpenTopoMap ne répond pas |
 | `regions.avalanches.org`, `static.avalanche.report` (crédit : `www.avalanches.org`) | bulletins d'avalanche, contours et couleurs des massifs | direct : change tous les jours, jamais une copie vieille d'un mois |
 | `github.com` | PDF des bulletins d'avalanche français, copiés chaque jour (`bera.yml`) | copie : le site de Météo-France n'a pas d'adresse par massif |
+| `aludes.aragon.es`, `avalanche.report`, `avalanches.sk`, `bpa.icgc.cat`, `en.ilmatieteenlaitos.fi`, `en.vedur.is`, `lauegi.report`, `lavinprognoser.se`, `lawine.salzburg.at`, `lawinenwarndienst.bayern.de`, `lawinenwarndienst.ktn.gv.at`, `lawiny.gopr.pl`, `lawiny.topr.pl`, `meteo.arso.gov.si`, `oberoesterreich.avalanche-warnings.eu`, `warnung.vorarlberg.at`, `www.aemet.es`, `www.horskasluzba.cz`, `www.lawine-steiermark.at`, `www.lawinenwarndienst-niederoesterreich.at`, `www.meteo.ad`, `www.meteo.gov.ua`, `www.meteoromania.ro`, `www.sais.gov.uk`, `www.varsom.no` | bulletins officiels des autres pays | liens seulement ; les niveaux viennent du réseau EAWS, comme en France |
 | `meteofrance.com`, `whiterisk.ch`, `www.slf.ch`, `bollettini.aineva.it` | bulletins officiels | liens seulement |
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org`, `www.openstreetmap.org` | liens et licences | liens seulement |
@@ -132,10 +138,13 @@ Onglet Actions, « Robot des données », « Run workflow » : `tout`, `ski` (pi
 
 ## Zone couverte
 
-Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la France entière avec la Corse, les Alpes suisses et italiennes. Côté espagnol et en Andorre, la carte s'affiche mais les pistes ne sont pas copiées : les extraits lus s'arrêtent à la France et aux Alpes.
+OpenStreetMap (pistes, remontées, stations, refuges et cabanes) : toute l'Europe de l'appli, latitude 27 à 71,5, longitude -32 à 45 (`EUROPE` dans `src/partage.js`). Camptocamp (refuges, courses, VTT, cascades, topos) : latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE`), la France entière et les Alpes. Lancé depuis une autre branche que `main`, le robot n'écrit jamais dans `donnees` : il joint son résultat au passage, ou l'écrit dans `donnees-europe` si on coche « copie ».
+
+Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone. Tant que `index.json` n'a pas `ski.zone`, l'appli suit l'ancienne zone et dit que les pistes ne sont pas encore là.
 
 ## Journal
 
+- À venir : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, sommets nommés, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.
 - À venir, parapente : **concerné**. Nouvelle partie « vol », dossier `vol/`, même format. À lancer à la main après la publication (quelques minutes) ; avant, aucun décollage ne s'affiche.
 - À venir, reconnaître les sommets : **concerné**. La partie `ski` écrit aussi `cimes/` (sommets nommés, mêmes extraits, aucun téléchargement de plus), même format. À relancer après la publication ; avant, l'appli lit les sommets dans OpenFreeMap, moins complet.
 - v87, itinéraires partagés avec un groupe, annonce d’un nouvel APK : pas concerné.

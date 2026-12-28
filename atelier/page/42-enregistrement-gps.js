@@ -115,7 +115,7 @@ const ENR=(()=>{
  const retrouver=()=>{let e=null;try{e=JSON.parse(store.get('enr'))}catch{}if(!e?.act)return;E=e;P=[];for(let b=0;;b++){const t=store.get('enr.'+b);if(t==null)break;try{P.push(...JSON.parse(t))}catch{break}}const Q=P;P=[];for(const q of Q){P.push(q);compter(q)}vu=P[P.length-1]||null;trou=true;
   if(E.etat==='cours'){const f=P.length?E.t0+P[P.length-1][3]*1000:E.dep;E.ec+=Math.max(0,f-E.dep);E.dep=Date.now();reprendre();say('Enregistrement retrouvé, le suivi reprend. Ce que tu as fait entre-temps n’est pas compté.',7000)}else{E.etat='pause';battre()}dessiner()};
  return{descentes,skie,partir,choisir,records,bref,chiffres,duree,bilan,retrouver,get lignes(){return E?ligne:[]},get v(){return n0},suivre:()=>{suivi=true},lacher:()=>{suivi=false},get actif(){return E?.etat==='cours'}}})();
-const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],reg:['pz','Réglages']};let here=null,plusHaut=0;
+const RUB={act:['pa','Mes activités'],sav:['fo','Mes sauvegardes'],vit:['pv','Mes vitesses'],pay:['py','Mes pays'],reg:['pz','Réglages']};let here=null,plusHaut=0;
 // k : une rubrique, ou rien pour l'accueil du profil. haut : où reprendre la lecture
 const rub=(k,haut=0)=>{const p=$('prof');if(k&&!here)plusHaut=p.scrollTop;here=k;for(const[n,[i]]of Object.entries(RUB))$(i).hidden=n!==k;for(const i of['pm','cou','pst','pcr'])$(i).hidden=!!k;$('ac').hidden=user?k!=='reg':!!k;$('prb').hidden=!k;p.classList.toggle('tete',!k);$('prt').textContent=k?RUB[k][1]:AVIS.pseudo||'Profil';rows();p.scrollTop=haut;SAISON.defile()};
 $('prb').onclick=()=>{if(RETOUR.pas>1)return retour();if(here==='sav'&&openF!==null){openF=null;shelf()}rub(null,plusHaut)};
@@ -134,6 +134,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n)
  [...(AVIS.modo?[['Modération','',AVIS.aRelire==null?'':AVIS.aRelire?N(AVIS.aRelire,'passage')+' à relire':'Rien à relire',()=>AVIS.moderation(),'refuge']]:[]),
   ...(cloud?.donnerAvis?[['Donner mon avis','',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
   ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli','',SUI.aLire?SUI.aLire+' avis à lire':'',()=>SUI.resume(),'suivi']]:[]),
+  ['pay',compte(mesPays.length),'',()=>rub('pay'),'carte'],
   ['reg','','',()=>rub('reg'),'reglages']]];
  const ligne=([k,n,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),...(t?[el('small',{},t)]:[])),el('i',{className:'nb'},n));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b};
  $('pm').replaceChildren(...G.map(L=>el('div',{className:'grp'},...L.map(ligne))));

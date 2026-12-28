@@ -58,7 +58,7 @@ with sync_playwright() as p:
     def ouvre():pg.reload();pg.wait_for_timeout(700);pg.clock.run_for(1500);pg.click('#wl') if pg.is_visible('#wel') else 0
     pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]'}",TH);ouvre()
     # Avant l'annonce : rien n'est noté
-    pg.evaluate("document.querySelector('#op').click()");pg.click('#sl');pg.click('#op');pg.clock.run_for(5000);egal('rien noté avant',pg.evaluate("localStorage.getItem('alpes.mes.ok')"),None);egal('rien envoyé avant',M_(),[])
+    pg.evaluate("document.querySelector('#op').click()");pg.click('#sl');pg.click('#op');pg.evaluate("document.getElementById('msg').hidden=true");pg.clock.run_for(5000);egal('rien noté avant',pg.evaluate("localStorage.getItem('alpes.mes.ok')"),None);egal('rien envoyé avant',M_(),[])
     avance(10000);dit('annonce',msg(),'sans nom ni position','Voir ou refuser');ph('annonce');egal('pas encore envoyé',M_(),[]);avance(8000);egal('annonce lue',pg.evaluate("localStorage.getItem('alpes.mes.ok')"),'1')
     avance(62000);m=M_();j=DD(0);egal('premier message',[len(m),m and m[0]],[1,[j,{'p':'w','v':79 if not m else m[0][1]['v'],'e':-1,'f':[],'a':[],'c':{},'s':'','x':0}]]);egal('version connue',m[0][1]['v']>0,True)
     # Le même jour : noté, pas renvoyé
