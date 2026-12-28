@@ -35,6 +35,7 @@ with sync_playwright() as p:
     # Un GPX arrive alors qu'une page est ouverte
     gpx();egal('page fermée, import proposé',[pg.is_visible('#gd'),pg.is_visible('#ig'),pg.input_value('#ia')],[False,True,'Tour du lac']);ph('gpx');pg.click('#io');pg.wait_for_timeout(800);egal('importé',pg.evaluate("Object.values(JSON.parse(localStorage.zD).routes).map(r=>r.name)"),['Tour du lac'])
     gpx('bonjour','note.xml');dit('pas un GPX',msg(),'note.xml','n’est pas un fichier GPX lisible');egal('rien d’ouvert',pg.is_visible('#ig'),False)
+    pg.evaluate("document.getElementById('cim').click()");pg.wait_for_timeout(400);egal('sommets ouverts',pg.is_visible('#pano'),True);gpx();egal('un GPX ferme les sommets',[pg.is_visible('#pano'),pg.is_visible('#ig')],[False,True]);pg.evaluate('importer(false)')
     pg.evaluate("__a({echec:true})");dit('illisible',msg(),'Fichier illisible')
     pg.evaluate('retour()');pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);gpx();dit('tracé en cours gardé',msg(),'tracé en cours');egal('pas d’import',pg.is_visible('#ig'),False);c.close()
     # L'appli s'ouvre par une annonce touchée : la connexion n'est pas encore connue

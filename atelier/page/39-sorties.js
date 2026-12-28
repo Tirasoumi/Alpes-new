@@ -126,7 +126,7 @@ const SOR=(()=>{
   say(`Nouvelle sortie dans « ${a.nom} » : ${a.ds.t}. ${PLUS[a.ds.act]?RES.nomA(a.ds.act)+', ':''}${quand(a.ds.d)}.`,20000,['Voir la sortie',()=>aller(a.g,a.ds.id)])};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(annoncer,600)});
  // Ouvre le groupe, puis la sortie dès qu'il est lu
- const aller=(gr,s)=>{dites.add(s);GH.length=0;close();panel('');GR.puis(gr,()=>voir(s,null))};
+ const aller=(gr,s)=>{CIM.fermer();dites.add(s);GH.length=0;close();panel('');GR.puis(gr,()=>voir(s,null))};
  const compte=()=>{stopA?.();stopA=null;if(uA!==(user?.uid||'')){uA=user?.uid||'';B=null;dites=new Set();oublierCarte();lacher()}AN=new Map();pastille();if(user&&cloud?.suivreAnnonces)stopA=cloud.suivreAnnonces(a=>{AN.set(a.g,a);if(GR.G?.id===a.g&&!$('gd').hidden)vu(a.g);annoncer()},GR.etat);
   if(attente){if(!user){gate('points',()=>compte());$('gtp').textContent='Un ami te propose une sortie. Pour la voir, connecte-toi et rejoins son groupe.';return}const a=attente;attente=null;setTimeout(()=>arriver(...a),300)}};
  // Déjà dans le groupe : la sortie s'ouvre. Sinon le code du lien invite à le rejoindre, puis la sortie s'ouvre
