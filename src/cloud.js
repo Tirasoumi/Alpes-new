@@ -41,6 +41,7 @@ export const remove = async () => {
   for (const g of await mesGroupes()) await quitter(g.id);
   for (const d of (await getDocs(col('moi'))).docs) await deleteDoc(d.ref);
   for (const d of (await getDocs(mesAvisQ())).docs) await deleteDoc(d.ref);
+  await deleteDoc(suivi()).catch(e => { if (e.code !== 'permission-denied') throw e; });
   await deleteDoc(monProfil());
   await deleteUser(auth.currentUser); await forget();
 };
@@ -324,6 +325,22 @@ export const lireMesures = async (depuis, clos, vieux) => {
   return { J: R, plein };
 };
 export const nbComptes = async () => (await getCountFromServer(collection(db, 'profils'))).data().count;
+// ----- Suivi avec le pseudo. « suivis/<compte> » n'existe que si la personne l'a accepté : des totaux, jamais le détail des jours. Toujours par une transaction : rien ne part plus tard, et un accord retiré ailleurs n'est pas recréé -----
+const suivi = () => doc(db, 'suivis', auth.currentUser.uid);
+export const monSuivi = async () => (await getDoc(suivi())).exists();
+export const accepterSuivi = (d, p, v) => runTransaction(db, async t => {
+  const S = await t.get(suivi()), P = await t.get(monProfil()); if (!P.exists()) throw { code: 'pseudo' };
+  if (!S.exists()) t.set(suivi(), { a: P.data().pseudo, le: serverTimestamp(), d, n: 1, p, v, f: {}, act: [], c: {} });
+});
+export const refuserSuivi = () => runTransaction(db, async t => { t.delete(suivi()); });
+// q : n jours d'utilisation, celui de la visite compris (il compte une fois, même sur deux appareils), f : combien de jours pour chaque fonction, c : choses créées. Rend faux si l'accord n'existe plus
+export const ajouterSuivi = (q, d, p, v) => runTransaction(db, async t => {
+  const S = await t.get(suivi()), P = await t.get(monProfil()); if (!S.exists() || !P.exists()) return false;
+  const o = S.data(), plus = (A, B) => { const R = { ...A }; for (const k in B) R[k] = (R[k] || 0) + B[k]; return R; };
+  t.set(suivi(), { ...o, a: P.data().pseudo, d: d > o.d ? d : o.d, n: Math.min(9999, o.n + q.n - (d <= o.d ? 1 : 0)), p, v, f: plus(o.f, q.f), act: q.a || o.act, c: plus(o.c, q.c) }); return true;
+});
+// Pour l'administrateur. Un compte sans visite depuis « vieux » n'est plus suivi
+export const lireSuivis = async vieux => { const D = (await getDocs(query(collection(db, 'suivis'), limit(1000)))).docs, V = D.filter(d => d.data().d < vieux); for (const d of V) await deleteDoc(d.ref); return D.filter(d => !V.includes(d)).map(d => ({ ...d.data(), id: d.id, le: d.data().le.toMillis() })); };
 // ----- Avis des utilisateurs. Vingt au plus par compte : le numéro fait partie du nom -----
 const avis = () => collection(db, 'avis'), mesAvisQ = () => query(avis(), where('u', '==', auth.currentUser.uid)), lireAvis = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0 }; };
 export const mesAvis = async () => (await getDocs(mesAvisQ())).docs.map(lireAvis).sort((a, b) => b.le - a.le);

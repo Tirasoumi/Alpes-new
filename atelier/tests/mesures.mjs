@@ -39,6 +39,17 @@ egal('relire ne compte pas deux fois', (await C.modo.lireMesures(il(60), il(2), 
 await env.withSecurityRulesDisabled(c => setDoc(doc(collection(c.firestore(), 'mesures', il(5), 'envois')), M({ e: 7 }))); egal('retardataire', (await C.modo.lireMesures(il(60), il(2), il(760))).J[il(5)].g, { 'a-1': 50, a2: 400, a7: 1 });
 await non('effacer deux fois', deleteDoc(doc(D.modo, 'mesures', il(5), 'envois', 'parti')));
 
+// ----- Suivi avec le pseudo : rien sans accord, et l'accord se retire -----
+const Q = { n: 1, f: { ref: 1 }, a: ['ski'], c: { iti: 2 } };
+egal('sans accord', await C.lea.monSuivi(), false); egal('sans accord, rien ne part', await C.lea.ajouterSuivi(Q, il(0), 'a', 87), false); egal('toujours rien', await C.modo.lireSuivis(il(760)), []);
+await oui('accepter', C.lea.accepterSuivi(il(1), 'w', 87)); await oui('accepter deux fois', C.lea.accepterSuivi(il(0), 'w', 87)); await C.lea.ajouterSuivi(Q, il(0), 'a', 88); await C.lea.ajouterSuivi(Q, il(1), 'a', 88);
+egal('totaux du compte', (await C.modo.lireSuivis(il(760))).map(({ le, a, d, n, p, v, f, act, c, id }) => [id, le > 1e12, a, d, n, p, v, f, act, c]), [['lea', true, 'lea', il(0), 2, 'a', 88, { ref: 2 }, ['ski'], { iti: 4 }]]);
+const bon = { a: 'marc', le: serverTimestamp(), d: il(0), n: 1, p: 'a', v: 88, f: {}, act: [], c: {} }, poser = (u, d) => setDoc(doc(D[u], 'suivis/marc'), { ...bon, ...d });
+for (const [t, u, d] of [['pour un autre', 'lea', {}], ['sans compte', 'anon', {}], ['faux pseudo', 'marc', { a: 'lea' }], ['champ en plus', 'marc', { lieu: 'x' }], ['fonction inconnue', 'marc', { f: { espion: 1 } }], ['activité inconnue', 'marc', { act: ['peche'] }], ['création inconnue', 'marc', { c: { lieu: 1 } }], ['jour faux', 'marc', { d: 'hier' }]]) await non('suivi ' + t, poser(u, d));
+await non('lire le suivi d’un autre', getDoc(doc(D.marc, 'suivis/lea'))); await non('lister les suivis', C.marc.lireSuivis(il(760))); await non('retirer celui d’un autre', deleteDoc(doc(D.marc, 'suivis/lea')));
+await oui('retirer son accord', C.lea.refuserSuivi()); egal('effacé', await C.modo.lireSuivis(il(760)), []); egal('pas recréé', await C.lea.ajouterSuivi(Q, il(0), 'a', 88), false); await oui('retirer deux fois', C.lea.refuserSuivi());
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'suivis/marc'), { ...bon, d: il(800) })); egal('trop ancien, pas montré', await C.modo.lireSuivis(il(760)), []); egal('trop ancien, effacé', await C.marc.monSuivi(), false);
+
 // ----- Avis -----
 const A = { ty: 'idee', t: 'Voir la météo', v: 80, p: 'a' };
 await oui('donner', C.lea.donnerAvis('lea', A)); await non('sous un autre pseudo', C.marc.donnerAvis('lea', A)); await non('vide', C.marc.donnerAvis('marc', { ...A, t: '' })); await non('trop long', C.marc.donnerAvis('marc', { ...A, t: 'x'.repeat(1001) })); await non('compte bloqué', C.bloque.donnerAvis('bloque', A)); await non('sans compte', setDoc(doc(D.anon, 'avis/x_0'), { ...A, u: 'x', a: 'x', le: serverTimestamp(), et: 'lire', r: '' }));

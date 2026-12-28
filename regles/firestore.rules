@@ -7,6 +7,11 @@ service cloud.firestore {
     function profil(u) { return /databases/$(base)/documents/profils/$(u); }
     function modo() { return request.auth != null && exists(/databases/$(base)/documents/moderateurs/$(request.auth.uid)); }
 
+    // Ce que l'appli compte : les mêmes noms dans 13-mesure.js et 46-suivi.js
+    function fonctions() { return ['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'cim', 'gro', 'sor', 'par', 'cla']; }
+    function activites() { return ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq']; }
+    function creations() { return ['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro']; }
+
     // Données personnelles : chacun les siennes
     match /users/{u}/{reste=**} {
       allow read, write: if moi() == u;
@@ -148,9 +153,9 @@ service cloud.firestore {
           && (request.resource.data.e != 0 || request.resource.data.f.size() == 0 && request.resource.data.a.size() == 0 && request.resource.data.c.size() == 0 && request.resource.data.get('x', 0) == 0)
           && request.resource.data.get('s', '') in ['', 'pas', 's7', 's8', 's9', 's10', 's11', 's12', 's13']
           && request.resource.data.get('x', 0) is int && request.resource.data.get('x', 0) >= 0 && request.resource.data.get('x', 0) <= 9999
-          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'sta', 'gps', 'dir', 'pos', 'cim', 'gro', 'sor', 'par', 'cla'])
-          && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq'])
-          && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro'])
+          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(fonctions())
+          && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(activites())
+          && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(creations())
           && nb(request.resource.data.c, 'cpt') && nb(request.resource.data.c, 'iti') && nb(request.resource.data.c, 'pts') && nb(request.resource.data.c, 'gps') && nb(request.resource.data.c, 'ref') && nb(request.resource.data.c, 'sor') && nb(request.resource.data.c, 'gro');
       }
     }
@@ -158,6 +163,21 @@ service cloud.firestore {
     match /{chemin=**}/envois/{i} {
       allow read: if modo();
       allow delete: if modo() && resource != null;
+    }
+
+    // Suivi avec le pseudo, seulement pour qui l'a accepté : le document n'existe qu'avec son accord, et disparaît s'il le retire. « le » : jour de l'accord
+    match /suivis/{u} {
+      function bon(d) {
+        return d.keys().hasOnly(['a', 'le', 'd', 'n', 'p', 'v', 'f', 'act', 'c']) && d.keys().hasAll(['a', 'le', 'd', 'n', 'p', 'v', 'f', 'act', 'c'])
+          && d.a == get(profil(u)).data.pseudo && d.d is string && d.d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && d.n is int && d.n >= 0 && d.n <= 9999
+          && d.p in ['a', 'w'] && d.v is int && d.v >= 0 && d.v <= 9999
+          && d.f is map && d.f.keys().hasOnly(fonctions()) && d.act is list && d.act.size() <= 15 && d.act.hasOnly(activites()) && d.c is map && d.c.keys().hasOnly(creations());
+      }
+      allow get: if moi() == u || modo();
+      allow list: if modo();
+      allow create: if moi() == u && bon(request.resource.data) && request.resource.data.le == request.time;
+      allow update: if moi() == u && bon(request.resource.data) && request.resource.data.le == resource.data.le;
+      allow delete: if moi() == u || modo();
     }
 
     // Avis des utilisateurs, vingt au plus par compte. Lus par leur auteur et par l'administrateur, qui répond (r) et classe (et)
