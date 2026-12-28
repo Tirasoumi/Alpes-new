@@ -54,13 +54,14 @@
 <div class="row"><textarea id="sn" rows="1" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80"></textarea><button id="sc" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <small id="sj"></small><div id="si"></div>
 <button id="sy" hidden>Enregistrer les changements</button>
-<div class="row" id="sgr"><button id="sgo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>Démarrer</button></div>
+<div class="row" id="sgr"><button id="sgo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>Démarrer</button><button id="sg" type="button" aria-label="Télécharger le tracé (GPX)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Télécharger</button></div>
 <div id="pr" role="slider" tabindex="0" aria-label="Profil altimétrique" aria-valuemin="0"></div><small id="pl" aria-live="off"></small>
+<label id="svm" hidden><input type="checkbox" id="svc"><span>Garder cette sortie sur la carte</span></label>
 <div id="ptq"><label><input type="checkbox" id="ptc"><span>Montrer la pente sur le tracé</span></label><div id="ptl" hidden><i></i><span>descente 20 %</span><span>plat</span><span>montée 20 %</span><small>Moyenne sur 200 m : un ressaut court n’apparaît pas.</small></div></div>
 <div id="jb" hidden></div><div id="kd" hidden></div>
 <select id="sf" aria-label="Dossier"></select><input id="sz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>
 <small id="sk" class="sk"></small><div id="sq" hidden></div>
-<div class="row"><button id="se" type="button" class="k">Modifier le tracé</button><button id="sg" type="button" aria-label="Exporter en GPX">Exporter</button><button id="sd" type="button">Supprimer</button></div></form>
+<div class="row"><button id="se" type="button" class="k">Modifier le tracé</button><button id="sd" type="button">Supprimer</button></div></form>
 <input id="gi" type="file" aria-label="Fichier GPX" hidden>
 <form id="ig" class="card" hidden><h2>Importer un tracé</h2><small id="ii"></small><input id="ia" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80">
 <select id="ik" aria-label="Activité"></select><select id="if" aria-label="Dossier"></select><input id="iz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>

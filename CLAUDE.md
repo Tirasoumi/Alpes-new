@@ -34,6 +34,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
+| `robot/bera.mjs`, `.github/workflows/bera.yml` | copie quotidienne des bulletins d'avalanche (PDF de Météo-France) ; essayé par `atelier/tests/robot-bera.mjs` |
 | `app/` | enveloppe Android (Capacitor) |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
 
@@ -44,9 +45,10 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `00`, `01-style.css`, `02-corps.html` | thème jour et nuit, styles, structure de la page |
 | `10`, `11`, `12` | sources des cartes, carte 2D, vue 3D |
 | `13` | compter l’utilisation : annonce, message quotidien, refus. Une fonction nouvelle : `MESURE.vu('nom')`, puis son nom dans `46-suivi.js` et dans les règles |
+| `14` | ma position en direct : tout ce qui reçoit une position passe par `ICI.poser` ; `ICI.une` pour un départ |
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
-| `32`, `34` | refuges ; onglet Communauté (passages publiés, règlement, filtres, modération) |
+| `32`, `34` | refuges (`SAISONS` lit les dates de garde, essayé par `atelier/tests/saisons.mjs`) ; onglet Communauté (passages publiés, règlement, filtres, modération) |
 | `33` | calques et activités |
 | `35` | groupes d'amis : créer (temporaire ou permanent), personnaliser (photo, description, activités), archiver, inviter, rejoindre, gérer, quitter |
 | `36` | position partagée avec un groupe, membres sur la carte |
