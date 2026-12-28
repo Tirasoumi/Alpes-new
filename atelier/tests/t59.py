@@ -92,7 +92,8 @@ with sync_playwright() as p:
   for APP in (False,True):
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=[] if APP else ['geolocation'],geolocation={'latitude':45.905,'longitude':6.884,'accuracy':8});pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)))
     pg.clock.install(time=dt.datetime(2026,12,27,13,32,tzinfo=dt.timezone.utc))
-    pg.add_init_script((APK82 if APP else '')+"""(()=>{const g=navigator.geolocation,w=g.watchPosition.bind(g),c=g.clearWatch.bind(g);window.__v=new Set();window.__ouv=0;g.watchPosition=(...a)=>{__ouv++;const i=w(...a);__v.add(i);return i};g.clearWatch=i=>{__v.delete(i);c(i)};let h=false;Object.defineProperty(document,'hidden',{get:()=>h});window.__cacher=x=>{h=x;document.dispatchEvent(new Event('visibilitychange'))};window.__eveil=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{__eveil++;return{released:false,release:async()=>{__eveil--}}}}})})();"""+MOCK);pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
+    # __v : écoutes du partage (délai de 60 s) ; __m : celle du point bleu, qui vit sa vie (14-ma-position.js)
+    pg.add_init_script((APK82 if APP else '')+"""(()=>{const g=navigator.geolocation,w=g.watchPosition.bind(g),c=g.clearWatch.bind(g);window.__v=new Set();window.__ouv=0;window.__m=new Set();g.watchPosition=(...a)=>{const i=w(...a);if(a[2]?.timeout===6e4){__ouv++;__v.add(i)}else __m.add(i);return i};g.clearWatch=i=>{__v.delete(i);__m.delete(i);c(i)};let h=false;Object.defineProperty(document,'hidden',{get:()=>h});window.__cacher=x=>{h=x;document.dispatchEvent(new Event('visibilitychange'))};window.__eveil=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{__eveil++;return{released:false,release:async()=>{__eveil--}}}}})})();"""+MOCK);pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
     pg.evaluate("g=>{localStorage.clear();localStorage['alpes.partage.lu']='1';localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zG=JSON.stringify(g);localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",GG);pg.reload();pg.wait_for_timeout(1500)
     zp=lambda:pg.evaluate("JSON.parse(localStorage.zP||'{}').u||null");msg=lambda:pg.inner_text('#msg');pil=lambda:pg.inner_text('#pil').replace('\xa0',' ');n=lambda:pg.evaluate('__envois')
     def va(la):
@@ -108,7 +109,7 @@ with sync_playwright() as p:
     else:
       # Ce que font certains téléphones : au retour, l'écoute d'avant ne donne plus rien
       pg.evaluate("[...__v].forEach(i=>navigator.geolocation.clearWatch(i))");va(45.907);egal('écoute morte',n(),1)
-    pg.evaluate('__cacher(false)');pg.wait_for_timeout(500);egal('au retour, la nouvelle position est partie',[n(),zp()['la']],[2,45.907]);egal('une seule écoute',pg.evaluate('__w.size' if APP else '__v.size'),1)
+    pg.evaluate('__cacher(false)');pg.wait_for_timeout(500);egal('au retour, la nouvelle position est partie',[n(),zp()['la']],[2,45.907]);egal('une seule écoute pour le partage',pg.evaluate('__w.size' if APP else '__v.size'),1);egal('au plus une pour le point bleu',pg.evaluate('__m.size')<2,True)
     # Un envoi sans réponse ne bloque pas les suivants
     pg.evaluate("window.__vrai=Cloud.poserPosition;Cloud.poserPosition=()=>new Promise(()=>{});0");pg.clock.run_for(60000);va(45.909);egal('sans réponse',zp()['la'],45.907);pg.evaluate("Cloud.poserPosition=__vrai;0");pg.clock.run_for(66000);va(45.9095);pg.wait_for_timeout(200);egal('le suivant part',zp()['la'],45.909)
     # Rien ne part depuis longtemps : on le dit à celui qui partage
