@@ -1,0 +1,21 @@
+10:17:55 Courses d'alpinisme : 8981, posées sur 134 carreaux
+10:17:55 Descriptions : 8981 courses d'alpinisme, 8983 déjà copiées
+10:18:14 Descriptions : 26 lues, 8955 gardées de la fois d'avant, 0 manquantes ; 1901 avec un tracé
+08:49:57 Camptocamp : 2498 refuges à lire
+08:54:31   200 refuges lus, 284 courses
+08:59:01   400 refuges lus, 529 courses
+09:03:39   600 refuges lus, 1111 courses
+09:08:13   800 refuges lus, 1557 courses
+09:12:46   1000 refuges lus, 2081 courses
+09:17:22   1200 refuges lus, 2577 courses
+09:21:59   1400 refuges lus, 3306 courses
+09:26:41   1600 refuges lus, 4793 courses
+09:31:27   1800 refuges lus, 6501 courses
+09:36:15   2000 refuges lus, 7932 courses
+09:41:16   2200 refuges lus, 10581 courses
+09:46:30   2400 refuges lus, 15772 courses
+09:48:49 Camptocamp : 2498 refuges relus, 0 gardés de la fois d'avant, 0 manquants, 16662 liens vers des courses
+09:48:56 VTT : 655 itinéraires à lire
+09:57:19 VTT : 509 itinéraires relus, 0 gardés de la fois d'avant, 0 manquants, 146 sans tracé laissés de côté
+09:57:34 Raquettes : 1732 itinéraires à lire
+10:16:23 Raquettes : 587 itinéraires relus, 0 gardés de la fois d'avant, 0 manquants, 1145 sans tracé laissés de côté
