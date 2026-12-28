@@ -61,8 +61,8 @@ const wiki=async g=>{let t=/^fr:(.+)/.exec(g.wikipedia||'')?.[1];if(!t&&/^Q\d+$/
 const court=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();if(t.length<=n)return t;const c=t.slice(0,n),i=c.lastIndexOf('. ');return i>n*.4?c.slice(0,i+1):c.slice(0,c.lastIndexOf(' '))+'…'};
 const nfo=p=>{if(p.known)return p.known.nfo;try{const o=JSON.parse(p.info||'null');return o&&Array.isArray(o.a)&&Array.isArray(o.b)&&Array.isArray(o.l)?o:null}catch{return null}};
 const lignes=R=>el('dl',{},...R.filter(v=>v[1]).flatMap(([a,b])=>[el('dt',{},a),el('dd',{},b)]));
-const fiche=p=>{const o=nfo(p),w=p.known;$('kd').hidden=$('sq').hidden=!o;if(!o)return;$('kd').replaceChildren(el('small',{},o.t),lignes(o.a),...(o.wait?[el('small',{},'Recherche des lieux traversés…')]:[]));
- const lien=([t,u])=>/^https?:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener'},t+' ↗'):'';$('sq').replaceChildren(lignes(o.b),...(o.x||[]).map(pli),...(/^(ski|raq)$/.test(p.act)?[el('button',{type:'button',className:'lk',onclick:()=>bera()},'Voir le risque d’avalanche ici')]:[]),el('p',{className:'ln'},...o.l.map(lien)),el('p',{},`Source : ${o.s}.`+(w?.part?` Seule la plus longue partie continue est affichée (${w.part}).`:'')))};
+const fiche=p=>{const o=nfo(p),part=p.known?p.known.part:o?.part,X=o?suites(p):[];$('kd').hidden=$('sq').hidden=!o;if(!o)return;$('kd').replaceChildren(el('small',{},o.t),lignes(o.a),...(o.wait?[el('small',{},'Recherche des lieux traversés…')]:[]));
+ const lien=([t,u])=>/^https?:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener'},t+' ↗'):'';$('sq').replaceChildren(lignes(o.b),...(o.x||[]).map(pli),...(/^(ski|raq)$/.test(p.act)?[el('button',{type:'button',className:'lk',onclick:()=>bera()},'Voir le risque d’avalanche ici')]:[]),el('p',{className:'ln'},...o.l.map(lien)),el('p',{},`Source : ${o.s}.`+(X.length?` Tracé interrompu : seule la plus longue partie est affichée${part?` (${part})`:''}. Le fichier à télécharger contient toutes les parties.`:part?` Seule la plus longue partie est gardée (${part}).`:'')+(troue(p)?' Le tracé complet n’a pas pu être lu : il peut manquer des morceaux.':'')))};
 // Remplit la fiche : ce que dit la source tout de suite, puis les lieux dès qu'ils sont lus
 const enrichir=async(P,r,d,p)=>{const g=d?.tags||{},km=P.km,o=P.known.nfo,boucle=km>1&&dist(p[0],p[p.length-1])<200,seul=!!P.known.part,moi=()=>{if(look===P)fiche(P)};
  const[Z,V,w]=await Promise.all([lieux(p,km).catch(()=>null),/^(ski|raq)$/.test(r.k)&&p[0][2]!=null?versants(p).catch(()=>null):null,wiki(g).catch(()=>null)]);o.wait=false;const a=p[0],b=p[p.length-1],R=[];
@@ -75,10 +75,24 @@ const enrichir=async(P,r,d,p)=>{const g=d?.tags||{},km=P.km,o=P.known.nfo,boucle
  if(V){R.push(['Orientation',V.or&&`pentes surtout ${V.or}`],['Raideur',`jusqu’à ≈ ${V.pente}° sous la trace`+(V.raide>.02?`, au-delà de 30° sur ≈ ${nf.format(Math.round(V.raide*km*10)*100)} m`:'')]);o.x.push('Orientation et raideur viennent du modèle de terrain et lissent les ressauts. Regarde aussi les pentes au-dessus, avec le calque des pentes.')}
  if(w){o.x.unshift(w.t+' (Wikipédia)');if(w.u)o.l.unshift(['Page Wikipédia',w.u])}
  const dit=R.map(v=>flat(v[1]||'')).join(' ');o.a=[...o.a.filter(v=>!v[1].split(' à ').every(x=>dit.includes(flat(x)))),...R].filter(v=>v[1]);moi()};
-const openKn=async(r,H=null)=>{auPanneau?.();$('kl').hidden=true;depuis=H;document.body.classList.remove('pin');say('Chargement de l’itinéraire…');const me=openKn.n=(openKn.n||0)+1;let L=r.lines,d=null;
- try{if(r.ign)L=(await getJ(WFS+'CQL_FILTER='+encodeURIComponent(`nom_de_la_trace='${r.ign.replace(/'/g,"''")}'`))).features.flatMap(f=>parts(f.geometry)).map(flip);
-  else if(r.rel){d=await detail(r);const W=trait(d),u=d.url||d.tags?.website||'';if(W.length)L=W;r.link=/^https?:/.test(u)?u:''}}catch{}
- const C=chain(L.map(l=>l.slice()));if(!C.length)return say('Ce tracé est illisible.',4000);let[km,p]=C[0];const sum=C.reduce((t,c)=>t+c[0],0),act=r.k==='ski'||r.k==='raq'?r.k:r.c2c?'vtt':favs().find(a=>known3.has(a)&&NET[a].includes(r.k))||{hiking:'rando',cycling:'route',mtb:'vtt'}[r.k];
+// Le tracé entier, relu à la source : la carte n'en connaît que les morceaux affichés.
+// « manque » : 'panne' si la source n'a pas répondu, 'vide' si elle ne donne pas de tracé (il reste alors ce que montre la carte)
+const complet=async r=>{let l=[],d=null,manque='vide';if(!r.ign&&!r.rel)return{l:r.lines,d,manque:''};
+ const lu=p=>Promise.race([p,new Promise((_,k)=>setTimeout(()=>k(new Error('lent')),20000))]);
+ try{if(r.ign)l=(await lu(getJ(WFS+'CQL_FILTER='+encodeURIComponent(`nom_de_la_trace='${r.ign.replace(/'/g,"''")}'`)))).features.flatMap(f=>parts(f.geometry)).map(flip);else{d=await lu(detail(r));l=trait(d)}}catch{manque='panne'}
+ return l.length?{l,d,manque:''}:{l:r.lines,d,manque}};
+// Télécharger : toutes les parties d'un tracé interrompu, jamais un morceau présenté comme l'itinéraire entier
+const morceaux=C=>C.filter(([d],i)=>!i||d>=100).map(c=>c[1]);
+// « faits » : nombre de parties à écrire telles quelles, sans chercher d'altitudes. Mêmes règles pour toutes : celles d'openKn pour la plus longue
+const enGpx=async(nom,act,src,P,faits=0)=>{if(!(P[0]?.length>1))return say('Cet itinéraire est illisible.',5000);const haut=long(P[0])<8e4,T=[];
+ for(const[i,l]of P.entries()){let pts=l;if(i>=faits&&haut){pts=await withAlt(l,act);if(act==='ski'&&pts[0][2]>pts[pts.length-1][2])pts=pts.slice().reverse()}T.push({name:nom+(P.length>1?`, partie ${i+1}`:''),act,src,pts})}return gpx(nom,[],T)};
+// Parties en plus et manques : dans la fiche ouverte, ou gardés avec un itinéraire enregistré
+const suites=p=>{if(p.known)return p.known.autres||[];try{return JSON.parse(p.data).autres||[]}catch{return[]}},troue=p=>p.known?p.known.manque:nfo(p)?.manque;
+const enLecture=new Set(),telecharger=async p=>{const w=p.known,s=nfo(p)?.s,INC='Tracé peut-être incomplet : la source ne l’a pas donné en entier.',src=m=>[s,m&&INC].filter(Boolean).join('. ');if(enLecture.has(p))return;enLecture.add(p);$('sg').disabled=true;try{
+ if(w?.manque==='panne'){say('Lecture du tracé complet…');const c=await complet(w);if(c.manque==='panne')return look===p&&say('Le tracé complet n’a pas pu être lu. Réessaie dans un instant.',5000);say('');if(!c.manque)return await enGpx(p.name,p.act,s,morceaux(chain(c.l.map(l=>l.slice()))))}
+ await enGpx(p.name,p.act,src(troue(p)),[lineOf(p),...suites(p)],1)}finally{enLecture.delete(p);if(look===p)$('sg').disabled=false}};
+const openKn=async(r,H=null)=>{auPanneau?.();$('kl').hidden=true;depuis=H;document.body.classList.remove('pin');say('Chargement de l’itinéraire…');const me=openKn.n=(openKn.n||0)+1;const{l:L,d,manque}=await complet(r);if(d){const u=d.url||d.tags?.website||'';r.link=/^https?:/.test(u)?u:''}
+ const C=chain(L.map(l=>l.slice()));if(!C.length)return say(manque?'Le tracé n’a pas pu être lu. Réessaie dans un instant.':'Ce tracé est illisible.',4000);let[km,p]=C[0];const sum=C.reduce((t,c)=>t+c[0],0),act=r.k==='ski'||r.k==='raq'?r.k:r.c2c?'vtt':favs().find(a=>known3.has(a)&&NET[a].includes(r.k))||{hiking:'rando',cycling:'route',mtb:'vtt'}[r.k];
  if(km<8e4)p=await withAlt(p,act);else if(p.length>8000){const n=Math.ceil(p.length/8000);p=p.filter((_,i)=>i%n===0||i===p.length-1)}
  if(me!==openKn.n||tracing)return;if(act==='ski'&&p[0][2]>p[p.length-1][2])p=p.slice().reverse();
  const z=p[0][2]!=null?climb(p):[null,null],a=p[0],b=p[p.length-1],g=d?.tags||{},boucle=km>1000&&dist(a,b)<200,part=C.length>1&&km<sum*.9?`${nk.format(km/1000)} km sur ${nk.format(sum/1000)}`:'',de=g.from||r.iti?.[0],vers=g.to||r.iti?.[r.iti.length-1];
@@ -88,5 +102,5 @@ const openKn=async(r,H=null)=>{auPanneau?.();$('kl').hidden=true;depuis=H;docume
   a:de&&vers&&de!==vers&&(part||g.from)?[['Relie',`${de} à ${vers}`+(g.via?`, par ${g.via.replace(/;/g,', ')}`:'')]]:[],b:[['Difficulté',duretes(r,g)],['Annoncé',r.cas],['Balisage',r.k==='ski'?'':balise(r,g)],['Couleur',r.k==='mtb'&&!g['osmc:symbol']&&COUL[g.colour]?`circuit ${COUL[g.colour][0]}`:''],[et.some(t=>/variante/i.test(t))?'Variantes':'Étapes',et.length>1?court(et.join(' ; '),400):''],['Géré par',d?.operator||g.operator||'']].filter(v=>v[1]),
   x:txt.length>12&&!dedans(txt,r.name)?[court(txt,420)]:[],l:r.link?[[r.k==='ski'?'Fiche du Club alpin suisse':'Site de l’itinéraire',r.link]]:[],s:r.src+', lieux OpenStreetMap'};
  if(r.c2c)Object.assign(nfo,DECRIT.nfo(r.c2c,r.k));
- say('');const P={id:'connu',known:{...r,part,nfo},name:r.name.slice(0,80),act,but:'temps',dossier:usual(act),km:Math.round(km/10)/100,up:z[0]&&Math.round(z[0]),dn:z[1]&&Math.round(z[1]),maj:Date.now(),data:JSON.stringify({wps:[[r6(a[0]),r6(a[1])],[r6(b[0]),r6(b[1])]],segs:[{snap:false,pts:p.map(q=>q[2]==null?[r6(q[0]),r6(q[1])]:[r6(q[0]),r6(q[1]),q[2]])}]})};
+ say('');const P={id:'connu',known:{...r,part,manque,autres:manque==='vide'&&r.ign?[]:morceaux(C).slice(1),nfo},name:r.name.slice(0,80),act,but:'temps',dossier:usual(act),km:Math.round(km/10)/100,up:z[0]&&Math.round(z[0]),dn:z[1]&&Math.round(z[1]),maj:Date.now(),data:JSON.stringify({wps:[[r6(a[0]),r6(a[1])],[r6(b[0]),r6(b[1])]],segs:[{snap:false,pts:p.map(q=>q[2]==null?[r6(q[0]),r6(q[1])]:[r6(q[0]),r6(q[1]),q[2]])}]})};
  sheet(P);enrichir(P,r,d,p).catch(()=>{nfo.wait=false;if(look===P)fiche(P)})};
