@@ -1,48 +1,60 @@
-# Plan des pistes : ce que la station annonce fermé, fiche sans changer de zoom, aller au départ ou à l'arrivée, toucher large en 3D. Le décor est celui de t74
+# Calque « Avalanche par massif » : couleurs, légende, toucher un massif, de près, 3D, tracé en cours, été, panne, bulletin périmé, mémoire allégée
 import os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'t74.py'),encoding='utf8').read().split('with sync_playwright() as p:')[0].replace("print('ok ' if a==b else 'NON',n,a if a!=b else '')","print('ok ' if a==b else 'NON',n,a if a!=b else '',flush=True)"))
-import base64;PX=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t55.py')).read().split('with sync_playwright')[0])
+OUT=os.environ.get('OUT','/tmp/essais');er=[]
+def egal(n,a,b):
+  print(('ok   ' if a==b else 'NON  ')+n,'' if a==b else f'{a!r} au lieu de {b!r}')
+  if a!=b:er.append(n)
+def dit(n,t,*L):
+  for x in L:egal(f'{n} : {x}',x in t,True)
+# Un massif suisse à côté, dont le fichier porte un gros texte inutile
+def rt2(r):
+  u=r.request.url
+  if re.search(r'eaws_bulletins/.*-CH\.json',u) and M.get('ava')!='down':
+    now=datetime.datetime.now(datetime.timezone.utc);iso=lambda h:(now+datetime.timedelta(hours=h)).isoformat();C['ch']+=1
+    return r.fulfill(json=[{'regions':[{'regionID':'CH-4115'}],'dangerRatings':[{'mainValue':'high'}],'validTime':{'startTime':iso(-8),'endTime':iso(M.get('fin',10))},'customData':{'CH':{'x':'LOURD'*999}},'weatherReview':{'comment':'LOURD'}}],headers=H)
+  return rt(r)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for TH in ('jour','nuit'):
-    c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=['geolocation'],geolocation={'latitude':45.4999,'longitude':6.6802,'accuracy':8});pg=c.new_page();pg.set_default_timeout(8000);pg.on('pageerror',lambda e:er.append(str(e)))
-    pg.clock.install(time=dt.datetime(2026,12,28,11,0,tzinfo=dt.timezone.utc));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.route(re.compile(r'terrarium/\d+/\d+/\d+'),lambda r:(lambda z,x,y:r.fulfill(body=relief(x,y,z),content_type='image/png',headers=H))(*map(int,re.search(r'terrarium/(\d+)/(\d+)/(\d+)',r.request.url).groups())));pg.route(re.compile('wmts|tile'),lambda r:r.fulfill(body=PX,content_type='image/png',headers=H) if 'terrarium' not in r.request.url and 'elevation' not in r.request.url and 'openfreemap' not in r.request.url else r.fallback());pg.goto('http://localhost:8123/index.html')
-    pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.4978,6.67,15]';localStorage['alpes.connus']='[\"piste\"]';localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",TH)
-    kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
-    def fini(det=True):
-      pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.wait_for_timeout(300)
-      if det and pg.locator('.pps.apr').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
-      return kl()
-    def ouvre(b_,det=True):
-      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
-      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini(det)
-    gui=lambda:pg.inner_text('#gui').replace('\u202f',' ').replace('\xa0',' ');import math
-    px=lambda a,o,z=15:(256*2**z*(o+180)/360,256*2**z*(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2)
-    def voir(b_,vue=(45.504,6.674)):
-      M['b']=b_;pg.evaluate("v=>{localStorage['alpes.view']=JSON.stringify(v)}",[*vue,15]);pg.reload();pg.wait_for_timeout(1800);pg.clock.run_for(1000);pg.wait_for_timeout(500)
-    noms=lambda:pg.evaluate("[...document.querySelectorAll('.spi.f b,.srm.f b')].map(e=>e.textContent).sort()")
-    def touche(la,lo):
-      x,y=px(la,lo);x0,y0=px(45.504,6.674);pg.mouse.click(195+x-x0,400+y-y0);pg.wait_for_selector('#kl .se');pg.wait_for_timeout(500);return kl()
-    echelle=lambda:vue()[2];vue=lambda:pg.evaluate("JSON.parse(localStorage['alpes.view'])")
-    # Ouvert : rien de barré. Fermé : nom barré, message, et la fiche le dit
-    voir(bulletin());egal('tout ouvert : rien de barré',noms(),[])
-    voir(bulletin(('ALPHA','RUBIS')));egal('remontée et piste fermées barrées',[x in noms() for x in('Alpha','Le Rubis')],[True,True]);pg.wait_for_timeout(300);[pg.clock.run_for(1000) or pg.wait_for_timeout(30) for i in range(20) if 'pointillé' not in pg.evaluate("document.querySelector('#msg').textContent")];dit('annoncé une fois',pg.inner_text('#msg'),'En pointillé : fermé d’après La Plagne');pg.screenshot(path=f'/tmp/essais/t101-plan-{TH}.png')
-    dit('fiche : fermée',touche(45.504,6.68),'Fermée d’après La Plagne');pg.click('#kl .cx')
-    voir(None);egal('sans bulletin : rien de barré',noms(),[]);t=touche(45.504,6.672);egal('sans bulletin : pas d’état inventé','Ouverte' in t or 'Fermée' in t,False);pg.click('#kl .cx')
-    # La fiche ne change pas le zoom et garde l'endroit touché visible
-    voir(bulletin());z=echelle();v0=vue();dit('fiche',touche(45.5075,6.67667),'Bleuet','Ouverte en partie d’après La Plagne','Voir toute la piste');egal('même zoom',echelle(),z);egal('carte immobile si l’endroit reste visible',max(abs(a-b) for a,b in zip(vue(),v0))<1e-4,True)
-    pg.locator('#kl .lr',has_text='Voir toute').click();pg.wait_for_timeout(700);egal('piste entière au-dessus de la fiche',pg.evaluate("(()=>{const h=kl.getBoundingClientRect().top;return document.querySelectorAll('.spi:not(.pale)').length>0&&h>300})()"),True);pg.click('#kl .cx')
-    # Aller en bas de la piste
-    va=lambda la,lo:(c.set_geolocation({'latitude':la,'longitude':lo,'accuracy':8}),pg.clock.run_for(5000),pg.wait_for_timeout(200));va(45.4999,6.6802);voir(bulletin());touche(45.504,6.672);pg.locator('#kl .se .b2').click();pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('à l’arrivée',gui(),'Prends','Télésiège Alpha','Puis Piste Bleuet');pg.click('#gui .cx');dit('nom de l’arrivée',kl(),'Bleuet, arrivée');
-    pg.click('#kl .act2 .b2') if pg.locator('.pps.apr').count() else 0;pg.wait_for_timeout(300)
-    with pg.expect_download() as dl:pg.locator('#kl .lr',has_text='Télécharger').click()
-    g=open(dl.value.path(),encoding='utf8').read();dit('GPX du trajet',g,'<trk>','Ski vers Piste Bleuet, arrivée','<ele>2');egal('GPX : du départ à l’arrivée',[g.count('<trkpt')>20,'lat="45.498' in g],[True,True])
-    pg.click('#kl .cx')
-    # En 3D, un doigt à 14 px du trait suffit
-    voir(bulletin(('ALPHA',)),(45.504,6.672));pg.clock.resume();pg.click('#td');pg.wait_for_timeout(9000)
-    for i in range(5):
-      pg.mouse.click(209,400);pg.wait_for_timeout(4000)
-      if pg.is_visible('#kl'):break
-    pg.wait_for_selector('#kl .se',timeout=30000);dit('3D : touché à côté du trait',kl(),'Bleuet');pg.wait_for_timeout(5000);pg.screenshot(path=f'/tmp/essais/t101-3d-{TH}.png');c.close()
+    M.pop('ava',None);M.pop('fin',None)
+    c=b.new_context(viewport={'width':390,'height':800},has_touch=True);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
+    pg.evaluate("t=>{localStorage.clear();localStorage['alpes.theme']=t}",TH)
+    def va(lat,lon,z,vide=True,ms=1500):
+      pg.evaluate("v=>{localStorage['alpes.view']=JSON.stringify(v)}",[lat,lon,z])
+      if vide:pg.evaluate("caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x))))")
+      pg.reload();pg.wait_for_timeout(600)
+      if pg.is_visible('#wel'):pg.click('#wl')
+      pg.wait_for_timeout(ms)
+    msg=lambda:pg.inner_text('#msg');niv=lambda:sorted(pg.locator('.brn .nv').all_inner_texts())
+    def bouton():pg.click('#op');pg.click('#bv');pg.wait_for_timeout(1500);m=msg();pg.click('#opx');return m
+    va(45.95,6.95,9);egal('éteint au départ',[pg.locator('.brn').count(),pg.get_attribute('#bv','aria-pressed'),pg.is_visible('#opn')],[0,'false',False])
+    # Éteint, un toucher sur la carte n'ouvre rien
+    pg.mouse.click(120,420);pg.wait_for_timeout(300);egal('éteint, rien ne s’ouvre',pg.is_visible('#gd'),False)
+    pg.click('#op');pg.click('#bv');pg.wait_for_timeout(1500);dit('allumé',msg(),'Touche un massif');dit('légende',pg.inner_text('#bvl'),'Faible','Très fort','Pas d’information','pas pour ta pente');egal('compteur',pg.inner_text('#opn'),'1');pg.screenshot(path=f'{OUT}/t101-{TH}-panneau.png');pg.click('#opx')
+    egal('niveaux',niv(),['3','4']);dit('noms',pg.inner_text('.leaflet-marker-pane'),'Mont-Blanc');pg.screenshot(path=f'{OUT}/t101-{TH}-carte.png')
+    # Le bulletin s'ouvre d'un toucher, pour le massif touché et non celui du centre
+    pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France');pg.screenshot(path=f'{OUT}/t101-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
+    x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(700);dit('Martigny',pg.inner_text('#gdb'),'Martigny-Verbier','Risque fort','SLF');pg.click('#gdx')
+    egal('fichier suisse allégé',pg.evaluate("caches.open('alpes-bera').then(async b=>{let n=0;for(const q of await b.keys())n+=(await (await b.match(q)).text()).includes('LOURD');return n})"),0)
+    # Dehors, rien ; panneau ouvert, le toucher le ferme d'abord
+    pg.mouse.click(30,620);pg.wait_for_timeout(300);egal('hors massif',pg.is_visible('#gd'),False)
+    va(45.95,6.9,11,False);pg.click('#op');pg.mouse.click(200,200);pg.wait_for_timeout(300);egal('panneau fermé d’abord',[pg.is_visible('#gd'),pg.is_visible('#set')],[False,False])
+    # Gardé au redémarrage, sans message ; de près, plus de couleur à toucher
+    va(45.95,6.95,9,False);egal('gardé',[niv(),pg.get_attribute('#bv','aria-pressed'),'Touche' in msg()],[['3','4'],'true',False])
+    va(45.95,6.9,14,False);pg.mouse.click(150,420);pg.wait_for_timeout(400);egal('de près',[pg.locator('.brn').count(),pg.is_visible('#gd')],[0,False])
+    pg.click('#av1');pg.wait_for_timeout(500);pg.click('#gdb button:has-text("Voir les massifs")');pg.wait_for_timeout(900);egal('voir les massifs',[pg.is_visible('#gd'),pg.locator('.brn').count()>0],[False,True])
+    # 3D
+    va(45.95,6.9,10,False);pg.click('#td');pg.wait_for_timeout(4500);pg.screenshot(path=f'{OUT}/t101-{TH}-3d.png');pg.mouse.click(130,420);pg.wait_for_timeout(1200);egal('3D, bulletin',pg.is_visible('#gd') and 'Risque marqué' in pg.inner_text('#gdb'),True)
+    if pg.is_visible('#gd'):pg.click('#gdx')
+    pg.click('#td');pg.wait_for_timeout(500);egal('retour à plat',pg.locator('.brn').count()>0,True)
+    # Pendant un tracé, toucher pose un point
+    va(45.95,6.9,11,False);pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);pg.locator('[data-a=rando]').click();pg.click('#rn');pg.click('#rn');pg.wait_for_timeout(300);pg.mouse.click(150,350);pg.wait_for_timeout(500);egal('tracé, pas de bulletin',pg.is_visible('#gd'),False);pg.click('#rx')
+    # Bulletin périmé : gris, jamais l'ancien niveau. Puis l'été, puis la panne
+    M['fin']=-1;va(45.95,6.95,9);pg.screenshot(path=f'{OUT}/t101-{TH}-perime.png');egal('périmé',niv(),['3','—'])
+    M['ava']='ete';M['fin']=-1;va(45.95,6.95,9);bouton();dit('été',bouton(),'Aucun bulletin en cours');egal('été, gris',niv(),['—','—'])
+    M['ava']='down';va(45.95,6.95,9);bouton();dit('panne',bouton(),'pas pu être lus');egal('panne, rien',pg.locator('.brn').count(),0)
+    M.pop('fin');M.pop('ava');va(47.5,1,9);pg.evaluate("localStorage['alpes.bera']='0'");va(47.5,1,9);dit('loin des massifs',bouton(),'Aucun massif suivi ici');bouton();egal('éteint',[pg.locator('.brn').count(),pg.is_visible('#opn')],[0,False])
+    c.close()
   b.close()
 print('errors',er)

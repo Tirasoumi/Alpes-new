@@ -38,7 +38,7 @@ const PIN=c=>`<svg viewBox="0 0 32 40"><path d="M16 39C10 29 3 23 3 15a13 13 0 0
 // Itinéraires enregistrés : tous ceux des dossiers cochés, à la couleur du dossier
 const gSaved=L.layerGroup().addTo(map),lines=new Map();
 const lineOf=p=>{const k=p.id+'|'+p.maj;if(!lines.has(k)){let o=[];try{for(const v of JSON.parse(p.data).segs)for(const q of v.pts){const l=o[o.length-1];if(!l||l[0]!==q[0]||l[1]!==q[1])o.push(q)}}catch{o=[]}lines.set(k,o)}return lines.get(k)};
-const stats=p=>`${nk.format(p.km||0)} km${p.up!=null?` · D+ ${nf.format(p.up)} m`:''}${p.act==='piste'||ACTS[p.act]?' · '+nomAct(p.act):''}`;
+const stats=p=>{const g=p.act==='piste'&&gpsDe(p);return`${g?`${nk.format((g.ds||g.d)/1000)} km · ${nf.format(ENR.skie(g))} m de descente`:`${nk.format(p.km||0)} km${p.up!=null?` · D+ ${nf.format(p.up)} m`:''}`}${p.act==='piste'||ACTS[p.act]?' · '+nomAct(p.act):''}`};
 let look=null; // itinéraire dont la fiche est ouverte
 // L'itinéraire ouvert passe au-dessus des autres : ses couleurs restent visibles sur un tronçon commun
 const dessus=l=>[...l].sort((a,b)=>(a.id===look?.id)-(b.id===look?.id));

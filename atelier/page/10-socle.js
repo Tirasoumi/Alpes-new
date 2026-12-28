@@ -49,20 +49,24 @@ const fondDe=c=>PAYS[c].o[choix[c]],hiverDe=c=>fondDe(c).g==='hiver',unis=()=>hi
 const peint=f=>f.g==='hiver'?(c,g)=>neigeT(c,g,f.fresh):undefined,NEIGE={max:17,credit:'Copernicus Sentinel-2, IGN, swisstopo'};
 const topo=c=>`https://${'abc'[(c.x+c.y)%3]}.tile.opentopomap.org/${c.z}/${c.x}/${c.y}.png`;
 
-let bad=0;
+// Les tuiles qui n'ont pas pu se charger sont redemandées au retour du réseau, et de temps en temps tant qu'il en manque (télécabine, fond de vallon)
+let bad=0;const MANQUE=new Map(),RESEAU='Pas de réseau : les cartes ne peuvent pas se charger.',reprise=()=>{const L=[...MANQUE];MANQUE.clear();for(const[t,f]of L)if(t.isConnected)f()},arrivee=t=>{MANQUE.delete(t);if(bad){bad=0;if($('msg').firstChild?.textContent===RESEAU||$('msg').textContent.startsWith('Les cartes IGN ne se chargent pas'))say('')}};
+addEventListener('online',()=>setTimeout(reprise,300));setInterval(()=>{if(MANQUE.size&&!document.hidden&&navigator.onLine!==false)reprise()},15000);
+const rate6=()=>{if(++bad===6)say(navigator.onLine===false?RESEAU:'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.')};
 const Clipped=L.GridLayer.extend({
  onAdd(m){if(!this.stops){this.stops=new Map();this.on('tileunload',e=>{this.stops.get(e.tile)?.abort();this.stops.delete(e.tile)})}return L.GridLayer.prototype.onAdd.call(this,m)},
  createTile(c,done){const o=this.options,rs=SHAPES[o.shape],how=rs?cover(rs,c):'full';
  if(how==='none'){const t=document.createElement('i');setTimeout(()=>done(null,t));return t}
  if(o.paint){const t=document.createElement('canvas'),a=new AbortController();t.width=t.height=1;this.stops.set(t,a);
-  Promise.resolve().then(()=>o.paint(c,a.signal)).then(im=>{t.width=t.height=im.width||256;const g=t.getContext('2d');if(how==='edge'){g.scale(t.width/256,t.width/256);clip(g,rs,c);g.setTransform(1,0,0,1,0,0)}g.drawImage(im,0,0);im.close?.();done(null,t)}).catch(e=>{if(!a.signal.aborted)done(new Error('tuile'),t)});return t}
+  const peins=()=>Promise.resolve().then(()=>o.paint(c,a.signal)).then(im=>{t.width=t.height=im.width||256;const g=t.getContext('2d');if(how==='edge'){g.scale(t.width/256,t.width/256);clip(g,rs,c);g.setTransform(1,0,0,1,0,0)}g.drawImage(im,0,0);im.close?.();arrivee(t);done(null,t)}).catch(e=>{if(!a.signal.aborted){MANQUE.set(t,peins);done(new Error('tuile'),t)}});peins();return t}
  const img=new Image(),t=how==='full'?img:document.createElement('canvas');img.decoding='async';img.alt='';
+ const va=()=>{img.secours=false;img.src=o.url(c)},rien=()=>{if(t===img)img.removeAttribute('src');MANQUE.set(t,va);done(new Error('tuile'),t)};
  const lent=o.url(c).startsWith('https://data.geopf.fr/')&&setTimeout(()=>{const j=new Image();j.onload=()=>{if(!img.naturalWidth&&!img.secours)img.src=j.src};j.src=o.url(c)+'&essai=2'},1500); // tuile IGN qui traîne : on la redemande
- img.onload=()=>{clearTimeout(lent);if(t!==img){t.width=t.height=256;const g=t.getContext('2d');clip(g,rs,c);g.drawImage(img,0,0,256,256)}if(o.shape==='fr'&&!o.quiet&&!img.secours&&bad){bad=0;say('')}done(null,t)};
- img.onerror=()=>{if(o.quiet||o.shape==='it'||o.shape==='es'||img.secours){if(t===img)img.removeAttribute('src');return done(new Error('tuile'),t)}
+ img.onload=()=>{clearTimeout(lent);if(t!==img){t.width=t.height=256;const g=t.getContext('2d');clip(g,rs,c);g.drawImage(img,0,0,256,256)}if(img.secours&&!o.quiet)MANQUE.delete(t);else arrivee(t);done(null,t)};
+ img.onerror=()=>{if(o.quiet)return rien();if(img.secours)return rien();if(o.shape==='it'||o.shape==='es'){rate6();return rien()}
   clearTimeout(lent);img.secours=true;img.src=topo(c); // carte nationale en panne : OpenTopoMap en secours
-  if(o.shape==='fr'&&++bad===6)say(navigator.onLine===false?'Pas de réseau : les cartes ne peuvent pas se charger.':'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.')};
- img.src=o.url(c);return t}});
+  if(o.shape==='fr'||navigator.onLine===false)rate6()};
+ va();return t}});
 // Messages temporaires. Balayé du doigt, un message part ; le même (aux chiffres près) ne revient pas avant deux minutes
 const TU=new Map(),genre=s=>String(s).replace(/\d+/g,'#');let mt;const say=(s,ms,go)=>{if(s&&!go&&TU.get(genre(s))>Date.now())return;clearTimeout(mt);$('msg').style.cssText='';$('msg').textContent=s;if(go){const b=document.createElement('button');b.type='button';b.textContent=go[0];b.onclick=()=>{say('');go[1]()};$('msg').append(b)}$('msg').hidden=!s;if(ms)mt=setTimeout(()=>say(''),ms)};
 {const m=$('msg');let g=null;const fin=e=>{if(!g||e.pointerId!==g.id)return;const{dx,dy,x}=g,t=Date.now()-g.t,v=Math.abs(x?dx:dy)/Math.max(t,1);g=null;if(!m.hidden&&(Math.abs(dx)>70||Math.abs(dy)>40||v>.5&&(Math.abs(dx)>25||Math.abs(dy)>18))&&e.type==='pointerup'){TU.set(genre(m.firstChild?.textContent||''),Date.now()+12e4);m.style.transition='transform .16s ease-in,opacity .16s';m.style.transform=x?`translateX(${dx<0?-110:110}%)`:`translateY(${dy<0?-160:160}%)`;m.style.opacity=0;clearTimeout(mt);mt=setTimeout(()=>say(''),170)}else{m.style.transition='transform .16s,opacity .16s';m.style.transform='';m.style.opacity=''}};
