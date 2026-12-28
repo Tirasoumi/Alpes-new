@@ -281,6 +281,10 @@ export const poserMesure = (jour, m) => runTransaction(db, async t => { t.set(do
 // Ajoute un message à un total. Rangé par nombre de jours depuis la visite d'avant (g), pour compter des appareils différents sans jamais les reconnaître
 export const ajouter = (T, m) => {
   const plus = (k, x, n = 1) => { (T[k] ||= {})[x] = (T[k][x] || 0) + n; };
+  // Le premier pas d'un nouveau part seul, le même jour que son premier message : il ne compte pas comme une visite
+  if (m.e === 0) { plus('s', 'pas'); return T; }
+  // n : nouveaux ; v : visites terminées. Seulement ceux dont l'appli envoie ces signes, pour que les parts soient justes
+  if (m.s !== undefined) { plus('s', m.e < 0 ? 'n' : 'v'); if (m.s) plus('s', m.s); if (m.x) plus('x', m.p + m.x); }
   plus('g', m.p + m.e); plus('v', m.p + m.v); m.f.forEach(x => plus('f', x)); m.a.forEach(x => plus('a', x)); Object.entries(m.c).forEach(([k, n]) => plus('c', k, n)); return T;
 };
 // Pour l'administrateur : les totaux depuis un jour. Au passage, les messages des jours finis (avant « clos ») deviennent des totaux et sont effacés, comme les totaux d'avant « vieux »
@@ -301,6 +305,7 @@ export const lireMesures = async (depuis, clos, vieux) => {
   for (const d of (await getDocs(query(M, where(documentId(), '<', vieux), limit(200)))).docs) await deleteDoc(d.ref);
   return { J: R, plein };
 };
+export const nbComptes = async () => (await getCountFromServer(collection(db, 'profils'))).data().count;
 // ----- Avis des utilisateurs. Vingt au plus par compte : le numéro fait partie du nom -----
 const avis = () => collection(db, 'avis'), mesAvisQ = () => query(avis(), where('u', '==', auth.currentUser.uid)), lireAvis = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0 }; };
 export const mesAvis = async () => (await getDocs(mesAvisQ())).docs.map(lireAvis).sort((a, b) => b.le - a.le);

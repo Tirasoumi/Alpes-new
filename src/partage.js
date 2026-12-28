@@ -51,12 +51,16 @@ const PARTAGE=(()=>{
  const placee=(d,R=[])=>[...course(d),point(d),R];
  // ----- Description d'une course, rangée à part (courses/N.json) : seulement l'alpinisme -----
  const LOTS=200,LOT=id=>id%LOTS,ALPINISME=c=>c[2].split(',').some(a=>a==='alpi'||a==='neige');
+ // Ce qui reste d'une mise en forme mal fermée sur Camptocamp : étoiles, soulignés, barres, cases vides, codes à la place d'un signe. La page s'en sert aussi sur les textes déjà copiés
+ const SIGNES={nbsp:' ',amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',frac12:'½',frac14:'¼',frac34:'¾',deg:'°',rsquo:'’',lsquo:'‘',laquo:'«',raquo:'»',hellip:'…',ndash:'–',mdash:'—',rarr:'→',eacute:'é',egrave:'è',agrave:'à'};
+ const net=t=>texte(t).replace(/&(?:amp;)?(?:#(\d{2,6})|#x([0-9a-f]{2,5})|([a-z]+\d*));/gi,(m,d,h,n)=>n?SIGNES[n.toLowerCase()]??m:String.fromCodePoint(Math.min(0x10ffff,d?+d:parseInt(h,16)))).replace(/\[ ?\[?[a-z]+\/\d+\|([^\]\n]*)\][^\]\s]?\]?/g,'$1').replace(/\*{2,}/g,'').replace(/(^|[\s(])_([^_\n]+)_(?![\wÀ-ÿ])/g,'$1$2')
+  .split('\n').map(l=>/^\s*[_=*·|-]{2,}\s*$/.test(l)?'':l.replace(/^=+> */,'→ ').replace(/=+>/g,'→').replace(/ +\|(?= |$)/g,' ·').replace(/^(##|-) +[#*·]+ */,'$1 ').replace(/·(?: +·)+/g,'·').replace(/^ *· */,'').replace(/ *· *$/,'').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
  // Texte de Camptocamp sans images ni liens. Restent des lignes : « ## » pour un titre, « - » pour une liste
- const simple=t=>{const n={L:0,R:0};return texte(t).replace(/\r\n?/g,'\n').replace(/\[img[^\]]*\/\]|\[img[\s\S]*?\[\/img\]|\[video\][\s\S]*?\[\/video\]|\[toc[^\]]*\]/g,'').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1').replace(/\[\[([^\]]*)\]\]/g,'').replace(/\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g,'$1').replace(/\[\/?[a-z]+(?:=[^\]]*)?\]/gi,'').replace(/<br ?\/?>/gi,'\n').replace(/<\/?[a-z][^>\n]*>/gi,'').replace(/ *\{#[^}\n]*\}/g,'').replace(/(\*{1,3}|_{2,3})(?=\S)([^\n]*?\S)\1/g,'$2')
+ const simple=t=>{const n={L:0,R:0};return net(texte(t).replace(/\r\n?/g,'\n').replace(/\[img[^\]]*\/\]|\[img[\s\S]*?\[\/img\]|\[video\][\s\S]*?\[\/video\]|\[toc[^\]]*\]/g,'').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1').replace(/\[\[([^\]]*)\]\]/g,'').replace(/\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)/g,'$1').replace(/\[\/?[a-z]+(?:=[^\]]*)?\]/gi,'').replace(/<br ?\/?>/gi,'\n').replace(/<\/?[a-z][^>\n]*>/gi,'').replace(/ *\{#[^}\n]*\}/g,'').replace(/(\*{1,3}|_{2,3})(?=\S)([^\n]*?\S)\1/g,'$2')
   .split('\n').map(l=>{l=l.trim().replace(/^!{2,}\s*/,'').replace(/^#+\s*(.*?)\s*#*$/,(m,x)=>x?'## '+x.replace(/\s+#+\s+/g,' · '):'').replace(/^[*•]\s+/,'- ');
    // Longueurs : « L# | 4c | texte » devient « L1 · 4c · texte »
    if(/^[LR]#/.test(l))l=l.replace(/^([LR])#(\S*)/,(m,k,x)=>{if(!x)return k+ ++n[k];if(/^\+?\d+$/.test(x)){if(x[0]!=='+')return k+(n[k]=+x);const a=n[k]+1;n[k]+=+x;return`${k}${a}-${n[k]}`}return/^[~_|=]/.test(x)?'':k+x}).replace(/\s*(?:\||::)+\s*/g,' · ').replace(/^ · | · $/g,'');
-   return l.replace(/\b([LR])#(\d+)/g,'$1$2').replace(/\b([LR])#/g,'$1')}).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
+   return l.replace(/\b([LR])#(\d+)/g,'$1$2').replace(/\b([LR])#/g,'$1')}).join('\n').replace(/\n{3,}/g,'\n\n').trim())};
  // Tracé d'une course : g version du tracé sur Camptocamp, l lignes allégées, a 1 s'il est dessiné à grands traits (plus de 100 m entre deux points en moyenne, ou moins de cinq points)
  const metres=(a,b)=>Math.hypot((a[0]-b[0])*111195,(a[1]-b[1])*111195*Math.cos(a[0]*Math.PI/180)),versionTrace=d=>d.geometry?.has_geom_detail||d.geometry?.geom_detail?d.geometry.version||1:0;
  const traceDe=d=>{const g=versionTrace(d);if(!g)return;const L=lignesDe(d),n=L.reduce((s,l)=>s+l.length-1,0),m=L.reduce((s,l)=>s+l.slice(1).reduce((t,q,i)=>t+metres(l[i],q),0),0);return m<1?{g}:{g,l:L.map(alleger),...(m/n>100||n<4?{a:1}:{})}};
@@ -89,5 +93,5 @@ const PARTAGE=(()=>{
   if(!o.t||!o.i&&!o.n&&(!o.y||/num[ée]rique|omegaroc/i.test(o.t+r+o.u)))return null;for(const k in o)if(!o[k])delete o[k];return o};
  // Ce que le livre décrit dans la zone : numéros des courses et des sites
  const couvre=d=>['routes','waypoints'].flatMap(k=>(d.associations?.[k]||[]).filter(x=>{const m=point(x);return m&&m[0]>=ZONE[0]&&m[0]<=ZONE[2]&&m[1]>=ZONE[1]&&m[1]<=ZONE[3]}).map(x=>x.document_id));
- return{versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
+ return{versionTrace,voie,lieu,falaise,ranger,GLACE,cascade,vtt,placee,isbn,livre,couvre,GRIMPE:['mountain_climbing','snow_ice_mixed','rock_climbing','ice_climbing'],ALPI:['mountain_climbing','snow_ice_mixed'],LOTS,LOT,ALPINISME,simple,net,fiche,FORMAT,DONNEES,ZONE,N,norm,latOf,lngOf,coin,qPistes,qStations,FILTRE,estPiste,estStation,pistes,stations,C2C,ABRIS,CARREAU,course,refuge,point}})();
 if(typeof module!=='undefined')module.exports=PARTAGE;
