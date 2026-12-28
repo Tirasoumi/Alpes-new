@@ -1,9 +1,10 @@
 // Lit le bulletin public d'ouverture des pistes et remontées d'une station, et le range pour l'appli.
-//   node robot/ouvertures.mjs <dossier>            lit les bulletins et écrit un fichier par station
-//   node robot/ouvertures.mjs <dossier> <page>     relit une page enregistrée (essais)
-// Une lecture par passage et par station. Un bulletin illisible ou trop court n'écrit rien : la copie précédente reste, avec son heure.
+//   node robot/ouvertures.mjs <dossier>                      lit les bulletins et écrit un fichier par station, plus stations.json (la liste, avec la zone de chacune)
+//   node robot/ouvertures.mjs <dossier> <page> [station]     relit une page enregistrée (essais)
+// Les stations viennent de robot/stations-ski.json, fabriqué par outils/stations-ski.mjs. Le site est public et partagé : une page à la fois, une seconde de pause, et chaque station toutes les 20 min (La Plagne, toutes les 10 min). Un bulletin illisible ou trop court n'écrit rien : la copie précédente reste, avec son heure.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const STATIONS = [{ id: 'la-plagne', nom: 'La Plagne', url: 'https://bulletinv3.lumiplan.pro/bulletin.php?station=la-plagne&lang=fr&isSoir=false', min: 100 }];
+const ICI = import.meta.url, STATIONS = JSON.parse(readFileSync(new URL('stations-ski.json', ICI), 'utf8')).map(S => ({ ...S, url: `https://bulletinv3.lumiplan.pro/bulletin.php?station=${S.id}&lang=fr&isSoir=false` }));
+const PAS = { 'la-plagne': 0 }, PAUSE = 1000;
 // o ouvert, p prévu, r retardé, a à l'arrêt, f fermé, h hors période
 const ETAT = { opened: 'o', scheduled: 'p', delayed: 'r', on_hold: 'a', closed: 'f', out_period: 'h' };
 const COUL = { GREEN: 0, BLUE: 1, RED: 2, BLACK: 3 };
@@ -35,17 +36,30 @@ export const lire = (html, S) => {
   if (O.p.length + O.r.length < S.min || !O.r.length) throw new Error(`bulletin trop court : ${O.p.length} pistes, ${O.r.length} remontées`);
   return O;
 };
-const [, moi, dossier, page] = process.argv;
+const [, moi, dossier, page, id = 'la-plagne'] = process.argv;
 if (moi?.endsWith('ouvertures.mjs')) {
   mkdirSync(dossier, { recursive: true });
-  let rate = 0;
-  for (const S of STATIONS) try {
-    let html;
-    if (page) html = readFileSync(page, 'utf8');
-    else { const r = await fetch(S.url, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`réponse ${r.status}`); html = await r.text(); }
-    const O = lire(html, S);
-    writeFileSync(`${dossier}/${S.id}.json`, JSON.stringify(O));
-    console.log(`${S.nom} : ${O.p.length} pistes, ${O.r.length} remontées, bulletin du ${new Date(O.maj).toISOString()}`);
-  } catch (e) { rate++; console.log(`${S.nom} : ${e.message}`); }
-  process.exit(rate ? 1 : 0);
+  let lus = 0, rate = 0;
+  for (const S of STATIONS) {
+    if (page && S.id !== id) continue;
+    // Déjà lue il y a moins de 18 min : au passage suivant
+    if (!page) try { if (Date.now() - JSON.parse(readFileSync(`${dossier}/${S.id}.json`, 'utf8')).maj < (PAS[S.id] ?? 18) * 6e4) continue; } catch {}
+    try {
+      let html;
+      if (page) html = readFileSync(page, 'utf8');
+      else {
+        if (lus + rate) await new Promise(ok => setTimeout(ok, PAUSE));
+        const r = await fetch(S.url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`réponse ${r.status}`); html = await r.text();
+      }
+      const O = lire(html, S);
+      writeFileSync(`${dossier}/${S.id}.json`, JSON.stringify(O)); lus++;
+      console.log(`${S.nom} : ${O.p.length} pistes, ${O.r.length} remontées, bulletin du ${new Date(O.maj).toISOString()}`);
+    } catch (e) { rate++; console.log(`${S.nom} : ${e.message}`); }
+    // Le site ne répond plus : inutile d'insister sur les suivantes
+    if (rate > 9 && !lus) break;
+  }
+  writeFileSync(`${dossier}/stations.json`, JSON.stringify({ format: 1, s: STATIONS.map(({ id, nom, z }) => ({ id, nom, z })) }));
+  console.log(`${lus} bulletins lus, ${rate} ratés`);
+  // Quelques stations fermées ou en panne n'empêchent pas de publier les autres
+  process.exit(rate && !lus ? 1 : 0);
 }

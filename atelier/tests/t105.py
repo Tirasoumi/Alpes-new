@@ -26,7 +26,7 @@ with sync_playwright() as p:
     echelle=lambda:vue()[2];vue=lambda:pg.evaluate("JSON.parse(localStorage['alpes.view'])")
     # Ouvert : rien de barré. Fermé : nom barré, message, et la fiche le dit
     voir(bulletin());egal('tout ouvert : rien de barré',noms(),[])
-    voir(bulletin(('ALPHA','RUBIS')));egal('remontée et piste fermées barrées',[x in noms() for x in('Alpha','Le Rubis')],[True,True]);pg.wait_for_timeout(300);[pg.clock.run_for(1000) or pg.wait_for_timeout(30) for i in range(20) if 'pointillé' not in pg.evaluate("document.querySelector('#msg').textContent")];dit('annoncé une fois',pg.inner_text('#msg'),'En pointillé : fermé d’après La Plagne');pg.screenshot(path=f'/tmp/essais/t105-plan-{TH}.png')
+    voir(bulletin(('ALPHA','RUBIS')));egal('remontée et piste fermées barrées',[x in noms() for x in('Alpha','Le Rubis')],[True,True]);pg.wait_for_timeout(300);[pg.clock.run_for(1000) or pg.wait_for_timeout(30) for i in range(20) if 'pointillé' not in pg.evaluate("document.querySelector('#msg').textContent")];dit('annoncé une fois',pg.inner_text('#msg'),'En pointillé : fermé d’après la station (La Plagne)');pg.screenshot(path=f'/tmp/essais/t105-plan-{TH}.png')
     dit('fiche : fermée',touche(45.504,6.68),'Fermée d’après la station');pg.click('#kl .cx')
     voir(None);egal('sans bulletin : rien de barré',noms(),[]);t=touche(45.504,6.672);egal('sans bulletin : pas d’état inventé','Ouverte' in t.replace('Ouverture','') or 'Fermée' in t,False);pg.click('#kl .cx')
     # La fiche ne change pas le zoom et garde l'endroit touché visible

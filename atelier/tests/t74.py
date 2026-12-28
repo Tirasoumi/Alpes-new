@@ -80,7 +80,7 @@ with sync_playwright() as p:
     pg.clock.set_system_time(dt.datetime(2026,12,28,20,0,tzinfo=dt.timezone.utc));o=bulletin(('RUBIS',),'28/12/2026 à 20:50')
     for k in 'pr':
       for x in o[k]:x[2]='f'
-    t=ouvre(o);dit('le soir',t,'Domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
+    t=ouvre(o);dit('le soir',t,'domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
     # Depuis la fiche d'une remontée
     pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .se .bt');pg.click('#kl .se .bt');pg.wait_for_selector('#gui',state='visible');dit('depuis la fiche',pg.inner_text('#gui'),'Télésiège');c.close()
   b.close()
