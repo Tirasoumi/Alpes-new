@@ -291,3 +291,7 @@ body.iso .leaflet-bera-pane{display:none}
 #sv#sv.tir.plein>.row:has(#sn){display:flex;order:-1;position:sticky;top:0;z-index:4;margin:-8px -18px 0;padding:0 18px 4px;background:var(--bg)}#sv#sv.tir.plein #sn{margin:0}#sv#sv.tir.plein #sc{position:static;order:1;margin:0;box-shadow:none}#sv#sv.tir.plein .tpo{z-index:5}#sv#sv.tir.plein>.row:has(#sn):before{content:'';position:absolute;left:0;right:0;bottom:100%;height:24px;background:var(--bg)}
 /* Télécharger un tracé : tout de suite sous les chiffres, à côté de « Démarrer » */
 #sv #sg{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:28px;font-size:16px}#sv #sy{height:54px;border-radius:28px;font-size:18px}#sv #sgo[hidden]{display:none}#sg svg{flex:none;width:22px;height:22px}#sg:disabled,.tlc:disabled{opacity:.5}#kl.bas .tlc{display:none}#kl .tlc{justify-self:stretch;min-height:48px;margin:4px 4px 8px}
+/* Ski : pistes et remontées fermées */
+.spi.f{background:#fff;color:var(--c);border-color:var(--c)}:is(.spi,.srm).f b{text-decoration:line-through;text-decoration-thickness:1px}.srm.f svg{opacity:.8}.srm.f i:after{content:'';position:absolute;left:4px;top:13px;width:20px;height:2px;background:var(--ink);transform:rotate(-45deg)}#kl .act2.se button{font-size:15px;padding:0 4px;letter-spacing:-.01em}
+/* Itinéraires d'un groupe : partager depuis la fiche d'un itinéraire */
+#sv #sp{width:100%;min-height:44px;font-size:14px;font-weight:600}#sv #sp[hidden]{display:none}#gdb .sor>.so1:first-child{border-top:0}

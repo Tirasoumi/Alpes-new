@@ -13,8 +13,8 @@ def dit(n,t,*M_):
     if m not in t:print('   lu :',t[:400].replace('\n',' / '))
 def norm(la,lo,n):s=math.sin(math.radians(la));return (lo+180)/360*n,(.5-math.log((1+s)/(1-s))/(4*math.pi))*n
 # Le terrain monte vers le nord : 40 m par millième de degré
-def relief(x,y):
-  n=256*2**13;Y=np.arange(256)+y*256+.5;la=np.degrees(np.arctan(np.sinh(np.pi*(1-2*Y/n))));h=2000+(la-45.49)*40000+32768;h=np.repeat(np.clip(h,32768,40000)[:,None],256,1)
+def relief(x,y,z=13):
+  n=256*2**z;Y=np.arange(256)+y*256+.5;la=np.degrees(np.arctan(np.sinh(np.pi*(1-2*Y/n))));h=2000+(la-45.49)*40000+32768;h=np.repeat(np.clip(h,32768,40000)[:,None],256,1)
   q=io.BytesIO();Image.fromarray(np.dstack([h//256,h%256,(h%1)*256]).astype('uint8')).save(q,'PNG');return q.getvalue()
 P=lambda i,n,c,*l:{'id':i,'n':n,'f':'','c':c,'a':0,'g':'','e':'','l':[list(q) for q in l]}
 R=lambda i,n,t,*l:{'id':i,'n':n,'f':'','t':t,'o':4,'d':'','k':0,'l':[list(q) for q in l]}
@@ -80,8 +80,8 @@ with sync_playwright() as p:
     pg.clock.set_system_time(dt.datetime(2026,12,28,20,0,tzinfo=dt.timezone.utc));o=bulletin(('RUBIS',),'28/12/2026 à 20:50')
     for k in 'pr':
       for x in o[k]:x[2]='f'
-    t=ouvre(o);dit('le soir',t,'Domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
+    t=ouvre(o);dit('le soir',t,'domaine fermé en ce moment','Télésiège Alpha','Piste Bleuet');t=niv(2);egal('fermeture annoncée respectée','Piste Le Rubis\n' in t,False)
     # Depuis la fiche d'une remontée
-    pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .aj');pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');dit('depuis la fiche',pg.inner_text('#gui'),'Télésiège');c.close()
+    pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(2000);pg.mouse.click(195,400);pg.wait_for_selector('#kl .se .bt');pg.click('#kl .se .bt');pg.wait_for_selector('#gui',state='visible');dit('depuis la fiche',pg.inner_text('#gui'),'Télésiège');c.close()
   b.close()
 print('errors',er)

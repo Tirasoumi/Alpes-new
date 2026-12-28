@@ -4,7 +4,7 @@ const r6=v=>Math.round(v*1e6)/1e6;
 let sureS=0;
 const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;sureS=0;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
  if(p){if(p.known)MESURE.vu('con');panel('');if(cur)card(null);document.body.classList.add('pin')}
- const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
+ const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;$('sp').hidden=!!w||!user||!cloud?.publierTrace||lineOf(p).length<2;
  fiche(p);$('sg').disabled=enLecture.has(p);
  carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
  const gros=(...L)=>$('si').replaceChildren(...L.map(([v,t])=>el('span',{},el('b',{},v),' ',el('small',{},t))));
@@ -54,7 +54,7 @@ $('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('route
 const load=p=>{if(three)view3D(false);try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;blank();wps=o.wps;segs=o.segs;rid=p.id;dos=keyOf(p);act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';chg=false;$('gn').value=p.name;step=0;if(!tracing)trace(true);setMode('snap');lists();kind();draw();run();say('Maintiens un point pour le déplacer, plus longtemps sans bouger pour le supprimer. Touche le tracé pour ajouter une étape.',7000);
   map.fitBounds(L.latLngBounds(track().map(q=>[q[0],q[1]])),{paddingTopLeft:[30,Math.min(150,map.getSize().y*.2)],paddingBottomRight:[70,320],maxZoom:16})}catch{say('Cet itinéraire est illisible.',5000)}};
 $('se').onclick=()=>{const p=look;sheet(null,true);load(p)};
-$('sg').onclick=()=>telecharger(look);
+$('sg').onclick=()=>telecharger(look);$('sp').onclick=()=>TRA.partager(look);
 $('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
  sureS=0;const id=look.id;sheet(null,true);if(dropItem('routes',id)){draw();say('Itinéraire supprimé.',3000)}};
 map.on('zoomend',()=>document.body.classList.toggle('far2',map.getZoom()<11));document.body.classList.toggle('far2',map.getZoom()<11);

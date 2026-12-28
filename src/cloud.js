@@ -180,10 +180,11 @@ export const personnaliser = async (G, de, ac, photo) => {
   b.update(groupe(G.id), v); await b.commit();
 };
 // Retirer quelqu'un change aussi le code : l'ancien ne lui sert plus à revenir
-export const retirer = async (G, u) => { const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
+export const retirer = async (G, u) => { await effacerTraces(G.id, u); const ad = (G.ad || []).filter(x => x !== u); const c = nouveauCode(), b = writeBatch(db); b.delete(membre(G.id, u)); b.delete(position(G.id, u)); b.delete(resultat(G.id, u)); b.update(groupe(G.id), { code: c, n: increment(-1), ...((G.ad || []).includes(u) ? { ad } : {}) }); b.set(code(c), { g: G.id, nom: G.nom }); b.delete(code(G.code)); await b.commit(); };
 export const supprimerGroupe = async g => {
   const I = (await getDocs(invitations(g))).docs; for (let i = 0; i < I.length; i += 200) await oterInvitations(I.slice(i, i + 200));
   const L = (await getDocs(sorties(g))).docs; for (let i = 0; i < L.length; i += 200) { const e = writeBatch(db); L.slice(i, i + 200).forEach(x => { e.delete(trace(g, x.id)); e.delete(x.ref); }); await e.commit(); }
+  await effacerTraces(g);
   const d = await getDoc(groupe(g)), M = (await getDocs(membres(g))).docs, b = writeBatch(db);
   M.forEach(m => { b.delete(m.ref); b.delete(position(g, m.id)); b.delete(resultat(g, m.id)); }); b.delete(code(d.data().code)); b.delete(photoG(g)); b.delete(groupe(g)); b.delete(monGroupe(g)); await b.commit();
 };
@@ -193,6 +194,7 @@ export const quitter = async g => {
   if (!d?.exists()) return oublierGroupe(g);
   // Mes réponses aux sorties à venir partent avec moi
   for (const x of (await getDocs(query(sorties(g), where('d', '>=', jourLocal())))).docs) if (u in x.data().rep) await updateDoc(x.ref, { ['rep.' + u]: deleteField() });
+  await effacerTraces(g, u);
   const b = writeBatch(db), v = { n: increment(-1) }, ad = d.data().ad || [], place = m => (ad.includes(m.id) ? 0 : 1);
   if (ad.includes(u)) v.ad = ad.filter(x => x !== u);
   if (d.data().u === u) {
@@ -259,6 +261,20 @@ export const repondre = (g, s, r) => updateDoc(doc(sorties(g), s), { ['rep.' + a
 export const annulerSortie = (g, s, et) => updateDoc(doc(sorties(g), s), { et, maj: serverTimestamp() });
 export const effacerSortie = (g, s) => { const b = writeBatch(db); b.delete(trace(g, s)); b.delete(doc(sorties(g), s)); return b.commit(); };
 export const traceSortie = async (g, s) => { const d = await getDoc(trace(g, s)); return d.exists() ? d.data().g : null; };
+// Itinéraires partagés avec un groupe, trente au plus : le numéro du document (0 à 29) fait la limite. Le tracé est à part, lu seulement quand on l'ouvre
+const MAXT = 30, traces = g => collection(db, 'groupes', g, 'traces'), dessin = (g, t) => doc(traces(g), t, 'plus', 'trace');
+const lireTrace = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0 }; };
+export const suivreTraces = (g, next, fail) => onSnapshot(query(traces(g), limit(MAXT)), s => next(s.docs.map(lireTrace).sort((x, y) => y.le - x.le)), fail);
+export const publierTrace = async (g, v, tr) => {
+  const pris = new Set((await getDocs(traces(g))).docs.map(d => d.id)), t = Array.from({ length: MAXT }, (_, i) => String(i)).find(i => !pris.has(i)); if (!t) throw 'plein';
+  const b = writeBatch(db); b.set(doc(traces(g), t), { ...v, u: auth.currentUser.uid, le: serverTimestamp() }); b.set(dessin(g, t), { g: tr }); await b.commit(); return t;
+};
+export const lireDessin = async (g, t) => { const d = await getDoc(dessin(g, t)); return d.exists() ? d.data().g : null; };
+export const effacerTrace = (g, t) => { const b = writeBatch(db); b.delete(dessin(g, t)); b.delete(doc(traces(g), t)); return b.commit(); };
+// Ceux d'un membre (u), ou tous. Chacun dans son envoi : la base limite ce qu'un envoi groupé peut vérifier. Une base qui ne connaît pas encore ces itinéraires n'empêche pas de partir
+const effacerTraces = async (g, u) => { let D; try { D = (await getDocs(u ? query(traces(g), where('u', '==', u)) : traces(g))).docs; } catch (e) { if (e.code !== 'permission-denied') throw e; return; } await Promise.all(D.map(x => effacerTrace(g, x.id))); };
+// Mes groupes dont je suis créateur ou administrateur, avec ce qui dit s'ils sont archivés
+export const mesGroupesGeres = async () => { const u = auth.currentUser.uid; return (await Promise.all((await mesGroupes()).filter(x => !x.arch).map(x => getDoc(groupe(x.id)).then(d => { const v = d.data(); return v && (v.u === u || (v.ad || []).includes(u)) ? { id: x.id, nom: v.nom, sj: v.sj, tp: v.tp, arc: v.arc } : null; }, e => { if (e.code !== 'permission-denied') throw e; return null; })))).filter(Boolean); };
 // Prévient quand une sortie est proposée dans un de mes groupes, tant que l'appli est ouverte. next({ g, nom, ds })
 // etat reçoit aussi ce qu'il faut pour ranger un groupe dans les archives. Un groupe que j'ai rangé moi-même n'annonce plus rien
 export const suivreAnnonces = (next, etat) => {

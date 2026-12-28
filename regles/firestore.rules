@@ -312,6 +312,27 @@ service cloud.firestore {
           allow delete: if membreG() && (chefs(get(gr()).data) || get(sortie(s)).data.u == moi());
         }
       }
+
+      // Un itinéraire partagé par le créateur ou un administrateur : lu par les membres, jamais modifié, trente au plus (numéros 0 à 29)
+      function itineraire(t) { return /databases/$(base)/documents/groupes/$(g)/traces/$(t); }
+      match /traces/{t} {
+        function metres(v) { return v == null || v is number && v >= 0 && v <= 100000; }
+        allow read: if membreG();
+        allow create: if actif() && membreG() && t.matches('^[12]?[0-9]$') && chefs(get(gr()).data) && ouvert(get(gr()).data)
+          && request.resource.data.keys().hasOnly(['u', 'le', 'nom', 'act', 'km', 'up', 'dn']) && request.resource.data.keys().hasAll(['u', 'le', 'nom', 'act', 'km', 'up', 'dn'])
+          && request.resource.data.u == moi() && request.resource.data.le == request.time && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 80
+          && request.resource.data.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'route', 'gravel', 'vtt', 'raq', 'autre'] && request.resource.data.km is number && metres(request.resource.data.km)
+          && metres(request.resource.data.up) && metres(request.resource.data.dn)
+          && existsAfter(/databases/$(base)/documents/groupes/$(g)/traces/$(t)/plus/trace);
+        allow delete: if membreG() && (chefs(get(gr()).data) || resource.data.u == moi()) && !existsAfter(/databases/$(base)/documents/groupes/$(g)/traces/$(t)/plus/trace);
+        // Le tracé part avec sa fiche, et ne se remplace pas
+        match /plus/trace {
+          allow get: if membreG();
+          allow create: if actif() && membreG() && chefs(get(gr()).data) && !exists(itineraire(t)) && getAfter(itineraire(t)).data.u == moi()
+            && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g is string && request.resource.data.g.size() <= 200000;
+          allow delete: if membreG() && !existsAfter(itineraire(t)) && (chefs(get(gr()).data) || get(itineraire(t)).data.u == moi());
+        }
+      }
     }
 
     // Code d'invitation : on le lit seulement si on le connaît déjà, jamais la liste. fin : code temporaire, illisible une fois passé

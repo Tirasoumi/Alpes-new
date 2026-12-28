@@ -54,6 +54,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `36` | position partagée avec un groupe, membres sur la carte |
 | `37` | classement d'un groupe : résultats par activité et par jour, séjours, trophées ; aucun classement en alpinisme (choix de Thibault) ni en cascade de glace |
 | `39` | sorties proposées à un groupe : rendez-vous, réponses, annonce aux membres |
+| `39-traces` | itinéraires partagés avec un groupe par le créateur et les administrateurs (trente au plus) ; le tracé envoyé et relu passe par `SOR.texteTrace` et `SOR.lireTrace` |
 | `45` | notifications des sorties, page fermée : choix par groupe, inscription de l'appareil |
 | `38` | pseudo et photo du compte : choix à la création, modification, haut du profil |
 | `38-tiroir` | fiche qui coulisse sur téléphone (réduite, moitié, plein écran) : `TIR.mettre()` après avoir rempli et montré `#kl` |
@@ -77,6 +78,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 - `atelier/tests/lancer.sh` lance tout, trois tests à la fois (5 à 15 min selon la machine, à lancer en arrière-plan) ; `atelier/tests/lancer.sh 46 53` seulement quelques tests. Chaque test doit finir par `errors []`. Ajouter un test pour chaque nouveauté.
 - `python3 atelier/tests/vitesse.py` mesure l’ouverture de l’appli et la compare aux objectifs de `PRODUIT.md` (40 s). À lancer avant chaque publication.
 - `maplibre-gl.js` est MapLibre 5.24.2 avec une correction à nous (chercher « GROSSECARTE » dedans, essayée par `t102.py`) : la refaire si on le met à jour.
+- Nouvel APK (seulement si Thibault le demande) : augmenter `niveau` dans `src/native.js` avant de le fabriquer, à chaque fois. Une fois l’APK sur le lien des amis, avec son accord, et pas avant : mettre ce niveau, la taille et ce qu’il apporte dans `atelier/apk.json`, puis publier. L’appli affiche alors « Nouvelle APK à installer ».
 - `.github/workflows/essai-maj.yml` (à lancer à la main) installe l’APK des amis sur un Android simulé, met à jour, ferme et rouvre l’appli. À lancer sur la branche avant de publier un changement de `44-mise-a-jour.js` ou `src/native.js`. `atelier/tests/native-apk82.js` est la partie Android de cet APK, avec son défaut connu.
 - `python3 atelier/tests/ecrans.py nuit` (serveur sur le port 8124) photographie tous les écrans. Tout changement visible se regarde en jour et en nuit.
 - À chaque publication : augmenter la version dans `sw.js` **avant de fabriquer** (`version.json` en dépend, et l’appli Android s’en sert pour se mettre à jour : envoyer les deux ensemble), écrire ses nouveautés dans `atelier/nouveautes.json` (une à quatre, chacune avec un titre et une explication simples : titres avant l’installation, explications après, dans l’appli Android ; la fabrication refuse sans elles), la reporter dans `robot/CONNAISSANCES.md` avec une ligne au journal, tenir à jour `README.md` et `confidentialite.html`.
