@@ -2,7 +2,7 @@
  "version": 86,
  "natif": 1,
  "fichiers": {
-  "index.html": "ff9866de104edaf2b0ad47a37cd35f999573283fe54c59c347a4df0511f224e6",
+  "index.html": "8285f01322f809404e790618f6bcd81cba04dfb1bec5d67598597204b9d5d10c",
   "firebase.js": "fb1db907682d838db3bc286043f0021d870019d6ae0f2efcc85df083eee85f79",
   "filtre-photos.js": "875acdf74f11725962bddd37ca0767d276389b1f0aa9b9e9ac53142bb105cc41",
   "maplibre-gl.js": "bcd9a4456c9f31af27c85565b74ac52d0fbf9348a732cb181503e17ee6edfa12",
@@ -21,13 +21,13 @@
    "t": [
     "La raquette a sa place",
     "Les positions bougent en direct",
-    "Les pistes ouvertes de 63 stations",
+    "Au refuge en ce moment",
     "Bulletins et tracés"
    ],
    "d": [
     "Trace, enregistre et propose des sorties à raquettes, avec près de 600 itinéraires de Camptocamp. Ajoute-la dans tes activités.",
     "Le point bleu te suit. Dans l’appli Android, ton partage avec un groupe continue téléphone verrouillé.",
-    "Une piste fermée est en pointillé, avec son nom barré. L’appli en tient compte pour ton trajet à ski.",
+    "Quand les dates sont connues, la fiche met en avant ce que tu trouves aujourd’hui : refuge gardé, ou hors gardiennage.",
     "Ouvre le bulletin officiel de chaque massif, et télécharge les itinéraires qui ont un tracé."
    ]
   },
@@ -148,7 +148,7 @@
   }
  ],
  "blobs": {
-  "index.html": "27e0ac39748b28d676dd92ae13b61bb553ef4691",
+  "index.html": "2555a1408355c2a4f69e498eed6cb5f9eb78c94b",
   "firebase.js": "5feca9a3a7b234050107cf18f14ce9a509c56364",
   "filtre-photos.js": "6572e6b7a68d54b3ff8ff3f437f3d795a79ae3aa",
   "maplibre-gl.js": "f9a94420db851de91c7f95be57f41d78bd3066cc",
