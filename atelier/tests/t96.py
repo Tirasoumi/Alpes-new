@@ -24,7 +24,7 @@ with sync_playwright() as p:
       pg.click('#gdx');pg.wait_for_timeout(200);dit('page du groupe',gd(),'km','skiés','descentes','Distance, nombre de descentes');egal('pas de dénivelé','descendus' in gd(),False);ph('groupe')
       # Ce qui part : seulement les chiffres choisis
       pg.click('#gdx');pg.click('#gdx');pg.evaluate("document.querySelector('#cb').click()");pg.click('#rt') if pg.is_visible('#rt') else None;pg.wait_for_timeout(300);pg.click('#mg');pg.wait_for_timeout(200);pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();bt('Démarrer').click();pg.wait_for_timeout(300)
-      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.wait_for_timeout(300);pg.click('#ep');pg.click('#ef');pg.wait_for_selector('#gdb .gb',timeout=20000);pg.clock.run_for(3500);pg.wait_for_timeout(500)
+      pg.evaluate("f=>{const P=eval('('+f+')')();for(const q of P)__gps(q)}",JOURNEE);pg.wait_for_timeout(300);pg.click('#ep');pg.clock.run_for(1000);pg.click('#ef');pg.wait_for_selector('#gdb .gb',timeout=20000);pg.clock.run_for(3500);pg.wait_for_timeout(500)
       x=pg.evaluate("JSON.parse(localStorage.zR).u||null");egal('envoyé',bool(x),True)
       if x:egal('seulement ce qui est choisi',[sorted(x['j'][A27]),x['s'],x['a']],[['a','b','d','k','r'],{},{}])
       pg.evaluate("gdx.click()");pg.wait_for_timeout(300)

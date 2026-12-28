@@ -210,7 +210,7 @@ with sync_playwright() as p:
   pg.evaluate("L=>gps(L)",A[:2000]);pg.wait_for_timeout(1200);print('en cours',pg.inner_text('#enr').replace('\n',' / '));shot('e3')
   pg.reload();pg.wait_for_timeout(2500);print('apres rechargement',vu('enr'),pg.inner_text('#enr').replace('\n',' / '),Msg(),pg.evaluate('capte()'))
   pg.evaluate("L=>gps(L)",A[2000:]);pg.wait_for_timeout(600);pg.click('#ep');pg.wait_for_timeout(300);print('pause',pg.inner_text('#enr').replace('\n',' / '),pg.evaluate('capte()'));shot('e4')
-  pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN vrai',round(dA),'m',len(A),'s :',pg.input_value('#gdb input'),G());shot('e5');print('msg',Msg())
+  pg.wait_for_timeout(700);pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN vrai',round(dA),'m',len(A),'s :',pg.input_value('#gdb input'),G());shot('e5');print('msg',Msg())
   pg.locator('#gdb .b2',has_text='Compléter plus tard').click();pg.wait_for_timeout(400);print('plus tard',vu('gd','enr'),Msg(),Rt(),pg.evaluate("[localStorage['alpes.enr'],localStorage['alpes.enr.0'],JSON.parse(localStorage.zD).folders]"))
   # ski : trois montées, trois descentes, une pointe à 90 km/h pendant 8 s, un point aberrant et une vitesse Doppler folle
   V=[];Zp=[(0,1500)];t=0
@@ -221,9 +221,9 @@ with sync_playwright() as p:
       if a<=t<=c:return b+(d-b)*(t-a)/(c-a)
     return 1500
   B,dB=piste(V,Zf);B[500][0]+=.01;B[700][4]=70
-  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();pg.locator('#gdb .bt').click();pg.wait_for_timeout(400);pg.evaluate("L=>gps(L)",B);pg.wait_for_timeout(1200);print('ski',pg.inner_text('#enr').replace('\n',' / '));pg.click('#ep');pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN SKI vrai',round(dB),'m',len(B),'s :',G());shot('e6')
+  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .ga button',has_text=re.compile('^Ski$')).click();pg.locator('#gdb .bt').click();pg.wait_for_timeout(400);pg.evaluate("L=>gps(L)",B);pg.wait_for_timeout(1200);print('ski',pg.inner_text('#enr').replace('\n',' / '));pg.click('#ep');pg.wait_for_timeout(1000);pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN SKI vrai',round(dB),'m',len(B),'s :',G());shot('e6')
   pg.locator('#gdb .bt').click();pg.wait_for_timeout(300);shot('e7');pg.locator('#gdb .et button',has_text='Bonnes').click();pg.locator('#gdb .tg button',has_text='Dur').first.click();pg.locator('#gdb .tg button',has_text='Bosses').click();pg.locator('#gdb .bt').click();pg.wait_for_timeout(500);print('retour bilan',pg.inner_text('#gdh'),pg.locator('#gdb .b2').all_inner_texts());pg.locator('#gdb .b2',has_text='Voir sur la carte').click();pg.wait_for_timeout(1200);print('carte',vu('sv','se','jb'),pg.inner_text('#sv').replace('\n',' / ')[:900]);shot('e8')
   pg.evaluate("window.retour()");pg.click('#fb');pg.wait_for_timeout(300);pg.locator('#pm button',has_text='Mes sorties').click();pg.wait_for_timeout(300);print('SORTIES',G());shot('e9');pg.locator('#gdb .bt').click();pg.wait_for_timeout(300);print('RECORDS',pg.locator('#gdn button').all_inner_texts(),G());shot('e10');pg.locator('#gdn button',has_text='Trail').click();pg.wait_for_timeout(200);print('TRAIL',G());shot('e11')
   pg.evaluate("window.retour()");pg.evaluate("window.retour()");pg.locator('#gdb button',has_text='Compléter').click();pg.wait_for_timeout(200);print('completer',pg.inner_text('#gdh'));
   for _ in range(5):pg.evaluate("window.retour()")
-  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .bt').click();pg.wait_for_timeout(1400);pg.click('#ep');pg.click('#ef');pg.wait_for_timeout(500);print('vide',Msg(),vu('enr'));print('errors',er);b.close()
+  pg.click('#rt');pg.click('#mg');pg.locator('#gdb .bt').click();pg.wait_for_timeout(1400);pg.click('#ep');pg.wait_for_timeout(1000);pg.click('#ef');pg.wait_for_timeout(500);print('vide',Msg(),vu('enr'));print('errors',er);b.close()

@@ -35,7 +35,7 @@ const TRA=(()=>{
    GR.montre(t.nom,el('section',{},el('div',{className:'qd'},el('i',{className:'tu'},ICO(t.act)),el('div',{},el('h2',{},RES.nomA(t.act)),el('p',{className:'so'},`Partagé par ${de(G,t)}, le ${jour(new Date(t.le).toLocaleDateString('sv'),{day:'numeric',month:'long',year:'numeric'})}`))),
      lignes([['Distance',nk.format(t.km||0)+'\u00a0km'],['Montée',t.up!=null&&nf.format(t.up)+'\u00a0m'],['Descente',t.dn!=null&&nf.format(t.dn)+'\u00a0m']])),
     bouton('Voir sur la carte',e=>ouvrir(e.currentTarget,G,t,p=>{SOR.surTrace(`Itinéraire de «\u00a0${G.nom}\u00a0»`,()=>GR.puis(G.id,()=>voir(id,t)));depuis=null;sheet(p,false,true)})),bouton('Télécharger (GPX)',e=>ouvrir(e.currentTarget,G,t,p=>telecharger(p)),'b2'),
-    el('p',{className:'so'},'Sur la carte, tu peux aussi l’ajouter à tes itinéraires. C’est le tracé d’un membre : l’appli ne l’a pas vérifié.'),...SOR.avant(t.act),
+    el('p',{className:'so'},'Sur la carte, tu peux aussi l’ajouter à tes itinéraires. C’est le tracé d’un membre : l’appli ne l’a pas vérifié.'),...SOR.avant(t.act,async()=>pointHaut(SOR.lireTrace(await lire(G,t),`groupe-${G.id}-${t.id}`,t.le,t))),
     ...(t.u===G.moi||GR.peut()?[AVIS.deux('Retirer du groupe',b=>faire(b,()=>cloud.effacerTrace(G.id,t.id)).then(o=>{if(o){if(NOW?.[0]===cle)reculer();say('Itinéraire retiré du groupe.',3000)}}),'b2 w')]:[]));$('gd').scrollTop=h};
   GR.maj=peins;peins()};
  // Dit d'avance que les itinéraires d'une personne partent avec elle. moi : c'est l'utilisateur

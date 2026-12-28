@@ -210,6 +210,6 @@ with sync_playwright() as p:
   pg.evaluate("L=>gps(L)",A[:2000]);pg.wait_for_timeout(1200);print('en cours',pg.inner_text('#enr').replace('\n',' / '));shot('e3')
   pg.reload();pg.wait_for_timeout(2500);print('apres rechargement',vu('enr'),pg.inner_text('#enr').replace('\n',' / '),Msg(),pg.evaluate('capte()'))
   pg.evaluate("L=>gps(L)",A[2000:]);pg.wait_for_timeout(600);pg.click('#ep');pg.wait_for_timeout(300);print('pause',pg.inner_text('#enr').replace('\n',' / '),pg.evaluate('capte()'));shot('e4')
-  pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN vrai',round(dA),'m',len(A),'s :',pg.input_value('#gdb input'),G());shot('e5');print('msg',Msg())
+  pg.wait_for_timeout(700);pg.click('#ef');pg.wait_for_timeout(2500);print('BILAN vrai',round(dA),'m',len(A),'s :',pg.input_value('#gdb input'),G());shot('e5');print('msg',Msg())
   pg.locator('#gdb .b2',has_text='Compléter plus tard').click();pg.wait_for_timeout(400);print('plus tard',vu('gd','enr'),Msg(),Rt(),pg.evaluate("[localStorage['alpes.enr'],localStorage['alpes.enr.0'],JSON.parse(localStorage.zD).folders]"))
   print('natif',pg.evaluate('__n'));pg.evaluate("window.__refus=1");pg.click('#rt');pg.click('#mg');pg.locator('#gdb .bt').click();pg.wait_for_timeout(500);print('refus',Msg().replace('\n',' / '),pg.inner_text('#enr').replace('\n',' / '));pg.locator('#msg button').click();print(pg.evaluate('__n'));print('errors',er);b.close()
