@@ -35,8 +35,8 @@ with sync_playwright() as p:
     # Un GPX arrive alors qu'une page est ouverte
     gpx();egal('page fermée, import proposé',[pg.is_visible('#gd'),pg.is_visible('#ig'),pg.input_value('#ia')],[False,True,'Tour du lac']);ph('gpx');pg.click('#io');pg.wait_for_timeout(800);egal('importé',pg.evaluate("Object.values(JSON.parse(localStorage.zD).routes).map(r=>r.name)"),['Tour du lac'])
     gpx('bonjour','note.xml');dit('pas un GPX',msg(),'note.xml','n’est pas un fichier GPX lisible');egal('rien d’ouvert',pg.is_visible('#ig'),False)
-    pg.evaluate("__a({echec:true})");dit('illisible',msg(),'n’a pas pu être lu')
-    pg.click('#rt');pg.locator('#menu button',has_text='Tracer').first.click();pg.wait_for_timeout(300);gpx();dit('tracé en cours gardé',msg(),'tracé en cours');egal('pas d’import',pg.is_visible('#ig'),False);c.close()
+    pg.evaluate("__a({echec:true})");dit('illisible',msg(),'Fichier illisible')
+    pg.evaluate('retour()');pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);gpx();dit('tracé en cours gardé',msg(),'tracé en cours');egal('pas d’import',pg.is_visible('#ig'),False);c.close()
     # L'appli s'ouvre par une annonce touchée : la connexion n'est pas encore connue
     c,pg=ouvrir([],TEL);groupe();sortie();pg.evaluate("localStorage.zArr=JSON.stringify({sortie:'g0/s0'})");pg.reload();pg.wait_for_timeout(1800);dit('la sortie s’ouvre',gd(),'La gare');egal('sans demander de compte',pg.is_visible('#gt'),False)
     pg.click('#gdx');pg.evaluate("__a({sortie:'g0/s0<img>'})");pg.wait_for_timeout(600);egal('lien douteux ignoré',pg.is_visible('#ig'),False);c.close()

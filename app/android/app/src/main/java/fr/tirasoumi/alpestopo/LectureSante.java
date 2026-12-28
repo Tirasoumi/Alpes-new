@@ -137,11 +137,14 @@ final class LectureSante {
 
                     @Override
                     public void onError(HealthConnectException e) {
+                        // Lecture ratée, pas mesure absente : la page attendra au lieu d'ajouter une sortie incomplète
+                        o.put("rate", true);
                         f.complete(null);
                     }
                 }
             );
         } catch (RuntimeException e) {
+            o.put("rate", true);
             f.complete(null);
         }
         return f;

@@ -23,7 +23,7 @@ const lireGpx=async f=>{let g;
  $('ii').textContent=(one?'':g.ways.length+' tracés · ')+nk.format(km)+' km';$('ia').hidden=!one;$('ia').value=one?g.ways[0].name:'';$('ik').value=k;pickF(usual(k),'if','iz');
  $('iw').hidden=!g.marks.length;$('ic').checked=true;$('iw').lastChild.textContent=g.marks.length>1?`Importer aussi les ${g.marks.length} points du fichier`:'Importer aussi le point du fichier';$('io').disabled=false;$('io').textContent='Importer';importer(true)};
 // Fichier touché dans une autre appli du téléphone (WhatsApp, mail, téléchargements), appli Android seulement
-const gpxRecu=f=>{if(!f)return say('Ce fichier n’a pas pu être lu. Enregistre-le sur le téléphone, puis ouvre-le à nouveau.',7000);
+const gpxRecu=f=>{if(!f)return say('Fichier illisible. Enregistre-le sur le téléphone, puis rouvre-le.',7000);
  if(tracing)return say('Tu as un tracé en cours. Termine-le, puis ouvre à nouveau le fichier.',7000);if(full('routes'))return gate('routes',()=>lireGpx(f));
  menu(false);seek(false);if(!$('gd').hidden)close();lireGpx(f)};
 $('ix').onclick=()=>importer(false);

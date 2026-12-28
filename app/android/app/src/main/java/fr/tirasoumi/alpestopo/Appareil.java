@@ -90,9 +90,13 @@ public class Appareil extends Plugin {
             arrive(new JSObject().put("sortie", sortie));
             return;
         }
-        // Santé Connect demande à quoi servent les données : la page sur les données personnelles répond
+        // Santé Connect demande à quoi servent les données : le site répond, dans le navigateur, pour ne pas couper un enregistrement en cours
         if ("android.intent.action.VIEW_PERMISSION_USAGE".equals(i.getAction())) {
-            arrive(new JSObject().put("confidentialite", true));
+            try {
+                getActivity().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://tirasoumi.github.io/Alpes-new/confidentialite.html")));
+            } catch (RuntimeException e) {
+                // Aucun navigateur : la même page est dans Profil, Réglages
+            }
             return;
         }
         Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData()

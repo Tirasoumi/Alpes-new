@@ -35,7 +35,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
 | `robot/bera.mjs`, `.github/workflows/bera.yml` | copie quotidienne des bulletins d'avalanche (PDF de Météo-France) ; essayé par `atelier/tests/robot-bera.mjs` |
-| `app/` | enveloppe Android (Capacitor) |
+| `app/` | enveloppe Android (Capacitor). `Appareil.java` : notifications, ouverture par une annonce ou un GPX ; `Messages.java` : annonce des sorties ; `Partage*.java`, `Envoi.java` : position partagée ; `Barometre.java`, `Sante*.java`. `.github/workflows/android-controle.yml` compile et contrôle chaque branche, sans APK |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
 
 Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms : un seul script, tout est partagé entre eux. Un nom déclaré deux fois casse la page.
@@ -62,6 +62,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `39-alpinisme` | choisir une course, refuges de départ et sommets, fiche avec description, horaire (sorties publiées : `34`) |
 | `39-glace` | cascade de glace : choisir une cascade, secteurs sur la carte, fiche avec danger et description (sorties publiées : `34`) |
 | `39-escalade` | falaises, grandes voies et blocs : carte, choix d'une voie, fiches, « Ma séance » (privée) ; aucun classement |
+| `41-montre` | sorties de la montre lues dans Santé Connect (`Sante.java`, Android 14 et plus) : à ajouter une par une dans « Mes sorties », jamais dans un classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
 | `44` | mise à jour de l’appli Android depuis le site |

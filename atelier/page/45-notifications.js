@@ -19,7 +19,7 @@ const NOTIF=(()=>{
  const reglages=['Ouvrir les réglages',()=>Native.reglages()];
  // Sur la page du groupe
  const reglage=G=>{if(!ENVOI||!cloud?.alerter||!lu)return[];const e=etat(),on=actif(G.id),t=el('div',{},el('h2',{},'Me prévenir des sorties'),el('p',{className:'so'},e!=='oui'?DIT[e]:on?'Une notification à chaque sortie proposée ou annulée, même '+(N?'appli':'page')+' fermée.':'Éteint. Tu verras les sorties en ouvrant GROSSECARTE.'));
-  if(e!=='oui')return[el('section',{},...t.childNodes,...(e==='refus'&&N?[el('button',{type:'button',className:'bt',onclick:reglages[1]},reglages[0])]:[]))];const b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(on),'aria-label':'Me prévenir des sorties',onclick:()=>changer(b,G.id)},el('i',{}));return[el('section',{className:'prt'},t,b)]};
+  if(e!=='oui')return[el('section',{},...t.childNodes,...(e==='refus'&&N?[el('button',{type:'button',className:'b2',onclick:reglages[1]},reglages[0])]:[]))];const b=el('button',{type:'button',className:'it',role:'switch','aria-checked':String(on),'aria-label':'Me prévenir des sorties',onclick:()=>changer(b,G.id)},el('i',{}));return[el('section',{className:'prt'},t,b)]};
  const compte=async()=>{A=[];lu=false;if(!ENVOI||!user||!cloud?.mesAlertes)return;const u=user.uid;
   try{await relire();const v=await cloud.mesAlertes();if(user?.uid!==u)return;A=v.g;lu=true;const o=ici();
    // Une fois par jour, on vérifie l'adresse de cet appareil ; si elle a été oubliée, on la remet

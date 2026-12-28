@@ -99,7 +99,7 @@ window.Native = {
     adresse: async () => (await Appareil.adresse()).adresse,
     oublier: () => Appareil.oublier()
   },
-  // Ce qui a ouvert l'appli : { sortie: 'groupe/sortie' }, { fichier: File }, { confidentialite: true } ou { echec: true }. Rien n'est perdu si la page écoute tard
+  // Ce qui a ouvert l'appli : { sortie: 'groupe/sortie' }, { fichier: File } ou { echec: true }. Rien n'est perdu si la page écoute tard
   arrivee: suite => Appareil.addListener('arrivee', async o => {
     if (!o.fichier) return suite(o);
     try {
@@ -107,6 +107,8 @@ window.Native = {
       if (!r.ok) throw new Error('fichier illisible');
       suite({ fichier: new File([await r.blob()], o.nom || 'Tracé importé.gpx') });
     } catch { suite({ echec: true }); }
+    // La copie ne sert plus : seul ce qui est importé est gardé
+    finally { Filesystem.deleteFile({ path: 'recu.gpx', directory: Directory.Cache }).catch(() => {}); }
   }),
   // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
   partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
