@@ -14,5 +14,5 @@ const choisirPays=async(c,i)=>{const on=i.checked;if(!on&&mesPays.length<2){i.ch
  mesPays=on?[...mesPays,c]:mesPays.filter(p=>p!==c);store.set('pays',JSON.stringify(mesPays));majPays();
  if(on)say(`Pays ajouté : ${NOMS[c]}.`,5000,['Y aller',()=>{panel('');map.fitBounds(autour([c]))}]);else say('')};
 // Contours pas encore sur l'appareil (première ouverture après une mise à jour) : relus au départ, puis au retour du réseau
-const rattraper=()=>{if(mesPays.some(c=>AUTRES.noms[c]&&!EUROPE[c]))lireContours().then(majPays,()=>{})};rattraper();addEventListener('online',rattraper);
+const rattraper=()=>{if(mesPays.some(c=>AUTRES.noms[c]&&!EUROPE[c])){const p=map.getCenter();lireContours().then(()=>{majPays();if(!ZONE.contains(p))map.fitBounds(autour(mesPays),{animate:false})},()=>{})}};rattraper();addEventListener('online',rattraper);
 listePays();

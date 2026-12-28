@@ -26,7 +26,7 @@ const chezNous=([la,lo])=>{const x=norm([lo,la]);return affiches().some(c=>insid
 const nonChoisi=([la,lo])=>{const x=norm([lo,la]);if(chezNous([la,lo]))return false;if(!tousLus)lireContours().then(()=>what(),()=>{});return Object.keys(NOMS).some(c=>inside(traceDe(c),...x))};
 // La carte nationale sous le point du centre, s'il y en a une
 const natioIci=c=>{if(map.getZoom()<PRES10||c!=='eu'&&c!=='es')return;const p=map.getCenter(),x=norm([p.lng,p.lat]);if(c==='es')return inside(SHAPES.ad,...x)&&(choix.es==='sat'?{n:'Satellite Sentinel-2'}:{n:'OpenTopoMap'});return autresPays().filter(q=>NATIO[q]?.[choix.eu]&&inside(SHAPES['eu-'+q],...x)).map(q=>NATIO[q][choix.eu])[0]};
-const what=()=>{const c=paysDe(),n=natioIci(c),f=n?{...n,dit:()=>n.n}:c&&fondDe(c),p=map.getCenter(),s=!c?nonChoisi([p.lat,p.lng])?'Pays non choisi':'Hors zone':f.dit?f.dit(three&&f.relief?14:map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':PAYS[c].o.sat.dit():f.n;
+const what=()=>{const c=paysDe(),n=natioIci(c),f=n?{...n,dit:()=>n.n}:c&&fondDe(c),p=map.getCenter(),s=!c?nonChoisi([p.lat,p.lng])?'Pays non choisi':'Hors zone':three&&f.relief?f.relief[ECH.n][2]:f.dit?f.dit(map.getZoom()):f.g==='hiver'?neigeIci()?'Satellite Sentinel-2':PAYS[c].o.sat.dit():f.n;
  $('info').textContent=s;Promise.resolve().then(()=>dater())};
 // Coordonnées du point blanc au centre, et longueur que représente la petite barre (64 pixels au plus)
 const aim=()=>{const p=map.getCenter(),m=64*40075016.7*Math.cos(p.lat*Math.PI/180)/256/2**map.getZoom(),u=10**Math.floor(Math.log10(m)),d=[5,2,1].find(v=>v*u<=m)*u;$('gps').textContent=p.lat.toFixed(5)+', '+p.lng.toFixed(5);$('ed').textContent=d>=1000?d/1000+' km':d+' m';$('ec').style.width=64*d/m+'px'};map.on('move zoom',aim);aim();

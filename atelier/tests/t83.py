@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # L'Autriche reste affichée à l'ouverture suivante, même si europe.json ne répond pas ; un autre pays demande alors du réseau
     pg.route('**/europe.json',lambda r:r.abort());va(47.27,11.6,11);egal('réouverte sans europe.json',info(),'OpenTopoMap')
     pg.click('#op');pg.click('#fcp');pg.click('#pyl label:has-text("Norvège")');pg.wait_for_timeout(500);egal('pays sans réseau',['pas pu se charger' in pg.inner_text('#msg'),pg.is_checked('[data-p=no]')],[True,False]);pg.unroute('**/europe.json');pg.click('#cb')
-    pg.click('#op');pg.wait_for_timeout(300);egal('panneau',pg.locator('#fc h3:visible').all_inner_texts(),['France','Suisse','Italie','Espagne et Andorre','Autriche']);VU.clear();pg.click('[data-c=eu][data-f=sat]');pg.wait_for_timeout(900);egal('satellite',[info(),any('s2cloudless' in u for u in VU)],['Satellite Sentinel-2',True]);pg.locator('#fcp').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t83-{TH}-fonds.png');pg.click('#fcp');egal('raccourci',pg.inner_text('#prt'),'Mes pays');pg.click('#cb')
+    pg.click('#op');pg.click('#fpl');pg.wait_for_timeout(300);egal('panneau',pg.locator('#fc h3:visible').all_inner_texts(),['France','Suisse','Italie','Espagne et Andorre','Autriche']);VU.clear();pg.click('[data-c=eu][data-f=sat]');pg.wait_for_timeout(900);egal('satellite',[info(),any('s2cloudless' in u for u in VU)],['Photo basemap.at',True]);pg.locator('#fcp').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t83-{TH}-fonds.png');pg.click('#fcp');egal('raccourci',pg.inner_text('#prt'),'Mes pays');pg.click('#cb')
     # Recherche : un lieu d'Autriche, mais pas d'un pays non choisi
     VU.clear();pg.fill('#q','heiligen');pg.keyboard.press('Enter');pg.wait_for_timeout(1200);t=pg.inner_text('#res');egal('recherche',['Heiligenblut' in t,'Heiligen Spitze' in t,'Munich' in t],[True,True,False]);pg.fill('#q','');pg.click('#qx')
     # À la frontière, chaque pays garde sa carte
@@ -47,10 +47,10 @@ with sync_playwright() as p:
     if TH=='jour':
       va(47.0745,12.6939,13);VU.clear();pg.click('#td');pg.wait_for_timeout(6000);egal('3D',[any('s2cloudless' in u for u in VU),any('terrarium' in u for u in VU)],[True,True]);pg.screenshot(path=f'{OUT}/t83-3d.png')
     # Retirer des pays : au moins un reste
-    va(45.9,6.87,13,['fr','at']);pg.click('#op');egal('sections',pg.locator('#fc h3:visible').all_inner_texts(),['France','Autriche']);pg.click('#fcp');pg.click('#pyl label:has-text("Autriche")');pg.wait_for_timeout(200);pg.click('#pyl label:has-text("France")');pg.wait_for_timeout(200)
+    va(45.9,6.87,13,['fr','at']);pg.click('#op');pg.click('#fpl');egal('sections',pg.locator('#fc h3:visible').all_inner_texts(),['France','Autriche']);pg.click('#fcp');pg.click('#pyl label:has-text("Autriche")');pg.wait_for_timeout(200);pg.click('#pyl label:has-text("France")');pg.wait_for_timeout(200)
     egal('au moins un',['au moins un' in pg.inner_text('#msg'),pg.is_checked('[data-p=fr]'),pg.evaluate("localStorage['alpes.pays']")],[True,True,'["fr"]'])
     # Un seul pays, loin : l'appli s'ouvre dessus ; toute l'Europe d'un coup
-    va(45.9,6.87,13,['no']);lat=float(pg.inner_text('#gps').split(',')[0]);egal('ouverte en Norvège',57<lat<72,True)
+    va(45.9,6.87,13,['no']);pg.wait_for_timeout(600);lat=float(pg.inner_text('#gps').split(',')[0]);egal('ouverte en Norvège',57<lat<72,True)
     va(50,10,4,['fr','ch','it','es','no','se','fi','pl','de','cz','at','hu','gr','gb','ie','is','pt','ro','bg','rs','hr','ua','by','dk','nl','be'],{'fr':'topo','ch':'topo','it':'topo','es':'topo','eu':'topo'},2500);pg.screenshot(path=f'{OUT}/t83-{TH}-europe.png');egal('zoom 4',pg.evaluate("JSON.parse(localStorage['alpes.view'])[2]"),4)
     pg.click('#fb');pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t83-{TH}-profil.png')
     # Avalanche et pistes : l'appli dit ce qu'elle ne sait pas
