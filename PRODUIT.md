@@ -23,7 +23,7 @@ Mesurée par `python3 atelier/tests/vitesse.py`, qui imite un téléphone moyen.
 
 | Mesure | Version 83 | Objectif |
 | --- | --- | --- |
-| Poids de la page, compressée | 427 ko | 450 ko |
+| Poids de la page, compressée | 429 ko | 450 ko |
 | Première ouverture | 0,9 s | 1,5 s |
 | Ouvertures suivantes | 0,7 s | 1,2 s |
 | Le réseau ne répond plus | aussi long que le réseau | 4 s |

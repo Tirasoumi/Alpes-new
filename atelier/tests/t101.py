@@ -13,6 +13,11 @@ def rt2(r):
   if re.search(r'eaws_bulletins/.*-CH\.json',u) and M.get('ava')!='down':
     now=datetime.datetime.now(datetime.timezone.utc);iso=lambda h:(now+datetime.timedelta(hours=h)).isoformat();C['ch']+=1
     return r.fulfill(json=[{'regions':[{'regionID':'CH-4115'}],'dangerRatings':[{'mainValue':'high'}],'validTime':{'startTime':iso(-8),'endTime':iso(M.get('fin',10))},'customData':{'CH':{'x':'LOURD'*999}},'weatherReview':{'comment':'LOURD'}}],headers=H)
+  # Sommaire du robot : Mont-Blanc copié, avec un bulletin en cours, en retard, périmé ou un nom de fichier douteux ; ou pas de réponse
+  if '/bera/bera.json' in u:
+    t=int(datetime.datetime.now().timestamp()*1000);k=M.get('pdf','ok');h=36e5
+    if k=='panne':return r.abort()
+    return r.fulfill(json={'format':1,'massifs':{'3':{'f':'../x.pdf' if k=='nom' else 'BERA-Mont-Blanc-2026-12-27T16h07.pdf','d':t-(40 if k=='retard' else 8)*h,'v':t+(-1 if k=='perime' else 10)*h}}},headers=H)
   return rt(r)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
@@ -35,7 +40,14 @@ with sync_playwright() as p:
     egal('niveaux',niv(),['3','4']);dit('noms',pg.inner_text('.leaflet-marker-pane'),'Mont-Blanc');pg.screenshot(path=f'{OUT}/t101-{TH}-carte.png')
     # Le bulletin s'ouvre d'un toucher, pour le massif touché et non celui du centre
     pg.mouse.click(120,420);pg.wait_for_timeout(700);t=pg.inner_text('#gdb');dit('Mont-Blanc',t,'Mont-Blanc','Massif choisi sur la carte','Risque marqué','Neige ventée','Météo-France');pg.screenshot(path=f'{OUT}/t101-{TH}-bulletin.png');pg.click('#gdx');egal('retour à la carte',pg.is_visible('#gd'),False)
-    x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(700);dit('Martigny',pg.inner_text('#gdb'),'Martigny-Verbier','Risque fort','SLF');pg.click('#gdx')
+    # Le PDF officiel du massif, et à défaut les liens d'avant
+    HR='https://github.com/Tirasoumi/Alpes-new/releases/download/bera/BERA-Mont-Blanc-2026-12-27T16h07.pdf';N1='https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche';N2=N1.replace('nord','sud')
+    for k,attendu in (('ok',[HR,N1]),('retard',[HR,N1]),('perime',[N1,N2]),('nom',[N1,N2]),('panne',[N1,N2])):
+      M['pdf']=k;va(45.95,6.95,9);pg.mouse.click(120,420);pg.wait_for_timeout(900);egal(f'PDF {k}',pg.locator('#gdb a.bt').evaluate_all('L=>L.map(a=>a.href)'),attendu);t=pg.inner_text('#gdb')
+      if k in('ok','retard'):dit(f'PDF {k}',t,'BERA complet, Mont-Blanc (PDF)','PDF officiel de Météo-France, rédigé');egal(f'PDF {k}, retard dit','plus récent' in t,k=='retard');pg.locator('#gdb a.bt').first.scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t101-{TH}-pdf-{k}.png')
+      pg.click('#gdx')
+    M.pop('pdf')
+    x=pg.locator('.brn',has_text='Martigny').bounding_box();pg.mouse.click(x['x']+20,x['y']);pg.wait_for_timeout(700);egal('Suisse, pas de PDF français',pg.locator('#gdb a[href*=releases]').count(),0);dit('Martigny',pg.inner_text('#gdb'),'Martigny-Verbier','Risque fort','SLF');pg.click('#gdx')
     egal('fichier suisse allégé',pg.evaluate("caches.open('alpes-bera').then(async b=>{let n=0;for(const q of await b.keys())n+=(await (await b.match(q)).text()).includes('LOURD');return n})"),0)
     # Dehors, rien ; panneau ouvert, le toucher le ferme d'abord
     pg.mouse.click(30,620);pg.wait_for_timeout(300);egal('hors massif',pg.is_visible('#gd'),False)

@@ -41,5 +41,6 @@ try{const o=JSON.parse(store.get('route'));if(o?.wps?.length&&o.segs.length===o.
 if(tracing){trace(true);say('Tracé en cours retrouvé.',4000)}else draw();ENR.retrouver();if(segs.length)run();
 // Une fois par appareil : ce que l'appli ne sait pas, avant de s'en servir. L'augmenter si le texte change vraiment
 if(store.get('averti')!=='1'){$('sec').hidden=false;$('sek').focus({preventScroll:true})}$('sek').onclick=()=>{store.set('averti','1');$('sec').hidden=true};
+setTimeout(ICI.debut,3500);
 MAJ.demarre(); // la page a démarré jusqu'au bout : une mise à jour à l'essai peut être gardée (src/native.js)
 }</script></body></html>

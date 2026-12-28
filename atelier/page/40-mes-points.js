@@ -16,7 +16,7 @@ const gate=(k,go,why)=>{after=go||null;$('gtp').textContent=`Sans compte, tu peu
 $('gtl').onclick=()=>{after=null;$('gt').hidden=true};
 $('gto').onclick=()=>{const no=t=>{$('gte').textContent=t;$('gte').hidden=!t;$('gto').disabled=false};if(!cloud)return no('Connexion impossible pour l’instant. Vérifie le réseau, puis réessaie.');no('');$('gto').disabled=true;cloud.login().then(()=>$('gto').disabled=false,e=>no(authText(e)))};
 const saveItem=(k,p)=>{if(full(k)&&!local[k].some(x=>x.id===p.id))return gate(k);if((k==='routes'?!p.gps:k==='points')&&!(user?remote:local)[k].some(x=>x.id===p.id))MESURE.plus(k==='routes'?'iti':'pts');if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
- if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré. Exporte-le en GPX.',7000);return false}
+ if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré.',12000,k==='routes'&&['Télécharger',()=>gpx(p.name,[],[tk(p)])]);return false}
  remote[k]=[...remote[k].filter(x=>x.id!==p.id),p];cloud.put(k,p).catch(cloudFail);lists();return true};
 const dropItem=(k,id)=>{if(local[k].some(x=>x.id===id)&&!writeLocal(k,local[k].filter(x=>x.id!==id)))return false;
  if(user){remote[k]=remote[k].filter(x=>x.id!==id);cloud.del(k,id).catch(cloudFail)}lists();return true};
@@ -28,9 +28,11 @@ const gPins=L.layerGroup().addTo(map);
 // Les clés sont celles des dossiers déjà enregistrés, elles ne changent pas
 const TINTS={noir:'#00b5ea',rouge:'#ff7db8',bleu:'#93a8ff',vert:'#4fe0b0',orange:'#ffc233',violet:'#dc9dff'},TINOM={noir:'Cyan',rouge:'Rose',bleu:'Lavande',vert:'Menthe',orange:'Jaune',violet:'Lilas'};
 let masked=new Set();try{const o=JSON.parse(store.get('masques'));if(Array.isArray(o))masked=new Set(o)}catch{}
-const mask=(id,off)=>{off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
+// Une sortie enregistrée au GPS ne se montre que si on l'a demandé : la liste dit lesquelles, à l'inverse des masques
+let montrees=new Set();try{const o=JSON.parse(store.get('montrees'));if(Array.isArray(o))montrees=new Set(o)}catch{}
+const mask=(id,off)=>{const p=id&&routes.find(x=>x.id===id);if(p&&gpsDe(p)){off?montrees.delete(id):montrees.add(id);return void store.set('montrees',JSON.stringify([...montrees]))}off?masked.add(id):masked.delete(id);store.set('masques',JSON.stringify([...masked]))};
 // Un itinéraire se cache seul, ou avec son dossier
-const cache=p=>masked.has(keyOf(p))||masked.has(p.id);
+const cache=p=>masked.has(keyOf(p))||(gpsDe(p)?!montrees.has(p.id):masked.has(p.id));
 const folderOf=p=>folders.find(f=>f.id===p.dossier);
 const keyOf=p=>folderOf(p)?.id||'';
 const tint=f=>TINTS[f?.color]||TINTS.noir;
@@ -43,7 +45,7 @@ let look=null; // itinéraire dont la fiche est ouverte
 // L'itinéraire ouvert passe au-dessus des autres : ses couleurs restent visibles sur un tronçon commun
 const dessus=l=>[...l].sort((a,b)=>(a.id===look?.id)-(b.id===look?.id));
 const trails=()=>{mirror();map.getPane('saved').style.opacity=tracing?.45:1;gSaved.clearLayers();for(const p of dessus(look?.known?[...routes,look]:routes)){if(cache(p)&&p.id!==look?.id||p.id===rid&&wps.length)continue;const l=lineOf(p).map(q=>[q[0],q[1]]);if(l.length<2)continue;
-  const c=p.known?KN[p.known.k]:tint(folderOf(p)),sel=p.id===look?.id,w=sel?6:4,f=look&&!sel?.5:1,K=sel&&PENTE.morceaux(lineOf(p)),o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+3,opacity:.9*f}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w,opacity:f}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
+  const c=p.known?KN[p.known.k]:tint(folderOf(p)),sel=p.id===look?.id,f=look&&!sel?.5:1,K=sel&&PENTE.morceaux(lineOf(p),p.act),w=K?7:sel?6:4,o={pane:'saved',interactive:false};L.polyline(l,{...o,color:p.known||K?'#fff':teint('--bord'),weight:w+(K?5:3),opacity:K?1:.9*f}).addTo(gSaved);L.polyline(l,{...o,color:c,weight:w,opacity:f}).addTo(gSaved);if(K)K.forEach(([k,s])=>L.polyline(s,{...o,color:k,weight:w}).addTo(gSaved));
   const t=document.createElement('span');t.textContent=p.name;t.style.borderColor=c;if(sel){t.className='sel';for(const[q,x]of[[l[0],'#fff'],[l[l.length-1],c]])L.circleMarker(q,{pane:'saved',interactive:false,radius:7,color:teint('--bord'),weight:3,fillColor:x,fillOpacity:1}).addTo(gSaved)}else if(look)t.className='pale';
   L.polyline(l,{pane:'saved',weight:26,opacity:0}).addTo(gSaved).on('click',e=>{if(tracing)return;L.DomEvent.stopPropagation(e);if(Date.now()-held<600||!cur&&REF.clic(e,10))return;sheet(p,false,true)});
   L.marker(l[l.length>>1],{interactive:false,zIndexOffset:sel?900:0,keyboard:false,icon:L.divIcon({className:'rn',html:t,iconSize:null,iconAnchor:[0,-6]})}).addTo(gSaved)}};
@@ -82,11 +84,11 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
   const all=off=>{if(!off)routes.forEach(p=>mask(p.id,false));for(const f of[...folders,{id:''}])mask(f.id,off);pins();shelf()};
   const inp=el('input',{type:'text',placeholder:'Nouveau dossier','aria-label':'Nom du nouveau dossier',maxLength:40,autocomplete:'off'});
   B.replaceChildren(...head,
-   el('ul',{},...rows.map(f=>el('li',{},el('label',{className:'f'},el('input',{type:'checkbox',checked:!masked.has(f.id),onchange:e=>{mask(f.id,!e.target.checked);pins()}}),dot(f),el('span',{className:'nm'},f.name),el('span',{className:'ct'},String(inF(f.id).length+inR(f.id).length))),
+   el('ul',{},...rows.map(f=>el('li',{},el('label',{className:'f'},el('input',{type:'checkbox',checked:!masked.has(f.id)&&!(inR(f.id).length&&!inF(f.id).length&&inR(f.id).every(p=>gpsDe(p)&&cache(p))),onchange:e=>{mask(f.id,!e.target.checked);for(const p of inR(f.id))if(gpsDe(p))mask(p.id,!e.target.checked);pins()}}),dot(f),el('span',{className:'nm'},f.name),el('span',{className:'ct'},String(inF(f.id).length+inR(f.id).length))),
      el('button',{type:'button','aria-label':'Ouvrir '+f.name,onclick:()=>{openF=f.id;$('prof').scrollTop=0;shelf()}},'›')))),
    el('div',{className:'row'},el('button',{type:'button',style:'flex:1',onclick:()=>all(false)},'Tout afficher'),el('button',{type:'button',style:'flex:1',onclick:()=>all(true)},'Tout masquer')),
    el('form',{className:'row',style:'margin-top:8px',onsubmit:e=>{e.preventDefault();const v=inp.value;inp.value='';inp.blur();const n=folders.length,f=newFolder(v);if(f){if(folders.length===n)say('Ce dossier existe déjà.',3000);shelf()}}},inp,el('button',{className:'go'},'Créer')),
-   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes sauvegardes GROSSECARTE',pts,routes.map(tk))},'Tout exporter (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
+   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes sauvegardes GROSSECARTE',pts,routes.map(tk))},'Tout télécharger (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
  else{const f=folders.find(x=>x.id===openF),list=inF(openF).sort((a,b)=>a.name.localeCompare(b.name,'fr')),ways=inR(openF),some=list.length+ways.length,name=f?f.name:'Sans dossier';
   const edit=o=>saveItem('folders',{...f,...o,maj:Date.now()});let sure=0;
   const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
@@ -96,7 +98,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
    el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);ways.forEach(p=>mask(p.id,false));pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
    some?el('ul',{},...ways.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);sheet(p,false,true)}},p.name,el('small',{},stats(p))))),...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Dossier vide. Choisis-le en enregistrant un itinéraire ou un point.'),
-   ...(some?[el('button',{type:'button',className:'wide',onclick:()=>gpx(name,list,ways.map(tk))},'Exporter ce dossier (GPX)')]:[]),
+   ...(some?[el('button',{type:'button',className:'wide',onclick:()=>gpx(name,list,ways.map(tk))},'Télécharger ce dossier (GPX)')]:[]),
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';setTimeout(()=>b.textContent='Supprimer le dossier',4000);return}
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  $('prof').scrollTop=top};

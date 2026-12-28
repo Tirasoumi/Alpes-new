@@ -8,6 +8,8 @@ Object.assign(window.Cloud,{poserPosition:async(g,x,fin)=>{if(!navigator.onLine)
 suivrePositions:(g,U,n)=>{const f=()=>{const d=lire();U.forEach(u=>n(u,d[u]&&d[u].fin>Date.now()?d[u]:null))};E.add(f);setTimeout(f,60);return()=>E.delete(f)},passe:()=>({cle:'c',projet:'p',jeton:'j',u:'u'})})})();
 """
 NATIF="""window.Native={niveau:2,suivre:async()=>()=>{},notifications:()=>{},reglages:()=>{window.__regl=1},partage:(()=>{const e={actif:false,g:'',fin:0,dernier:0,la:45.905,lo:6.884};window.__nat=e;return{demarrer:async o=>{if(window.__refus)throw{code:window.__refus};window.__dem=o;Object.assign(e,{actif:true,g:o.g,fin:o.fin,dernier:Date.now()})},couper:async()=>{e.actif=false;window.__coupe=(window.__coupe||0)+1},etat:async()=>({...e})}})()};"""
+# L'APK 82 des amis : pas de partage par Android, mais le service de l'enregistrement, qui donne la position téléphone verrouillé
+APK82="""window.Native={niveau:1,suivre:async()=>()=>{},reglages:()=>{window.__regl=1}};window.__w=new Map();window.Capacitor={Plugins:{BackgroundGeolocation:{addWatcher:async(o,f)=>{const id='w'+(window.__nw=(window.__nw||0)+1);window.__note=o;__w.set(id,f);if(window.__non)setTimeout(()=>f(null,{code:'NOT_AUTHORIZED'}),20);return id},removeWatcher:async({id})=>{__w.delete(id)}}}};window.__bg=(la,lo)=>__w.forEach(f=>f({latitude:la,longitude:lo,accuracy:8}));"""
 # Un carreau de ski du robot : une piste et un télésiège près du centre
 n_=2048;cx=int((6.884+180)/360*n_);s_=math.sin(math.radians(45.905));cy=int((.5-math.log((1+s_)/(1-s_))/(4*math.pi))*n_)
 SKI={'p':[{'id':1,'n':'Mira','f':'','c':'easy','l':[[45.9,6.88],[45.91,6.88]]}],'r':[{'id':2,'n':'Boulevard','f':'','t':'chair_lift','o':4,'l':[[45.9,6.89],[45.91,6.89]]}],'q':[]}
@@ -86,4 +88,33 @@ with sync_playwright() as p:
       if not APP:
         pg.click('#pib');pg.wait_for_timeout(400);egal('le soir, deux heures',pg.evaluate("Math.round((JSON.parse(localStorage['alpes.partage']).fin-Date.now())/6e4)"),120);pg.evaluate("(()=>{const d=JSON.parse(localStorage.zG);delete d.G.g0.m.u;localStorage.zG=JSON.stringify(d);[...__ecoutes].forEach(f=>f())})()");pg.wait_for_timeout(400);egal('retiré : tout s’arrête',[pg.is_visible('#pil'),pg.is_visible('#gca'),pg.evaluate("localStorage['alpes.partage']"),pg.evaluate('__lit()')],[False,False,'',0]);dit('prévenu',msg(),'Tu ne fais plus partie')
       c.close()
+  # L'envoi tient dans la durée : retour d'un écran éteint, envoi sans réponse, appli des amis téléphone verrouillé
+  for APP in (False,True):
+    c=b.new_context(viewport={'width':390,'height':800},has_touch=True,timezone_id='Europe/Paris',permissions=[] if APP else ['geolocation'],geolocation={'latitude':45.905,'longitude':6.884,'accuracy':8});pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)))
+    pg.clock.install(time=dt.datetime(2026,12,27,13,32,tzinfo=dt.timezone.utc))
+    # __v : écoutes du partage (délai de 60 s) ; __m : celle du point bleu, qui vit sa vie (14-ma-position.js)
+    pg.add_init_script((APK82 if APP else '')+"""(()=>{const g=navigator.geolocation,w=g.watchPosition.bind(g),c=g.clearWatch.bind(g);window.__v=new Set();window.__ouv=0;window.__m=new Set();g.watchPosition=(...a)=>{const i=w(...a);if(a[2]?.timeout===6e4){__ouv++;__v.add(i)}else __m.add(i);return i};g.clearWatch=i=>{__v.delete(i);__m.delete(i);c(i)};let h=false;Object.defineProperty(document,'hidden',{get:()=>h});window.__cacher=x=>{h=x;document.dispatchEvent(new Event('visibilitychange'))};window.__eveil=0;Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{__eveil++;return{released:false,release:async()=>{__eveil--}}}}})})();"""+MOCK);pg.route(re.compile('^https'),rt2);pg.goto('http://localhost:8124/index.html')
+    pg.evaluate("g=>{localStorage.clear();localStorage['alpes.partage.lu']='1';localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zG=JSON.stringify(g);localStorage.zD=JSON.stringify({points:{},routes:{},folders:{},prefs:{profil:{acts:['piste']}}})}",GG);pg.reload();pg.wait_for_timeout(1500)
+    zp=lambda:pg.evaluate("JSON.parse(localStorage.zP||'{}').u||null");msg=lambda:pg.inner_text('#msg');pil=lambda:pg.inner_text('#pil').replace('\xa0',' ');n=lambda:pg.evaluate('__envois')
+    def va(la):
+      if APP:pg.evaluate("a=>__bg(a,6.884)",la)
+      else:c.set_geolocation({'latitude':la,'longitude':6.884,'accuracy':8})
+      pg.wait_for_timeout(300)
+    pg.click('#fb');pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(300);pg.locator('#gdb button',has_text='La Plagne').last.click();pg.wait_for_timeout(300);pg.locator('#gdb button',has_text='Voir le groupe sur la carte').click();pg.wait_for_timeout(800);pg.click('#pib');pg.wait_for_timeout(400);va(45.9051);egal('premier envoi',n(),1)
+    if APP:
+      dit('dit au départ',msg(),'verrouiller','batterie');dit('notification',json.dumps(pg.evaluate('__note'),ensure_ascii=False).replace('\xa0',' '),'Position partagée avec « La Plagne »','17 h 30');egal('pas le GPS de la page',pg.evaluate('__ouv'),0)
+    else:dit('dit au départ',msg(),'Garde cette page ouverte');egal('écran gardé allumé',pg.evaluate('__eveil'),1)
+    pg.evaluate('__cacher(true)');pg.clock.run_for(61000)
+    if APP:va(45.907);egal('verrouillé, ça part quand même',[n(),zp()['la']],[2,45.907])
+    else:
+      # Ce que font certains téléphones : au retour, l'écoute d'avant ne donne plus rien
+      pg.evaluate("[...__v].forEach(i=>navigator.geolocation.clearWatch(i))");va(45.907);egal('écoute morte',n(),1)
+    pg.evaluate('__cacher(false)');pg.wait_for_timeout(500);egal('au retour, la nouvelle position est partie',[n(),zp()['la']],[2,45.907]);egal('une seule écoute pour le partage',pg.evaluate('__w.size' if APP else '__v.size'),1);egal('au plus une pour le point bleu',pg.evaluate('__m.size')<2,True)
+    # Un envoi sans réponse ne bloque pas les suivants
+    pg.evaluate("window.__vrai=Cloud.poserPosition;Cloud.poserPosition=()=>new Promise(()=>{});0");pg.clock.run_for(60000);va(45.909);egal('sans réponse',zp()['la'],45.907);pg.evaluate("Cloud.poserPosition=__vrai;0");pg.clock.run_for(66000);va(45.9095);pg.wait_for_timeout(200);egal('le suivant part',zp()['la'],45.909)
+    # Rien ne part depuis longtemps : on le dit à celui qui partage
+    pg.evaluate("Cloud.poserPosition=async()=>{throw{code:'unavailable'}};0");pg.clock.run_for(8*60000);pg.wait_for_timeout(200);dit('silence annoncé',pil(),'Rien d’envoyé depuis 14 h','Couper');pg.screenshot(path=f'{OUT}/t59-silence.png');pg.evaluate("Cloud.poserPosition=__vrai;0");va(45.911);pg.clock.run_for(21000);pg.wait_for_timeout(200);dit('reparti',pil(),'Position partagée jusqu’à 17 h 30')
+    pg.click('#pib');pg.wait_for_timeout(400);egal('coupé : plus d’écoute, position effacée',[pg.evaluate('__w.size' if APP else '__v.size'),pg.evaluate('__eveil'),zp()],[0,0,None])
+    if APP:pg.evaluate('window.__non=1');pg.click('#pib');pg.wait_for_timeout(400);dit('refusée',msg(),'n’est pas autorisée');dit('coupé',pil(),'Position non partagée')
+    c.close()
   print('errors',er)
