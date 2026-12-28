@@ -24,4 +24,5 @@ for t in $(sort "$R1"); do un "$t" " (échec à plusieurs, réussi seul : à sur
 cd ../..
 if command -v osmium >/dev/null; then osmium cat atelier/tests/robot.osm -o /tmp/e.osm.pbf --overwrite; node atelier/tests/robot.mjs > /tmp/essais/robot.txt 2>&1 && echo "robot $(grep -c 'sortie' /tmp/essais/robot.txt) passages" || rate=1; else echo "robot : osmium absent (apt-get install osmium-tool), test sauté"; fi
 node atelier/tests/robot-escalade.mjs > /tmp/essais/robot-escalade.txt 2>&1 && echo "robot escalade $(grep -c "^ok" /tmp/essais/robot-escalade.txt) contrôles" || { echo "robot escalade en échec"; rate=1; }
+node atelier/tests/robot-bera.mjs > /tmp/essais/robot-bera.txt 2>&1 && echo "robot bera $(grep -c "^ok" /tmp/essais/robot-bera.txt) contrôles" || { echo "robot bera en échec"; rate=1; }
 exit $rate

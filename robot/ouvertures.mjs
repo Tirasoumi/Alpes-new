@@ -10,7 +10,7 @@ const COUL = { GREEN: 0, BLUE: 1, RED: 2, BLACK: 3 };
 const net = t => (t || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 // L'heure du bulletin est celle de Paris, été comme hiver
-const heureParis = ([, j, m, a, h, n]) => {
+export const heureParis = ([, j, m, a, h, n]) => {
   const u = Date.UTC(+a, m - 1, +j, +h, +n);
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(u).map(x => [x.type, x.value]));
   return u - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - u);
