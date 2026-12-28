@@ -49,6 +49,15 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Pendant le guidage (« C'est parti »), l'appli relit cette copie toutes les 5 min et cherche un autre trajet si une étape à venir est fermée.
 - Autre station : l'ajouter dans `STATIONS` du robot et dans celui de `39-itineraire-ski.js`, avec sa zone, après avoir comparé les noms.
 
+## Les bulletins d'avalanche en PDF (robot à part)
+
+`.github/workflows/bera.yml` lance `robot/bera.sh` de novembre à juin, plusieurs fois entre 13 h et 17 h (heure universelle), puis le soir et le matin pour les corrections. `robot/bera.mjs` demande à Météo-France l'en-tête des 35 massifs (`public-api.meteofrance.fr/public/DPBRA/v1`, `/massif/BRA`, format `xml`), puis le PDF de ceux qui ont changé. Service gratuit, 50 demandes par minute, Licence Ouverte 2.0.
+
+- PDF : fichiers de la publication GitHub « bera » (1,2 Mo chacun, hors de l'historique du dépôt). Un ancien PDF reste deux jours. Sommaire `bera.json` sur la branche `bera` : par numéro de massif, fichier `f`, rédaction `d`, fin de validité `v`.
+- Clé : secret GitHub `METEOFRANCE_CLE`, au nom de Thibault, valable jusqu'au **28 décembre 2027**. La refaire avant : portail-api.meteofrance.fr, « Bulletin Avalanche », « Utiliser », « API Key », durée 31536000. Le secret peut contenir toute la commande copiée, le robot n'en garde que la clé et ne l'écrit jamais.
+- L'appli (`pdfDe`, dans `51-avalanche.js`) ne propose jamais un PDF périmé. Sans copie, elle garde les liens vers le site de Météo-France. Le niveau, les couleurs et les textes viennent toujours de l'EAWS, en direct.
+- Un massif muet garde son bulletin d'avant ; plus de la moitié de muets met le passage en échec.
+
 ## Comment l'appli s'en sert
 
 - Module `COPIE` dans la page : lit `index.json` à l'ouverture, puis seulement les carreaux utiles, gardés sur l'appareil jusqu'à la copie suivante.
@@ -95,6 +104,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
 | `regions.avalanches.org`, `static.avalanche.report` (crédit : `www.avalanches.org`) | bulletins d'avalanche, contours et couleurs des massifs | direct : change tous les jours, jamais une copie vieille d'un mois |
+| `github.com` | PDF des bulletins d'avalanche français, copiés chaque jour (`bera.yml`) | copie : le site de Météo-France n'a pas d'adresse par massif |
 | `meteofrance.com`, `whiterisk.ch`, `www.slf.ch`, `bollettini.aineva.it` | bulletins officiels | liens seulement |
 | `alpes-topo.firebaseapp.com` et Google Firebase | comptes, sauvegardes et passages publiés sur les refuges | direct : données des utilisateurs, le robot n'y touche jamais |
 | `www.wikidata.org`, `fr.wikipedia.org`, `en.wikipedia.org`, `www.youtube.com`, `creativecommons.org`, `www.openstreetmap.org` | liens et licences | liens seulement |

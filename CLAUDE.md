@@ -34,6 +34,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
+| `robot/bera.mjs`, `.github/workflows/bera.yml` | copie quotidienne des bulletins d'avalanche (PDF de Météo-France) ; essayé par `atelier/tests/robot-bera.mjs` |
 | `app/` | enveloppe Android (Capacitor) |
 | `index.html`, `version.json`, `charte/icones.svg` | **fabriqués** : ne jamais les modifier à la main |
 

@@ -29,3 +29,14 @@ jobs:
           DEPOT: ${{ github.repository }}
           METEOFRANCE_CLE: ${{ secrets.METEOFRANCE_CLE }}
         run: robot/bera.sh "$RUNNER_TEMP/b"
+      - name: Essai provisoire du ménage et du remplacement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          METEOFRANCE_CLE: ${{ secrets.METEOFRANCE_CLE }}
+        run: |
+          export GH_REPO=$DEPOT; B="$RUNNER_TEMP/b"
+          echo essai > BERA-Essai-vieux.pdf; gh release upload bera BERA-Essai-vieux.pdf
+          node -e "const f='$B/bera.json',fs=require('fs'),j=JSON.parse(fs.readFileSync(f));delete j.massifs[3];fs.writeFileSync(f,JSON.stringify(j))"
+          sed "s/2 days ago/1 second ago/" robot/bera.sh > robot/essai.sh; bash robot/essai.sh "$B"; echo "code $?"
+          gh release view bera --json assets --jq '.assets|length'
