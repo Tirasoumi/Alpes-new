@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('#acl [data-k=vtt]').click();document.querySelector('#apl').click()")
     egal('colonne de droite',pg.evaluate("[...document.querySelectorAll('#side button')].filter(e=>e.offsetParent).slice(0,2).map(e=>e.id)"),['op','mb'])
     egal('rien dehors',[pg.is_visible('#sl'),pg.is_visible('#ri')],[False,False])
-    pg.click('#op');egal('dans le panneau, sans défiler',pg.evaluate("[...document.querySelectorAll('#fx button')].map(e=>{const r=e.getBoundingClientRect();return[e.textContent,r.height>=44,r.top>120&&r.bottom<innerHeight-66,e.scrollWidth<=e.clientWidth]})"),[['Pentes 30°',True,True,True],['Refuges.info',True,True,True]])
+    pg.click('#op');egal('dans le panneau, sans défiler',pg.evaluate("[...document.querySelectorAll('#fx button')].map(e=>{const r=e.getBoundingClientRect();return[e.textContent,r.height>=44,r.top>120&&r.bottom<innerHeight-66,e.scrollWidth<=e.clientWidth]})"),[['Pentes 30°',True,True,True],['Avalanche par massif',True,True,True],['Refuges.info',True,True,True]])
     egal('réglage caché',pg.is_visible('#so'),False);pg.click('#sl');pg.click('#ri');pg.wait_for_timeout(1500)
     egal('allumés, panneau ouvert',[pg.get_attribute('#sl','aria-pressed'),pg.get_attribute('#ri','aria-pressed'),pg.is_visible('#so'),pg.is_visible('#set')],['true','true',True,True])
     egal('le message ne couvre pas les boutons',pg.evaluate("[...document.querySelectorAll('#fx button,#so')].every(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})"),True);pg.screenshot(path=f'/tmp/essais/t91-{th}-panneau.png')

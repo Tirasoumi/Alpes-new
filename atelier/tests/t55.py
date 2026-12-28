@@ -365,6 +365,7 @@ with sync_playwright() as p:
   print(et());pg.click('#fb');pg.click('#pm [data-r=reg]')
   for t in('Nuit','Jour','Automatique'):pg.locator('#th button',has_text=t).click();pg.wait_for_timeout(150);print(t,et(),pg.locator('#th [aria-pressed=true]').all_inner_texts())
   pg.locator('#th button',has_text='Nuit').click();pg.reload();pg.wait_for_timeout(1500);print('relancé',et())
-  pg.click('#td');pg.wait_for_timeout(6000);pg.click('#fb');pg.click('#pm [data-r=reg]');pg.locator('#th button',has_text='Jour').click();pg.wait_for_timeout(600);print('3D puis jour',et()[0:1])
+  # La 3D dessinée sans carte graphique occupe toute la page : on lui laisse le temps quand d'autres tests tournent. La durée s'écrit, un vrai ralentissement s'y voit (seul : 4 s au plus)
+  pg.set_default_timeout(20000);import time;pg.click('#td');pg.wait_for_timeout(6000);d=time.time();pg.click('#fb');pg.click('#pm [data-r=reg]');pg.locator('#th button',has_text='Jour').click();print(f'réglages ouverts en 3D en {time.time()-d:.1f} s');pg.wait_for_timeout(600);print('3D puis jour',et()[0:1])
   pg.goto('http://localhost:8124/confidentialite.html');pg.wait_for_timeout(300);print(pg.evaluate("[document.documentElement.className,getComputedStyle(document.documentElement).backgroundColor]"))
   print('polices',pg.evaluate("document.fonts.check('16px \"Red Hat Text\"')"));print('errors',er)
