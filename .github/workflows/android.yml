@@ -15,7 +15,8 @@ jobs:
     timeout-minutes: 30
     env:
       APP_BUILD: ${{ github.run_number }}
-      ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+      # Depuis une branche (APK d'essai) : jamais de clé, donc jamais de lien public, seulement « a-signer »
+      ANDROID_KEY: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEY || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Charte graphique et accord avec le robot
@@ -24,6 +25,9 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Les branches n'envoient pas la page fabriquée : on la refait ici. Sur main, le résultat est le même
+      - name: Page web
+        run: atelier/fabriquer.sh
       - name: Fichiers web
         working-directory: app
         run: |
