@@ -12,11 +12,17 @@ const G='GEOGRAPHICALGRIDSYSTEMS.';
 const ignMix=wmts(G+'MAPS','jpeg',1),ign25=wmts(G+'MAPS.SCAN25TOUR','jpeg',1);
 const chMix=swiss('ch.swisstopo.pixelkarte-farbe'),ch25=swiss('ch.swisstopo.pixelkarte-farbe-pk25.noscale');
 // 1/25 000 à partir du zoom 14 ; en dézoomant, les cartes multi-échelles prennent le relais (1/100 000, 1/250 000…).
-// `relief` : en 3D, le 1/25 000 seul, réduit au loin. Sinon la carte change de dessin entre le premier plan et l'horizon.
+// En 3D, une vue montre plusieurs niveaux de zoom à la fois : `relief` donne, pour chaque échelle, une carte qui garde le même dessin du premier plan à l'horizon.
+// L'échelle est celle du premier plan ; elle change quand on dézoome (ECH, dans 12-vue-3d.js). Chaque ligne : adresse ou dessin, zoom le plus fin, nom.
+const REG=wmts('IGNF_CARTES_SCAN-REGIONAL','jpeg',0,'SCANREG'),MILLION=wmts('IGNF_CARTES_SCAN-1000','jpeg',0,'SCAN1000');
+// L'IGN ne donne le 1/100 000 qu'au zoom 13 : un peu plus loin, on le réduit nous-mêmes (quatre images). Tout au fond, où plus rien ne se lit, le 1/25 000 réduit a les mêmes couleurs, en une image
+const cent=async(c,signal)=>{const d=13-c.z;if(d>1)return fetchTile(ign25(c),signal);if(d<1)return fetchTile(ignMix(c),signal);const[t,g]=sheet256(),L=[];
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++){const q={z:13,x:c.x*2+i,y:c.y*2+j};if(cover(SHAPES.fr,q)!=='none')L.push(fetchTile(ignMix(q),signal).then(b=>{g.drawImage(b,i*128,j*128,128,128);b.close()}))}
+ const R=await Promise.allSettled(L);if(signal?.aborted||L.length&&R.every(r=>r.status==='rejected'))throw new Error('réseau');return t};
 const MAPS={
  it:{max:16,credit:'© OpenTopoMap (CC-BY-SA), OpenStreetMap',url:c=>topo(c)},
- fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c),relief:ign25},
- ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c),relief:ch25}};
+ fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c),relief:[[ign25,16,'IGN 1/25 000'],[cent,13,'IGN 1/100 000'],[REG,12,'IGN 1/250 000'],[MILLION,10,'IGN 1/1 000 000']]},
+ ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c),relief:[[ch25,16,'swisstopo 1/25 000'],...[[100,16],[200,16],[500,14]].map(([k,m])=>[swiss(`ch.swisstopo.pixelkarte-farbe-pk${k}.noscale`),m,`swisstopo 1/${k} 000`])]}};
 // Vue satellite : photos aériennes nationales ; images Sentinel-2 en Italie, faute de service libre plus précis
 const SAT={
  it:{max:14,credit:'Sentinel-2 cloudless par EOX (Copernicus 2020)',url:c=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${c.z}/${c.y}/${c.x}.jpg`},
