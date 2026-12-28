@@ -1,4 +1,41 @@
 {
+ "87": [
+  ["Les ouvertures de plus de 60 stations", "Val Thorens, Courchevel, Tignes, Chamonix, Megève, Vars… Ce que la station annonce fermé est en pointillé sur le plan, et le trajet à ski en tient compte."],
+  ["Des pistes plus faciles à toucher", "Traits plus épais en 3D. Toucher une piste ne dézoome plus, et tu peux te rendre à son départ ou à son arrivée."],
+  ["Partage un itinéraire avec ton groupe", "Le créateur et les administrateurs d’un groupe y partagent leurs itinéraires. Chaque membre peut les voir, les garder ou les télécharger."],
+  ["La prochaine APK se téléchargera depuis l’appli", "Quand il y en aura une, l’appli affichera « Nouvelle APK à installer » avec un bouton pour la télécharger."]
+ ],
+ "86": [
+  ["La raquette a sa place", "Trace, enregistre et propose des sorties à raquettes, avec près de 600 itinéraires de Camptocamp. Ajoute-la dans tes activités."],
+  ["Les positions bougent en direct", "Le point bleu te suit. Dans l’appli Android, ton partage avec un groupe continue téléphone verrouillé."],
+  ["Au refuge en ce moment", "Quand les dates sont connues, la fiche met en avant ce que tu trouves aujourd’hui : refuge gardé, ou hors gardiennage."],
+  ["Bulletins et tracés", "En France, le bulletin d’avalanche complet s’ouvre en PDF. Et tu peux télécharger chaque itinéraire qui a un tracé."]
+ ],
+ "85": [
+  ["Le risque d’avalanche sur la carte", "Dans Fond de carte, « Avalanche par massif » colore chaque massif selon son niveau du jour. Touche un massif pour lire son bulletin."],
+  ["Ton profil suit ton sport", "Touche un sport en haut du profil : le grand chiffre change. Touche ce chiffre pour en choisir un autre."],
+  ["Tire pour rafraîchir", "En haut d’une page comme tes groupes ou le risque d’avalanche, tire vers le bas pour relire les données."],
+  ["Plus sûre en montagne", "Si le réseau ne répond pas, l’appli s’ouvre quand même. Une vingtaine de défauts sont corrigés, et la légende des pentes s’affiche."]
+ ],
+ "84": [
+  ["Tes challenges de groupe", "Le créateur du groupe choisit ce que le classement compare. Dans un nouveau groupe, rien n’est comparé avant son choix."]
+ ],
+ "83": [
+  ["Un vrai satellite d’hiver", "La vraie photo satellite, en plein hiver ou récente. De près, en France, le relief mesuré au laser précise arêtes et couloirs : il montre le sol, pas la neige."],
+  ["Une carte 3D régulière", "En France et en Suisse, la carte 1/25 000 du premier plan reste la même jusqu’à l’horizon."],
+  ["Activités et profil", "Touche « Autre activité » dans le menu Activités pour en ajouter une. Ton profil s’ouvre en bas à droite."],
+  ["Mentions légales et conditions", "Les règles, les sources et tes droits, dans Réglages. Et tu peux signaler un passage même sans compte."]
+ ],
+ "82": [
+  ["Une carte dégagée", "Tes activités dans un seul bouton, les outils à droite, et une barre en bas : Explorer, Tracer, Enregistrer, Profil."],
+  ["Un nouveau profil", "Ta montée de la saison avance sur la crête de la Grande Casse. Fais défiler pour voir ton profil et tes sorties."],
+  ["Des fiches qui coulissent", "Fais glisser la fiche d’un itinéraire pour l’agrandir ou la réduire, puis touche Démarrer."],
+  ["Tes itinéraires en images", "Chaque sauvegarde a sa petite carte, et un œil pour la montrer ou la cacher."]
+ ],
+ "81": [
+  ["Donne ton avis", "Dans ton profil, « Donner mon avis » : une idée, un problème ou un merci. La réponse s’affiche au même endroit."],
+  ["Un compteur d’utilisation, que tu peux couper", "L’appli compte les fonctions utilisées, sans nom ni position, pour savoir quoi améliorer. Pour refuser : Profil, Réglages, Compter mon utilisation."]
+ ],
  "80": [
   ["La fiche coulisse", "Alpinisme, escalade, cascade, sur téléphone : glisse la fiche vers le bas pour voir la carte, vers le haut pour la lire en plein écran."],
   ["Escalade : des listes mieux rangées", "Les voies sans cotation passent à la fin des listes."]

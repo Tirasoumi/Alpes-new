@@ -367,7 +367,7 @@ with sync_playwright() as p:
     for k in('act','vit','sav'):pg.click(f'#pm [data-r={k}]');ph(k);pg.click('#prb')
     pg.click('#cb')
   st('reglages',reg)
-  on=lambda k:pg.click(f'[data-k={k}]') if pg.get_attribute(f'[data-k={k}]','aria-pressed')!='true' else 0
+  on=lambda k:pg.evaluate(f"document.querySelector('[data-k={k}]').click()") if pg.get_attribute(f'[data-k={k}]','aria-pressed')!='true' else 0
   st('fonds',lambda:(pg.click('#op'),pg.wait_for_timeout(700),ph('fonds'),pg.click('#op')))
   st('pentes',lambda:(pg.click('#op'),pg.click('#sl'),pg.wait_for_timeout(500),ph('pentes'),pg.click('#op')))
   st('massifs',lambda:(pg.evaluate("document.querySelector('#mb').scrollIntoView({inline:'center'})"),pg.click('#mb'),pg.wait_for_timeout(500),ph('massifs'),pg.click('#mb'),pg.evaluate("document.querySelector('#sl').click()")))
@@ -379,10 +379,10 @@ with sync_playwright() as p:
   def ski():
     go(45.905,6.878,10);on('piste');pg.wait_for_timeout(2000);ph('stations');go(45.906,6.877,14);on('piste');pg.wait_for_timeout(2500);ph('pistes');tap(45.9101,6.8752);pg.wait_for_timeout(1500);pg.focus('.pc');pg.keyboard.press('ArrowRight');ph('piste');pg.click('#kl .cx');pg.wait_for_timeout(300)
     go(45.906,6.877,14);pg.wait_for_timeout(1000);tap(45.9055,6.8809);pg.wait_for_timeout(1500);ph('remontee');pg.click('#kl .cx')
-    pg.click('#td');pg.wait_for_timeout(9000);ph('3d-ski');pg.click('#td');pg.wait_for_timeout(800);pg.click('[data-k=piste]') if pg.get_attribute('[data-k=piste]','aria-pressed')=='true' else 0
+    pg.click('#td');pg.wait_for_timeout(9000);ph('3d-ski');pg.click('#td');pg.wait_for_timeout(800);pg.evaluate("document.querySelector('[data-k=piste]').click()") if pg.get_attribute('[data-k=piste]','aria-pressed')=='true' else 0
   st('ski',ski)
   def connus():
-    go(45.905,6.88,13);pg.click('[data-k=ski]');pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);ph('connu');pg.evaluate("document.querySelector('#sv').scrollTop=9999");ph('connu2');pg.click('#sy');pg.wait_for_timeout(600);ph('enregistre')
+    go(45.905,6.88,13);pg.evaluate("document.querySelector('[data-k=ski]').click()");pg.wait_for_timeout(1500);tap(45.905,6.89);pg.wait_for_timeout(2500);ph('connu');pg.evaluate("document.querySelector('#sv').scrollTop=9999");ph('connu2');pg.click('#sy');pg.wait_for_timeout(600);ph('enregistre')
     tap(45.9065,6.893);pg.wait_for_timeout(1500);pg.click('#se');pg.wait_for_timeout(1500);ph('trace');pg.click('#re');ph('trace-reglage');pg.evaluate('window.retour()');pg.wait_for_timeout(300);ph('apres-rq');pg.evaluate("localStorage.removeItem('alpes.route')")
   st('connus',connus)
   def points():

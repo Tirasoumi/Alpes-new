@@ -10,17 +10,22 @@ const readGpx=(text,file)=>{const x=new DOMParser().parseFromString(text,'applic
  ways.forEach((w,i)=>{w.name=w.name||base+(ways.length>1?' '+(i+1):'')||'Tracé importé'});
  const marks=all(x,'wpt').map(e=>({p:at(e),name:kid(e,'name').slice(0,80),note:(kid(e,'desc')||kid(e,'cmt')).slice(0,1000)})).filter(w=>w.p);
  return{ways,marks}};
-const importer=on=>{$('ig').hidden=!on;document.body.classList.toggle('imp',on);if(!on)gpxIn=null};
+const importer=on=>{if(on)MESURE.vu('gpx');$('ig').hidden=!on;document.body.classList.toggle('imp',on);if(!on)gpxIn=null};
 $('ik').append(...Object.entries(ACTS).map(([k,v])=>new Option(v.name,k)));
 $('mi').onclick=()=>{menu(false);if(full('routes'))return gate('routes');$('gi').value='';$('gi').click()};
-$('gi').onchange=async()=>{const f=$('gi').files[0];if(!f)return;let g;
+$('gi').onchange=()=>{const f=$('gi').files[0];if(f)lireGpx(f)};
+const lireGpx=async f=>{let g;
  if(f.size>25e6)return say('Ce fichier est trop gros (25 Mo au maximum).',7000);
  try{g=readGpx(await f.text(),f.name)}catch{return say(`« ${f.name} » n’est pas un fichier GPX lisible.`,7000)}
- const on=p=>ZONE.contains([p[0],p[1]])&&!nonChoisi(p),n=g.ways.length;g.ways=g.ways.filter(w=>w.pts.some(on));g.marks=g.marks.filter(m=>on(m.p));
+ await lireContours().catch(()=>{});const on=p=>ZONE.contains([p[0],p[1]])&&!nonChoisi(p),n=g.ways.length;g.ways=g.ways.filter(w=>w.pts.some(on));g.marks=g.marks.filter(m=>on(m.p));
  if(!g.ways.length)return n?say('Ce tracé est hors des pays que tu as choisis.',7000,['Choisir mes pays',()=>$('fcp').onclick()]):say('Ce fichier GPX ne contient aucun tracé.',7000);
- card(null);sheet(null,true);panel('');gpxIn=g;const one=g.ways.length===1,km=g.ways.reduce((t,w)=>t+long(w.pts),0)/1000,t=flat(g.ways[0].type),k=Object.keys(ACTS).find(k=>t&&(flat(ACTS[k].name)===t||k===t))||({hiking:'rando',walking:'rando',running:'trail','trail running':'trail',cycling:'route','road biking':'route','mountain biking':'vtt','gravel cycling':'gravel','backcountry skiing':'ski',mountaineering:'alpi'})[t]||(ACTS[store.get('activite')]?store.get('activite'):'rando');
+ card(null);sheet(null,true);panel('');gpxIn=g;const one=g.ways.length===1,km=g.ways.reduce((t,w)=>t+long(w.pts),0)/1000,t=flat(g.ways[0].type),k=Object.keys(ACTS).find(k=>t&&(flat(ACTS[k].name)===t||k===t))||({hiking:'rando',walking:'rando',running:'trail','trail running':'trail',cycling:'route','road biking':'route','mountain biking':'vtt','gravel cycling':'gravel','backcountry skiing':'ski',snowshoeing:'raq',raquette:'raq',mountaineering:'alpi'})[t]||(ACTS[store.get('activite')]?store.get('activite'):'rando');
  $('ii').textContent=(one?'':g.ways.length+' tracés · ')+nk.format(km)+' km';$('ia').hidden=!one;$('ia').value=one?g.ways[0].name:'';$('ik').value=k;pickF(usual(k),'if','iz');
  $('iw').hidden=!g.marks.length;$('ic').checked=true;$('iw').lastChild.textContent=g.marks.length>1?`Importer aussi les ${g.marks.length} points du fichier`:'Importer aussi le point du fichier';$('io').disabled=false;$('io').textContent='Importer';importer(true)};
+// Fichier touché dans une autre appli du téléphone (WhatsApp, mail, téléchargements), appli Android seulement
+const gpxRecu=f=>{if(!f)return say('Fichier illisible. Enregistre-le sur le téléphone, puis rouvre-le.',7000);
+ if(tracing)return say('Tu as un tracé en cours. Termine-le, puis ouvre à nouveau le fichier.',7000);if(full('routes'))return gate('routes',()=>lireGpx(f));
+ menu(false);seek(false);if(!$('gd').hidden)close();lireGpx(f)};
 $('ix').onclick=()=>importer(false);
 $('ig').onsubmit=async e=>{e.preventDefault();const g=gpxIn;if(!g||$('io').disabled)return;const again=()=>$('ig').requestSubmit(),wp=$('ic').checked&&!$('iw').hidden?g.marks.length:0;
  if(full('routes',g.ways.length))return gate('routes',again,`Ce fichier contient ${g.ways.length} tracé${g.ways.length>1?'s':''} : il dépasserait la limite.`);

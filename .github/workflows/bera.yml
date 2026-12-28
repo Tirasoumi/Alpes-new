@@ -1,0 +1,30 @@
+name: Bulletins d’avalanche
+# Copie les BERA officiels de Météo-France (robot/bera.mjs), que l'appli propose massif par massif. Il faut le secret METEOFRANCE_CLE (clé valable jusqu'au 28 décembre 2027).
+# Pour l'arrêter : onglet Actions, « Bulletins d’avalanche », menu « … », « Disable workflow ». L'appli garde alors les liens vers le site de Météo-France.
+on:
+  schedule:
+    # De novembre à juin, heure universelle. Les bulletins paraissent vers 16 h à Paris ; GitHub saute beaucoup de départs, d'où plusieurs essais. Ensuite, les corrections
+    - cron: '9,24,39,54 13-16 * 11,12,1-6 *'
+    - cron: '17 5,7,9,17-20 * 11,12,1-6 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bera
+  cancel-in-progress: false
+jobs:
+  copie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Sommaire précédent
+        run: git clone -q --depth 1 --branch bera "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/b" || mkdir "$RUNNER_TEMP/b"
+      - name: Copier les bulletins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          METEOFRANCE_CLE: ${{ secrets.METEOFRANCE_CLE }}
+        run: robot/bera.sh "$RUNNER_TEMP/b"

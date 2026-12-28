@@ -8,7 +8,7 @@
 // - une sortie ne prévient qu'une fois, dans les dix minutes, et un groupe dix fois par heure au plus.
 const PROJET = 'alpes-topo', BASE = `projects/${PROJET}/databases/(default)/documents`, API = 'https://firestore.googleapis.com/v1/';
 const DELAI = 10 * 60e3, PAR_HEURE = 10, APPAREILS = 5;
-const NOMS = { piste: 'ski de piste', ski: 'ski de rando', rando: 'à pied', trail: 'trail', alpi: 'alpinisme', route: 'vélo de route', gravel: 'gravel', vtt: 'VTT' };
+const NOMS = { piste: 'ski de piste', ski: 'ski de rando', rando: 'à pied', trail: 'trail', alpi: 'alpinisme', glace: 'cascade de glace', raq: 'raquettes', route: 'vélo de route', gravel: 'gravel', vtt: 'VTT' };
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 function doPost(e) {
@@ -85,7 +85,7 @@ function envoyer_(A, data) {
   if (!A.length) return { ok: true, n: 0 };
   const R = UrlFetchApp.fetchAll(A.map(a => ({
     url: `https://fcm.googleapis.com/v1/projects/${PROJET}/messages:send`, method: 'post', contentType: 'application/json', headers: moi_(), muteHttpExceptions: true,
-    payload: JSON.stringify({ message: { token: a.t, data, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
+    payload: JSON.stringify({ message: { token: a.t, data, android: { priority: 'high', ttl: '86400s' }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
   })));
   const partis = new Set(); let rate = 0;
   R.forEach((r, i) => {

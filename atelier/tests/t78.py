@@ -50,18 +50,18 @@ with sync_playwright() as p:
     egal('verrouillé : suivi jamais coupé, un seul à la fois',pg.evaluate('[__min,__W.size]'),[1,1]);[(pg.evaluate(envoi,q),pg.wait_for_timeout(80),pg.clock.run_for(5000)) for q in((45.4990,6.6704),(45.4979,6.67))];egal('verrouillé : arrivée affichée',pg.evaluate("[...__W.values()].map(w=>w[0].backgroundTitle)"),['Tu es arrivé']);pg.evaluate('window.setTimeout=()=>0');pg.clock.set_system_time(pg.evaluate('Date.now()+61000')/1000);pg.evaluate(envoi,(45.4979,6.67));pg.wait_for_timeout(100);egal('verrouillé : puis plus rien',pg.evaluate('__W.size'),0)
     cache(False);pg.evaluate("()=>{delete window.Native;delete window.Capacitor}");va(45.4999,6.6802);ouvre(bulletin(),False)
     # Le bouton du + suit le choix « ski » sous la recherche
-    pg.click('#kl .cx') if pg.is_visible('#kl .cx') else 0;pg.click('#rt');egal('ski choisi : dans le +',pg.is_visible('#ms'),True);pg.click('#rt');puce=pg.locator('#chips [data-k=piste]');puce.click();pg.wait_for_timeout(300);pg.click('#rt');egal('ski pas choisi : absent du +',pg.is_visible('#ms'),False);pg.click('#rt');puce.click();pg.wait_for_timeout(600)
+    pg.click('#kl .cx') if pg.is_visible('#kl .cx') else 0;pg.click('#rt');egal('ski choisi : dans le +',pg.is_visible('#ms'),True);pg.click('#rt');puce=pg.locator('#chips [data-k=piste]');puce.evaluate("e=>e.click()");pg.wait_for_timeout(300);pg.click('#rt');egal('ski pas choisi : absent du +',pg.is_visible('#ms'),False);pg.click('#rt');puce.evaluate("e=>e.click()");pg.wait_for_timeout(600)
     # Fiche d'une piste : un toucher lance le guidage jusqu'à son départ, sans aperçu
     M['b']=bulletin();va(45.4999,6.6802)
     def fiche(la,lo):
       pg.evaluate("localStorage['alpes.view']='[45.504,6.674,15]'");pg.reload();pg.wait_for_timeout(1500);import math
       px=lambda a,o:(256*2**15*(o+180)/360,256*2**15*(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2)
-      x,y=px(la,lo);x0,y0=px(45.504,6.674);pg.mouse.click(195+x-x0,400+y-y0);pg.wait_for_selector('#kl .aj');pg.wait_for_timeout(400);return kl()
-    dit('fiche de piste',fiche(45.504,6.672),'Bleuet','Se rendre au départ de cette piste');pg.screenshot(path=f'/tmp/essais/t78-fiche-{TH}.png')
-    pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('piste : guidage lancé',gui(),'Prends','Télésiège Alpha');egal('sans aperçu',pg.is_visible('#kl'),False);pg.clock.run_for(3000);egal('pas de faux « Guidage interrompu »','interrompu' in pg.inner_text('#msg'),False);pg.screenshot(path=f'/tmp/essais/t78-depart-{TH}.png');pg.click('#gui .cx')
-    M['b']=None;va(45.4999,6.6802);fiche(45.504,6.672);pg.click('#kl .aj');pg.wait_for_selector('#gui',state='visible');dit('ouvertures inconnues, dit',pg.inner_text('#msg'),'Ouvertures du jour inconnues');pg.click('#gui .cx')
-    M['b']=bulletin(('ALPHA','BETA'));fiche(45.504,6.672);pg.click('#kl .aj');pg.wait_for_function("kl.innerText.includes('Pas de trajet en ce moment')");egal('pas de trajet : pas de guidage',pg.is_visible('#gui'),False);pg.click('#kl .cx')
-    M['b']=bulletin();va(45.504,6.68);dit('fiche de remontée',fiche(45.504,6.68),'Se rendre au départ de cette remontée')
+      x,y=px(la,lo);x0,y0=px(45.504,6.674);pg.mouse.click(195+x-x0,400+y-y0);pg.wait_for_selector('#kl .se .bt');pg.wait_for_timeout(400);return kl()
+    dit('fiche de piste',fiche(45.504,6.672),'Bleuet','Se rendre au départ','Se rendre à l’arrivée','Voir toute la piste');pg.screenshot(path=f'/tmp/essais/t78-fiche-{TH}.png')
+    pg.click('#kl .se .bt');pg.wait_for_selector('#gui',state='visible');va(45.49995,6.68);dit('piste : guidage lancé',gui(),'Prends','Télésiège Alpha');egal('sans aperçu',pg.is_visible('#kl'),False);pg.clock.run_for(3000);egal('pas de faux « Guidage interrompu »','interrompu' in pg.inner_text('#msg'),False);pg.screenshot(path=f'/tmp/essais/t78-depart-{TH}.png');pg.click('#gui .cx')
+    M['b']=None;va(45.4999,6.6802);fiche(45.504,6.672);pg.click('#kl .se .bt');pg.wait_for_selector('#gui',state='visible');dit('ouvertures inconnues, dit',pg.inner_text('#msg'),'Ouvertures du jour inconnues');pg.click('#gui .cx')
+    M['b']=bulletin(('ALPHA','BETA'));fiche(45.504,6.672);pg.click('#kl .se .bt');pg.wait_for_function("kl.innerText.includes('Pas de trajet en ce moment')");egal('pas de trajet : pas de guidage',pg.is_visible('#gui'),False);pg.click('#kl .cx')
+    M['b']=bulletin();va(45.504,6.68);dit('fiche de remontée',fiche(45.504,6.68),'Se rendre au départ','Voir toute la remontée')
     pg.reload();pg.wait_for_timeout(1200);va(45.4999,6.6802);ouvre(bulletin(),False)
     c.clear_permissions();pg.click('#kl .bt');pg.wait_for_timeout(800);egal('position refusée',[pg.is_visible('#gui'),'a besoin de ta position' in pg.inner_text('#msg')],[False,True]);c.close()
   b.close()

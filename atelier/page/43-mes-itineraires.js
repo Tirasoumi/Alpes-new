@@ -1,22 +1,24 @@
 // ---------- Mes itinéraires ----------
 const r6=v=>Math.round(v*1e6)/1e6;
 // Fiche d'itinéraire. p : itinéraire enregistré ; sheet(null) : celui en cours de création ; close : ferme la fiche
-const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){spotAt(null);PR=null;if(was)trails();return}
- if(p){panel('');if(cur)card(null);document.body.classList.add('pin')}
- const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;
- fiche(p);
+let sureS=0;
+const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;sureS=0;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
+ if(p){if(p.known)MESURE.vu('con');panel('');if(cur)card(null);document.body.classList.add('pin')}
+ const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;$('sp').hidden=!!w||!user||!cloud?.publierTrace||lineOf(p).length<2;
+ fiche(p);$('sg').disabled=enLecture.has(p);
  carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
- $('si').textContent=e?`${nk.format(p.km||0)} km · ≈ ${clock(e.h)}`:`${nk.format(p.km||0)} km`;$('sj').textContent=(e?`D+ ${nf.format(e.u)} m · D− ${nf.format(e.n)} m · `:'')+ACTS[k].name;
+ const gros=(...L)=>$('si').replaceChildren(...L.map(([v,t])=>el('span',{},el('b',{},v),' ',el('small',{},t))));
+ gros([nk.format(p.km||0),'km'],...(e?[[nf.format(e.u),'m de montée'],[clock(e.h),'estimées']]:[]));$('sj').textContent=ACTS[k].name+(e?` · D− ${nf.format(e.n)} m`:'')+(w?'':` · ${folderOf(p)?.name||'Sans dossier'}`);$('sgo').hidden=!!w;
  $('sk').textContent=e?`${speeds(k,e)}.${e.mix?'':` ${ACTS[k].velo&&e.hs?`Hors descente : distance ${clock(e.hd)}, montée ${clock(e.hz)}, le plus long plus la moitié de l’autre. Descente ${clock(e.hs)}.`:`Distance ${clock(e.hd)}, dénivelé ${clock(e.hz)} : le plus long, plus la moitié de l’autre.`}`}`:'Altitudes absentes : ni profil ni temps estimé. ';
  if(e)$('sk').append(' ',el('button',{type:'button',className:'lk',onclick:()=>tune(k)},'Régler mes vitesses'));
- const G=gpsDe(p);if(G){$('si').textContent=`${nk.format(G.d/1000)} km · ${ENR.duree(G.dur)}`;$('sj').textContent=`D+ ${nf.format(G.u)} m · D− ${nf.format(G.n)} m · ${nomAct(p.act)}`;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
- trails();profile(p);$('sv').scrollTop=0;if(zoom)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,80],paddingBottomRight:[30,$('sv').offsetHeight+45],maxZoom:15})};
+ const G=gpsDe(p);$('svm').hidden=!G;$('svc').checked=!!G&&!cache(p);if(G){const s=p.act==='piste';gros(...(s?[[nk.format((G.ds||G.d)/1000),G.ds?'km skiés':'km'],[nf.format(ENR.skie(G)),'m de descente']]:[[nk.format(G.d/1000),'km'],[nf.format(G.u),'m de montée']]),[ENR.duree(G.dur),'au total']);$('sj').textContent=`${nomAct(p.act)}${s?'':` · D− ${nf.format(G.n)} m`} · ${folderOf(p)?.name||'Sans dossier'}`;$('sgo').hidden=true;$('sk').replaceChildren(lignes(ENR.chiffres(G,p.act,true)));$('se').hidden=true}
+ trails();profile(p);$('sv').scrollTop=0;TIV.mettre();if(zoom&&lineOf(p).length)map.fitBounds(L.latLngBounds(lineOf(p).map(q=>[q[0],q[1]])),{paddingTopLeft:[30,innerWidth<800?135:80],paddingBottomRight:[30,$('sv').offsetHeight+25],maxZoom:15})};
 $('sn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
 $('sv').oninput=$('sv').onchange=()=>{const p=look;if(p&&!p.known)$('sy').hidden=$('sn').value.trim()===p.name&&$('sf').value===keyOf(p)};
 // Profil altimétrique : le doigt (ou les flèches) parcourt le tracé, un repère suit sur la carte
 let PR=null,mark=null;
 const spotAt=q=>{mark?.remove();mark=null;if(!q)return;const e=el('div',{className:'cu'});mark=three?new maplibregl.Marker({element:e}).setLngLat([q[1],q[0]]).addTo(gl):L.marker([q[0],q[1]],{interactive:false,keyboard:false,zIndexOffset:900,icon:L.divIcon({className:'cu',iconSize:[18,18]})}).addTo(map)};
-const profile=p=>{spotAt(null);PR=null;const t=lineOf(p),box=$('pr'),ok=t.length>1&&t.every(q=>q[2]!=null);box.hidden=$('pl').hidden=$('ptq').hidden=!ok;$('ptc').checked=PENTE.on;$('ptl').hidden=!PENTE.on;if(!ok)return;
+const profile=p=>{spotAt(null);PR=null;const t=lineOf(p),box=$('pr'),ok=t.length>1&&t.every(q=>q[2]!=null);box.hidden=$('pl').hidden=$('ptq').hidden=!ok;$('ptc').checked=PENTE.on;$('ptl').hidden=!PENTE.on;if(!ok)return;const pm=PENTE.fin(p.act);$('ptl').querySelectorAll('span').forEach((e,i)=>e.textContent=['descente '+pm+' %','plat','montée '+pm+' %'][i]);$('ptl').lastChild.textContent=(pm===60||p.act==='raq'?'Pente de la trace, pas celle du versant, souvent plus raide. ':'')+'Moyenne sur 200 m : un ressaut court n’apparaît pas.';
  const D=[0],U=[0];let ref=t[0][2],up=0;for(let i=1;i<t.length;i++){D.push(D[i-1]+dist(t[i-1],t[i]));const z=t[i][2]-ref;if(z>=8){up+=z;ref=t[i][2]}else if(z<=-8)ref=t[i][2];U.push(up)}
  const W=Math.max(200,box.clientWidth),H=118,x0=44,x1=W-8,y0=10,y1=H-20,T=D[D.length-1]||1;let lo=Infinity,hi=-Infinity;for(const q of t){lo=Math.min(lo,q[2]);hi=Math.max(hi,q[2])}
  // Au moins 100 m d'amplitude, pour ne pas dramatiser un tracé plat ; graduations rondes
@@ -26,19 +28,22 @@ const profile=p=>{spotAt(null);PR=null;const t=lineOf(p),box=$('pr'),ok=t.length
  let g='';for(let z=Math.ceil(a/st)*st;z<=b;z+=st)g+=`<path d="M${x0} ${Y(z).toFixed(1)}H${x1}" stroke="var(--line)"/><text x="${x0-5}" y="${(Y(z)+4).toFixed(1)}" text-anchor="end">${nf.format(z)}</text>`;
  const kst=[.5,1,2,5,10,20,50,100,200,500].find(v=>T/1000/v<=5)||1000;for(let k=0;k<=T/1000;k+=kst){const x=X(k*1000);if(k===0||x<x1-30)g+=`<text x="${x.toFixed(1)}" y="${H-5}" text-anchor="${k?'middle':'start'}">${String(k).replace('.',',')}</text>`}
  // En couleur, une bande par pixel, coiffée d'un filet à la couleur du texte : les descentes raides restent lisibles la nuit
- const C=PENTE.on&&PENTE.teintes(t);let bandes='';if(C){let x=x0,y=Y(t[0][2]);for(const o of bins.values()){const i=o[2],X2=X(D[i]),Y2=Y(t[i][2]);if(X2>x)bandes+=`<path d="M${x.toFixed(1)} ${y1}V${y.toFixed(1)}L${(X2+.4).toFixed(1)} ${Y2.toFixed(1)}V${y1}Z" fill="${C[i]}"/>`;x=X2;y=Y2}}
+ const C=PENTE.on&&PENTE.teintes(t,p.act);let bandes='';if(C){let x=x0,y=Y(t[0][2]);for(const o of bins.values()){const i=o[2],X2=X(D[i]),Y2=Y(t[i][2]);if(X2>x)bandes+=`<path d="M${x.toFixed(1)} ${y1}V${y.toFixed(1)}L${(X2+.4).toFixed(1)} ${Y2.toFixed(1)}V${y1}Z" fill="${C[i]}"/>`;x=X2;y=Y2}}
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}<text x="${x1}" y="${H-5}" text-anchor="end">km</text>${bandes||`<path d="M${x0} ${y1}L${pts}L${x1} ${y1}Z" fill="var(--trace)" opacity=".16"/>`}<path d="M${pts}" fill="none" stroke="var(${bandes?'--ink':'--trace'})" stroke-width="2" stroke-linejoin="round"/><g id="pc1" visibility="hidden"><path d="M0 ${y0-4}V${y1}" stroke="var(--ink)"/><circle r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/></g></svg>`;
  PR={t,D,U,X,Y,x0,x1,T,W,i:-1};box.setAttribute('aria-valuemax',t.length-1);box.setAttribute('aria-valuenow',0);box.setAttribute('aria-valuetext','Départ');
  $('pl').textContent=`Glisse le doigt sur le profil pour le parcourir.`};
-const scrub=i=>{const P=PR;if(!P)return;const{t,D,U}=P;i=Math.max(0,Math.min(t.length-1,i));P.i=i;let a=i,b=i;while(a>0&&D[i]-D[a]<75)a--;while(b<t.length-1&&D[b]-D[i]<75)b++;const s=D[b]>D[a]?Math.round((t[b][2]-t[a][2])/(D[b]-D[a])*100):0;
+const scrub=i=>{const P=PR;if(!P)return;const{t,D,U}=P;i=Math.max(0,Math.min(t.length-1,i));P.i=i;let a=i,b=i;while(a>0&&D[i]-D[a]<100)a--;while(b<t.length-1&&D[b]-D[i]<100)b++;const s=D[b]>D[a]?Math.round((t[b][2]-t[a][2])/(D[b]-D[a])*100):0;
  const g=$('pc1');g.setAttribute('visibility','visible');g.setAttribute('transform',`translate(${P.X(D[i])} 0)`);g.lastChild.setAttribute('cy',P.Y(t[i][2]));
  const v=`km ${nk.format(D[i]/1000)} · ${nf.format(t[i][2])} m · D+ ${nf.format(U[i])} m · pente ${s>0?'+':s<0?'−':''}${Math.abs(s)} %`;$('pl').textContent=v;$('pr').setAttribute('aria-valuenow',i);$('pr').setAttribute('aria-valuetext',v);spotAt(t[i])};
 const near=e=>{const P=PR;if(!P)return;const b=$('pr').getBoundingClientRect(),d=((e.clientX-b.left)*P.W/b.width-P.x0)/(P.x1-P.x0)*P.T;let a=0,z=P.D.length-1;while(z-a>1){const m=(a+z)>>1;P.D[m]<d?a=m:z=m}scrub(Math.abs(P.D[a]-d)<Math.abs(P.D[z]-d)?a:z)};
 $('pr').addEventListener('pointerdown',e=>{try{$('pr').setPointerCapture(e.pointerId)}catch{}near(e)});$('pr').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')near(e)});
 $('pr').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];if(!k||!PR)return;e.preventDefault();scrub((PR.i<0?0:PR.i)+k*Math.max(1,Math.round(PR.t.length/60)))});
 $('ptl').querySelector('i').style.background=PENTE.fond;$('ptc').onchange=()=>{PENTE.poser($('ptc').checked);draw();trails();if(look)profile(look)};
-$('sc').onclick=()=>sheet(null,true);
-$('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false})}:{})}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim().replace(/\s+/g,' ')||p.name,dossier:d,maj:Date.now()}))return;
+$('svc').onchange=()=>{const p=look;if(!p)return;if($('svc').checked&&masked.has(keyOf(p))){for(const q of routes)if(q.id!==p.id&&keyOf(q)===keyOf(p))mask(q.id,true);mask(keyOf(p),false)}mask(p.id,!$('svc').checked);trails();shelf()};
+$('sc').onclick=()=>sheet(null,true);$('sgo').onclick=()=>ENR.partir(look);
+// Les autres parties d'un tracé interrompu suivent l'itinéraire gardé, tant que le compte peut les recevoir
+const avecSuites=(data,A)=>{if(!A?.length)return{};const t=JSON.stringify({...JSON.parse(data),autres:A.map(l=>l.map(q=>[r6(q[0]),r6(q[1])]))});return t.length<6e5?{data:t}:{}};
+$('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:uid(),...(w.nfo?{info:JSON.stringify({...w.nfo,wait:false,part:w.part||(w.autres?.length?`${nk.format(o.km)} km`:''),manque:w.manque})}:{}),...avecSuites(o.data,w.autres)}:o,d=picked('sf','sz');if(w&&full('routes'))return gate('routes',()=>$('sv').requestSubmit());if(d===null)return;if(!saveItem('routes',{...p,name:$('sn').value.trim().replace(/\s+/g,' ')||p.name,dossier:d,maj:Date.now()}))return;
  if(masked.has(d))mask(d,false);document.activeElement?.blur();sheet(null,true);lists();say(w?'Ajouté à tes itinéraires.':'Itinéraire enregistré.',3000)};
 // Enregistre le tracé avec le nom et le dossier choisis au départ, puis quitte l'édition
 $('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('routes')&&!local.routes.some(x=>x.id===rid))return gate('routes',$('rs').onclick);const t=track(),[up,dn]=t.every(v=>v[2]!=null)?climb(t):[null,null],d=folders.some(f=>f.id===dos)?dos:'',name=$('gn').value.trim()||`${ACTS[act].name} du ${new Date().toLocaleDateString('fr-FR')}`;
@@ -49,8 +54,8 @@ $('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('route
 const load=p=>{if(three)view3D(false);try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;blank();wps=o.wps;segs=o.segs;rid=p.id;dos=keyOf(p);act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';chg=false;$('gn').value=p.name;step=0;if(!tracing)trace(true);setMode('snap');lists();kind();draw();run();say('Maintiens un point pour le déplacer, plus longtemps sans bouger pour le supprimer. Touche le tracé pour ajouter une étape.',7000);
   map.fitBounds(L.latLngBounds(track().map(q=>[q[0],q[1]])),{paddingTopLeft:[30,Math.min(150,map.getSize().y*.2)],paddingBottomRight:[70,320],maxZoom:16})}catch{say('Cet itinéraire est illisible.',5000)}};
 $('se').onclick=()=>{const p=look;sheet(null,true);load(p)};
-$('sg').onclick=()=>gpx(look.name,[],[tk(look)]);
-let sureS=0;$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
+$('sg').onclick=()=>telecharger(look);$('sp').onclick=()=>TRA.partager(look);
+$('sd').onclick=()=>{if(Date.now()-sureS>4000){sureS=Date.now();$('sd').textContent=logOf(look).length?'Journal compris ?':'Confirmer ?';setTimeout(()=>$('sd').textContent='Supprimer',4000);return}
  sureS=0;const id=look.id;sheet(null,true);if(dropItem('routes',id)){draw();say('Itinéraire supprimé.',3000)}};
 map.on('zoomend',()=>document.body.classList.toggle('far2',map.getZoom()<11));document.body.classList.toggle('far2',map.getZoom()<11);
 

@@ -205,7 +205,7 @@ with sync_playwright() as p:
   Lb=lambda:pg.evaluate("[...document.querySelectorAll('.leaflet-marker-icon:is(.sst,.srm,.spi)')].map(e=>e.className.match(/sst|srm|spi/)[0]+':'+(e.querySelector('b')?.textContent||'-')).join(' | ')")
   go(45.905,6.878,10)
   pg.click('#fb');pg.click('#in');pg.wait_for_timeout(500);pg.click('[data-w=piste]');pg.click('#wo');pg.wait_for_timeout(400);pg.click('#cb')
-  go(45.906,6.877,14);pg.click('[data-k=piste]');pg.wait_for_timeout(2500);print(Lb());shot('s0')
+  go(45.906,6.877,14);pg.evaluate("document.querySelector('[data-k=piste]').click()");pg.wait_for_timeout(2500);print(Lb());shot('s0')
   tap(45.9101,6.8752);pg.wait_for_timeout(1500);print(K());shot('s1');print('vue',pg.evaluate("localStorage['alpes.view']"),'pâles',pg.locator('.leaflet-marker-icon.pale').count(),'débord',pg.evaluate("document.querySelector('#kl').scrollWidth-document.querySelector('#kl').clientWidth"))
   r=pg.evaluate("(()=>{const r=document.querySelector('.pc').getBoundingClientRect();return[r.x,r.y,r.width,r.height]})()");print('profil',r)
   T('touchStart',(r[0]+80,r[1]+50))

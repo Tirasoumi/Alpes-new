@@ -10,9 +10,9 @@ V=json.load(open(RAC+'/version.json'));NUM=V['version'];lu=lambda f:open(f,'rb')
 EMB={f:lu(f'{RAC}/{f}') for f in V['fichiers']};EMB['version.json']=lu(RAC+'/version.json');NEUF,APK82=lu('/tmp/essais/native.js'),lu(ICI+'/native-apk82.js');EMB['native.js']=APK82 # celui des téléphones d'aujourd'hui, avec son défaut
 MAP=b'<div id="map"></div>';assert EMB['index.html'].count(MAP)==1
 EMB['index.html']=EMB['index.html'].replace(MAP,b'<script src="native.js"></script>'+MAP)
-def site(n,page=None,natif=1):
+def site(n,page=None,natif=1,apk=1):
   F={f:lu(f'{RAC}/{f}') for f in V['fichiers']};F['index.html']=(page or (lambda s:s))(F['index.html'].replace(b'<title>',b'<!--v%d--><title>'%n,1))
-  F['version.json']=json.dumps({'version':n,'natif':natif,'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}'],'d':[f'Explication de la {k}, où trouver la nouveauté et ce qu’elle change pour toi.',f'Détail {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()},'blobs':{f:hashlib.sha1(b'blob %d\0'%len(o)+o).hexdigest() for f,o in F.items()}}).encode();return F
+  F['version.json']=json.dumps({'version':n,'natif':natif,'apk':{'niveau':apk,'mo':9.6,'t':['La position partagée, téléphone verrouillé','La nouvelle icône sur ton écran d’accueil']},'nouveautes':[{'v':k,'t':[f'Nouveauté de la {k}, <b>avec</b> une ligne assez longue pour passer à la suivante',f'Autre ajout de la {k}'],'d':[f'Explication de la {k}, où trouver la nouveauté et ce qu’elle change pour toi.',f'Détail {k}']} for k in range(n,NUM-3,-1)],'fichiers':{f:hashlib.sha256(o).hexdigest() for f,o in F.items()},'blobs':{f:hashlib.sha1(b'blob %d\0'%len(o)+o).hexdigest() for f,o in F.items()}}).encode();return F
 DATA='/data/user/0/fr.tirasoumi.alpestopo/files/'
 T={};S={}
 def neuf():T.clear();T.update(base='public',garde='',disque={})
@@ -21,7 +21,7 @@ def natif(source,g,m,o):
   if g=='WebView':
     if m=='getServerBasePath':return {'path':T['base']}
     if m=='persistServerBasePath':T['garde']=T['base'];return {}
-    T['base']=o['path'];source['page'].evaluate("setTimeout(()=>location.replace('https://localhost/'),150)");return {}
+    T['base']=o['path'];return {} # la page se recharge elle-même (PONT) : appeler la page depuis ici bloque les versions récentes de Playwright
   if g=='Filesystem':
     p=o['path']
     if m=='writeFile':
@@ -33,7 +33,7 @@ def natif(source,g,m,o):
       for k in [k for k in T['disque'] if k.startswith(DATA+p+'/')]:del T['disque'][k]
       return {}
   raise Exception(g+'.'+m)
-PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o)}}"""
+PONT="""if(location.hostname==='localhost'&&location.protocol==='https:'){window.androidBridge={};window.Capacitor={PluginHeaders:Object.entries({WebView:['getServerBasePath','setServerBasePath','setServerAssetPath','persistServerBasePath'],Filesystem:['writeFile','getUri','readdir','rmdir']}).map(([name,m])=>({name,methods:m.map(n=>({name:n,rtype:'promise'}))})),nativePromise:(g,m,o)=>window.__natif(g,m,o).then(r=>{if(/^setServer/.test(m))setTimeout(()=>location.replace('https://localhost/'),150);return r})}}"""
 TY={'html':'text/html','js':'text/javascript','css':'text/css','json':'application/json','webmanifest':'application/json','png':'image/png','woff2':'font/woff2'}
 def rt2(r):
   u=r.request.url.split('#')[0].split('?')[0]
@@ -128,6 +128,19 @@ with sync_playwright() as p:
   # Juste après une publication : version.json neuf, mais le site sert encore l'ancienne page
   pg=tel();F=site(NUM+1);neuve=F['index.html'];F['index.html']=lu(RAC+'/index.html');S.update(F=F,blobs={});regl(pg);pg.click('#mjb');attend(pg,f'La version {NUM+1} vient de sortir');egal('ancienne page servie, sans secours : rien installé',(T['disque'],T['base']),({},'public'))
   C.clear();S['blobs']={hashlib.sha1(b'blob %d\0'%len(neuve)+neuve).hexdigest():neuve};pg.click('#mjb');installee(pg);egal('ancienne page servie : la bonne vient de GitHub',(ver(pg),C['blob'],pg.err),(NUM+1,1,[]));pg.context.close()
+  # Nouvel APK sur le lien des amis
+  ouvre=lambda pg:pg.evaluate('window.__ouvert||[]')
+  for th in ('jour','nuit'):
+    S.update(F=site(NUM,apk=9),panne=False);pg=tel(th);pg.add_init_script("window.__ouvert=[];window.open=u=>{window.__ouvert.push(u);return null}");relance(pg);attend_pop(pg)
+    egal(th+' APK : titre',pg.inner_text('#mjh'),'Nouvelle APK à installer');egal(th+' APK : boutons',(pg.inner_text('#mjo'),pg.inner_text('#mjn')),('Télécharger','Plus tard'));dit(th+' APK : taille et consigne',pg.inner_text('#mjq').replace('\u00a0',' '),'9,6 Mo');dit(th+' APK : ne pas désinstaller',pg.inner_text('#mjq'),'Ne désinstalle pas');egal(th+' APK : ce qu’il apporte',pg.locator('#mjl li').count(),2);pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t57-{th}-nouvel-apk.png')
+    pg.set_viewport_size({'width':780,'height':360});pg.wait_for_timeout(200);egal(th+' APK : boutons visibles téléphone couché',pg.evaluate('mjo.getBoundingClientRect().bottom<=innerHeight-18'),True);pg.set_viewport_size({'width':390,'height':800})
+    egal(th+' APK : retour ferme',(pg.evaluate('retour()'),pop(pg),ouvre(pg)),(True,False,[]));relance(pg);pg.wait_for_timeout(4000);egal(th+' APK : pas répété tout de suite',pop(pg),False)
+    pg.evaluate("localStorage['alpes.maj.apk']=JSON.stringify({n:9,t:Date.now()-4*864e5})");relance(pg);attend_pop(pg);egal(th+' APK : rappelé après trois jours',pg.inner_text('#mjh'),'Nouvelle APK à installer');pg.click('#mjn')
+    regl(pg);dit(th+' APK : bouton des réglages',(pg.click('#mjb'),pg.wait_for_selector('#mjp',state='visible'),pg.inner_text('#mjh'))[2],'Nouvelle APK');pg.click('#mjo');egal(th+' APK : le lien des amis est ouvert',(ouvre(pg),pop(pg)),(['https://github.com/Tirasoumi/Alpes-new/raw/apk/GrosseCarte.apk'],False));dit(th+' APK : suite dite',T_(pg),'dans ton navigateur');egal(th+' APK : page sans erreur',pg.err,[])
+    # Une nouvelle page et un nouvel APK : la page d'abord, puis l'APK
+    pg.evaluate("localStorage.removeItem('alpes.maj.apk')");S['F']=site(NUM+1,apk=9);relance(pg);attend_pop(pg);egal(th+' page puis APK : page',pg.inner_text('#mjh'),'Nouvelle version !');pg.click('#mjo');installee(pg);egal(th+' page puis APK : installée',ver(pg),NUM+1);fermer(pg);relance(pg);attend_pop(pg);egal(th+' page puis APK : APK',pg.inner_text('#mjh'),'Nouvelle APK à installer')
+    # La nouvelle page a besoin de l'APK : seul l'APK est proposé, rien n'est installé à moitié
+    S['F']=site(NUM+2,natif=9,apk=9);pg.evaluate("localStorage.removeItem('alpes.maj.apk')");relance(pg);attend_pop(pg);egal(th+' APK obligatoire',pg.inner_text('#mjh'),'Nouvelle APK à installer');pg.click('#mjn');relance(pg);pg.wait_for_timeout(4000);egal(th+' APK obligatoire : pas répété',pop(pg),False);regl(pg);pg.click('#mjb');pg.wait_for_selector('#mjp',state='visible');egal(th+' APK obligatoire : proposé par le bouton',(pg.inner_text('#mjh'),ver(pg)),('Nouvelle APK à installer',NUM+1));pg.context.close()
   # Sur le site : la version, sans bouton
   c=b.new_context(viewport={'width':390,'height':800});pg=c.new_page();pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt);pg.goto('http://localhost:8124/index.html');pg.wait_for_function('window.pret');pg.click('#wl') if pg.is_visible('#wel') else 0;pg.click('#fb');pg.click('#pm [data-r=reg]');pg.wait_for_selector('#mjt');dit('site : version',T_(pg),'à chaque ouverture');egal('site : pas de bouton',pg.is_visible('#mjb'),False)
   pg.locator('#mjt').scroll_into_view_if_needed();pg.screenshot(path=f'{OUT}/t57-site.png')

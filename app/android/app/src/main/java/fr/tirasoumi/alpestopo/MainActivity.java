@@ -8,10 +8,16 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    // Vrai si Android rouvre l'appli qu'il avait fermée : la demande de départ a déjà été traitée (Appareil)
+    static boolean reprise;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        reprise = savedInstanceState != null;
         registerPlugin(Appareil.class);
         registerPlugin(Partage.class);
+        registerPlugin(Barometre.class);
+        registerPlugin(Sante.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Bouton retour : ferme d'abord ce qui est ouvert dans la page, puis met l'appli en arrière-plan

@@ -6,11 +6,11 @@ MOCK=MOCK.replace("uid:'u'","uid:localStorage.getItem('zMoi')||'u'")+"""
 const ici=f=>async(...a)=>{if(localStorage.getItem('zPanne'))throw{code:'unavailable'};return f(...a)};
 Object.assign(window.Cloud,{profil:async()=>lire().prof[moi()]||null,maPhoto:async()=>B(lire().ph[moi()]),moderateur:async()=>false,
 mesGroupes:ici(async()=>Object.entries(lire().G).filter(([,g])=>g.m[moi()]).map(([id,g])=>({id,nom:g.nom}))),
-creerGroupe:ici(async(nom,s,a)=>{const d=lire(),id='g'+Object.keys(d.G).length;d.G[id]={nom,u:moi(),code:code(),sj:[s],vit:true,m:{[moi()]:{a,p:d.ph[moi()]||null,le:Date.now()}}};S(d);return id}),
+creerGroupe:ici(async(nom,s,a)=>{const d=lire(),id='g'+Object.keys(d.G).length;d.G[id]={nom,u:moi(),code:code(),sj:[s],vit:false,ch:{k:[]},m:{[moi()]:{a,p:d.ph[moi()]||null,le:Date.now()}}};S(d);return id}),
 chercherCode:ici(async c=>{const e=Object.entries(lire().G).find(([,g])=>g.code===c);return e?{id:e[0],nom:e[1].nom,code:c}:null}),
 rejoindre:ici(async(i,a)=>{const d=lire(),g=d.G[i.id];if(!g||g.code!==i.code||Object.keys(g.m).length>=12)non();g.m[moi()]={a,p:d.ph[moi()]||null,le:Date.now()};S(d)}),
 suivreGroupe:(id,n,perdu,f)=>{if(localStorage.getItem('zPanne')){setTimeout(f,50);return()=>{}}const g=()=>{const v=lire().G[id];if(!v||!v.m[moi()])return perdu();n({...v,id,moi:moi(),membres:Object.entries(v.m).map(([u,m])=>({u,a:m.a,p:B(m.p),le:m.le})).sort((a,b)=>a.le-b.le)})};ab.add(g);window.__ecoutes=ab;setTimeout(g,60);return()=>ab.delete(g)},
-oublierGroupe:async()=>{},reglerGroupe:ici(async(G,v)=>{const d=lire();Object.assign(d.G[G.id],v);S(d)}),renouveler:ici(async G=>{const d=lire();d.G[G.id].code=code();S(d)}),
+oublierGroupe:async()=>{},reglerGroupe:ici(async(G,v)=>{const d=lire();Object.assign(d.G[G.id],v);S(d)}),choisirDefis:ici(async(G,k)=>{const d=lire();Object.assign(d.G[G.id],{ch:{k,u:moi(),le:Date.now()},vit:k.includes('v')||k.includes('t')});S(d)}),renouveler:ici(async G=>{const d=lire();d.G[G.id].code=code();S(d)}),
 retirer:ici(async(G,u)=>{const d=lire();delete d.G[G.id].m[u];d.G[G.id].code=code();S(d)}),supprimerGroupe:ici(async g=>{const d=lire();delete d.G[g];S(d)}),
 quitter:ici(async g=>{const d=lire(),v=d.G[g];delete v.m[moi()];const k=Object.entries(v.m).sort((a,b)=>a[1].le-b[1].le)[0];if(!k)delete d.G[g];else if(v.u===moi())v.u=k[0];S(d)}),
 changerFiche:ici(async(a,r,p)=>{const d=lire();d.prof[moi()]={n:0,...d.prof[moi()],pseudo:a,regl:r};d.ph[moi()]=o(p);window.__photo=p?.length;for(const g of Object.values(d.G))if(g.m[moi()])Object.assign(g.m[moi()],{a,p:o(p)});S(d)})})})();

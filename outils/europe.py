@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refait atelier/lib/europe.json et complète l'Italie et l'Espagne de frontieres.json.
+"""Refait europe.json (lu à la demande par l'appli) et complète l'Italie et l'Espagne de frontieres.json.
 
 Contours : Natural Earth (domaine public), par le paquet npm world-atlas.
     npm pack world-atlas && tar xf world-atlas-*.tgz
@@ -91,4 +91,4 @@ def serre(R): # chaque point en écart avec le précédent, en millièmes de deg
   return o
 eu={k:[v[0],serre(v[1]),*([serre(dedans[k])] if k in dedans else [])] for k,v in eu.items()}
 for n,d in(('frontieres',new),('europe',eu)):
-  open(D+n+'.json','w').write(S(d));print(n,len(S(d)),len(gzip.compress(S(d).encode())),{k:sum(map(len,v[1] if n=='europe' else v)) for k,v in d.items()})
+  open(('' if n=='europe' else D)+n+'.json','w').write(S(d));print(n,len(S(d)),len(gzip.compress(S(d).encode())),{k:sum(map(len,v[1] if n=='europe' else v)) for k,v in d.items()})

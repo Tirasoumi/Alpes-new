@@ -12,10 +12,11 @@ const G='GEOGRAPHICALGRIDSYSTEMS.';
 const ignMix=wmts(G+'MAPS','jpeg',1),ign25=wmts(G+'MAPS.SCAN25TOUR','jpeg',1);
 const chMix=swiss('ch.swisstopo.pixelkarte-farbe'),ch25=swiss('ch.swisstopo.pixelkarte-farbe-pk25.noscale');
 // 1/25 000 à partir du zoom 14 ; en dézoomant, les cartes multi-échelles prennent le relais (1/100 000, 1/250 000…).
+// `relief` : en 3D, le 1/25 000 seul, réduit au loin. Sinon la carte change de dessin entre le premier plan et l'horizon.
 const MAPS={
  it:{max:16,credit:'© OpenTopoMap (CC-BY-SA), OpenStreetMap',url:c=>topo(c)},
- fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c)},
- ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c)}};
+ fr:{max:16,credit:'© IGN',url:c=>(c.z>=14?ign25:ignMix)(c),relief:ign25},
+ ch:{max:16,credit:'© swisstopo',url:c=>(c.z>=14?ch25:chMix)(c),relief:ch25}};
 // Vue satellite : photos aériennes nationales ; images Sentinel-2 en Italie, faute de service libre plus précis
 const SAT={
  it:{max:14,credit:'Sentinel-2 cloudless par EOX (Copernicus 2020)',url:c=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${c.z}/${c.y}/${c.x}.jpg`},
@@ -49,17 +50,20 @@ const PAYS={
  eu:{nom:'Autres pays',ou:[4384,2878],o:{topo:{...OTM,n:'Carte du pays',g:'carte',dit:()=>'OpenTopoMap'},otm:{...OTM,n:'OpenTopoMap',g:'carte'},sat:{...SAT.it,n:'Satellite d’été',g:'ete',dit:()=>'Satellite Sentinel-2'}}}};
 // ---------- Mes pays ----------
 // Seuls les pays choisis s'affichent. Les quatre premiers ont un contour précis et leurs propres cartes ; les autres (« eu ») partagent les mêmes fonds et passent dessous
-const EUROPE=/*EUROPE*/,NOMS={fr:'France',ch:'Suisse',it:'Italie',es:'Espagne et Andorre',...Object.fromEntries(Object.entries(EUROPE).map(([c,[n]])=>[c,n]))};
+const AUTRES=/*EUROPE*/,NOMS={fr:'France',ch:'Suisse',it:'Italie',es:'Espagne et Andorre',...AUTRES.noms};
 let mesPays=['fr','ch','it','es'];try{const o=JSON.parse(store.get('pays')).filter(c=>NOMS[c]);if(o.length)mesPays=o}catch{}
-const deplie=l=>{const r=[];for(let i=0,x=0,y=0;i<l.length;i+=2)r.push(norm([(x+=l[i])/1000,(y+=l[i+1])/1000]));return r}; // écarts en millièmes de degré, voir outils/europe.py
-const TRACES=new Map(),traceDe=c=>{if(!EUROPE[c])return SHAPES[c];if(!TRACES.has(c))TRACES.set(c,EUROPE[c][1].map(deplie));return TRACES.get(c)};
-const autresPays=()=>mesPays.filter(c=>EUROPE[c]),contourEu=()=>{SHAPES.eu=autresPays().flatMap(traceDe);SHAPES.raide=mesPays.filter(c=>c!=='fr'&&c!=='ch').flatMap(traceDe)};contourEu();
-// Les cartes nationales s'arrêtent un peu avant la frontière : au-delà, elles sont blanches. Andorre n'est pas sur les cartes espagnoles
-for(const c in NATIO)SHAPES['eu-'+c]=EUROPE[c][2]?EUROPE[c][2].map(deplie):traceDe(c);
+// Les contours des autres pays viennent de europe.json, lu seulement quand il sert. Ceux des pays choisis sont gardés sur l'appareil pour l'ouverture suivante
+let EUROPE={},tousLus=null;try{const o=JSON.parse(store.get('contours'));if(o.v===AUTRES.v)EUROPE=o.c}catch{}
+const TRACES=new Map(),traceDe=c=>{if(!AUTRES.noms[c])return SHAPES[c];if(!EUROPE[c])return[];if(!TRACES.has(c))TRACES.set(c,EUROPE[c][1].map(r=>deplie(r)));return TRACES.get(c)};
+const autresPays=()=>mesPays.filter(c=>EUROPE[c]);
+// Les cartes nationales s'arrêtent un peu avant la frontière : au-delà, elles sont blanches
+const contourEu=()=>{const A=autresPays();store.set('contours',A.length?JSON.stringify({v:AUTRES.v,c:Object.fromEntries(A.map(c=>[c,EUROPE[c]]))}):'');SHAPES.eu=A.flatMap(traceDe);SHAPES.raide=mesPays.filter(c=>c!=='fr'&&c!=='ch').flatMap(traceDe);for(const c of A)if(NATIO[c])SHAPES['eu-'+c]=EUROPE[c][2]?EUROPE[c][2].map(r=>deplie(r)):traceDe(c)};contourEu();
+const lireContours=()=>tousLus||=(async()=>{for(const u of['europe.json','https://tirasoumi.github.io/Alpes-new/europe.json'])try{const r=await fetch(u,{signal:AbortSignal.timeout(20000)}),o=r.ok&&await r.json();if(o?.at){EUROPE=o;return}}catch{}throw new Error('contours')})().catch(e=>{tousLus=null;throw e});
+// Andorre n'est pas sur les cartes espagnoles
 SHAPES.ad=[deplie([1654,42491,4,2,3,-3,14,-4,12,0,23,13,6,27,10,21,12,8,1,2,9,7,7,2,14,0,-15,13,-37,13,9,16,-3,6,-115,9,-8,2,-2,2,-55,26,-9,-4,-5,2,-6,-2,-4,-4,-41,0,0,-5,-7,-5,-2,-4,3,-1,-1,-4,7,-11,-1,-2,-8,-7,-4,0,-8,-4,-15,1,-12,-4,-10,-8,-7,-23,10,-5,-17,-19,-4,-14,4,-5,21,2,15,-9,2,-12,-15,-9,-24,-6,-3,-4,32,-36,2,-13,13,-7,70,-5,18,10,10,10,61,6,33,11,13,28])];
 const affiches=()=>Object.keys(PAYS).filter(c=>c==='eu'?SHAPES.eu.length:mesPays.includes(c));
 // Rectangle autour d'un ou de plusieurs pays
-const autour=C=>{const X=[],Y=[];for(const c of C)for(const r of traceDe(c))for(const[x,y]of r){X.push(x);Y.push(y)}const m=(T,f)=>T.reduce((a,b)=>f(a,b));return L.latLngBounds([latOf(m(Y,Math.max)),lngOf(m(X,Math.min))],[latOf(m(Y,Math.min)),lngOf(m(X,Math.max))])};
+const autour=C=>{const X=[],Y=[];if(!C.some(c=>traceDe(c).length))return L.latLngBounds(PARTAGE.EUROPE.slice(0,2),PARTAGE.EUROPE.slice(2));for(const c of C)for(const r of traceDe(c))for(const[x,y]of r){X.push(x);Y.push(y)}const m=(T,f)=>T.reduce((a,b)=>f(a,b));return L.latLngBounds([latOf(m(Y,Math.max)),lngOf(m(X,Math.min))],[latOf(m(Y,Math.min)),lngOf(m(X,Math.max))])};
 // ---------- Calculs en arrière-plan ----------
 // Deux ou trois fils ; les tuiles voisines vont au même fil, qui garde en mémoire les images sources.
 let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return POOL=[];
@@ -67,7 +71,7 @@ let POOL=null,jobId=0;const pool=()=>{if(POOL)return POOL;if(typeof Worker==='un
   w.onmessage=({data:d})=>{const j=J.get(d.id);J.delete(d.id);if(!j)d.bmp?.close();else d.err?j.ko(new Error(d.err)):j.ok(d)};w.onerror=()=>{for(const j of J.values())j.ko(new Error('calcul'));J.clear()};return w})}catch{POOL=[]}return POOL};
 const calc=(kind,c,o={},signal)=>{const P=pool();if(!P.length)return tuile(kind,c,o,signal);const k=Math.max(0,c.z-12),w=P[((c.x>>k)+(c.y>>k)*2)%P.length],id=++jobId;
  return new Promise((ok,ko)=>{if(signal?.aborted)return ko(new DOMException('','AbortError'));w.jobs.set(id,{ok,ko});w.postMessage({id,kind,c:{z:c.z,x:c.x,y:c.y},o});signal?.addEventListener('abort',()=>{if(!w.jobs.delete(id))return;w.postMessage({stop:id});ko(new DOMException('','AbortError'))},{once:true})})};
-const travail=(kind,o)=>{const P=pool();if(!P.length)return hors(o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
+const travail=(kind,o)=>{const P=pool();if(!P.length)return TRAVAUX[kind](o);const w=P[P.length-1],id=++jobId;return new Promise((ok,ko)=>{w.jobs.set(id,{ok:d=>ok(d.out),ko});w.postMessage({id,kind,o})})};
 setTimeout(()=>{const f=()=>POOL?.length?POOL[0].postMessage({kind:'menage'}):menage().catch(()=>{});window.requestIdleCallback?requestIdleCallback(f):f()},25000);
 const DAYS=new Map();
 const neigeO=fresh=>({n:three||devicePixelRatio>1.4?2:1,d3:three,fresh}),dayKey=(c,fresh)=>[fresh,c.z,c.x,c.y].join('/');
@@ -86,28 +90,31 @@ const topo=c=>`https://${'abc'[(c.x+c.y)%3]}.tile.opentopomap.org/${c.z}/${c.x}/
 
 // Un serveur qui échoue six fois de suite est laissé de côté une minute : on passe tout de suite à la carte de secours
 const PANNES=new Map(),enPanne=u=>{const p=PANNES.get(u);return p?.n>5&&Date.now()-p.t<6e4},panne=(u,ok)=>{if(ok)PANNES.delete(u);else PANNES.set(u,{n:(PANNES.get(u)?.n||0)+1,t:Date.now()})};
+// Les tuiles qui n'ont pas pu se charger sont redemandées au retour du réseau, et de temps en temps tant qu'il en manque (télécabine, fond de vallon)
 let bad=0;const CREDITS=new Set(),credit=t=>{if(!CREDITS.has(t)){CREDITS.add(t);map.attributionControl.addAttribution(t)}};
+const MANQUE=new Map(),RESEAU='Pas de réseau : les cartes ne peuvent pas se charger.',reprise=()=>{const L=[...MANQUE];MANQUE.clear();for(const[t,f]of L)if(t.isConnected)f()},arrivee=t=>{MANQUE.delete(t);if(bad){bad=0;if($('msg').firstChild?.textContent===RESEAU||$('msg').textContent.startsWith('Les cartes IGN ne se chargent pas'))say('')}};
+addEventListener('online',()=>setTimeout(reprise,300));setInterval(()=>{if(MANQUE.size&&!document.hidden&&navigator.onLine!==false)reprise()},15000);
+const rate6=()=>{if(++bad===6)say(navigator.onLine===false?RESEAU:'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.')};
 const Clipped=L.GridLayer.extend({
  onAdd(m){if(!this.stops){this.stops=new Map();this.on('tileunload',e=>{this.stops.get(e.tile)?.abort();this.stops.delete(e.tile)})}return L.GridLayer.prototype.onAdd.call(this,m)},
  createTile(c,done){const o=this.options,rs=SHAPES[o.shape];let how=rs?cover(rs,c):o.shape==='*'&&!touche(c)?'none':'full';if(c.z<(o.min||0)||o.sous?.some(s=>c.z>=(s.min||0)&&cover(SHAPES[s.shape],c)==='full'))how='none'; // rien à demander si une autre carte recouvre tout
  if(how==='none'){const t=document.createElement('i');setTimeout(()=>done(null,t));return t}
  if(o.paint){const t=document.createElement('canvas'),a=new AbortController();t.width=t.height=1;this.stops.set(t,a);
-  Promise.resolve().then(()=>o.paint(c,a.signal)).then(im=>{t.width=t.height=im.width||256;const g=t.getContext('2d');if(how==='edge'){g.scale(t.width/256,t.width/256);clip(g,rs,c);g.setTransform(1,0,0,1,0,0)}g.drawImage(im,0,0);im.close?.();done(null,t)}).catch(e=>{if(!a.signal.aborted)done(new Error('tuile'),t)});return t}
+  const peins=()=>Promise.resolve().then(()=>o.paint(c,a.signal)).then(im=>{t.width=t.height=im.width||256;const g=t.getContext('2d');if(how==='edge'){g.scale(t.width/256,t.width/256);clip(g,rs,c);g.setTransform(1,0,0,1,0,0)}g.drawImage(im,0,0);im.close?.();arrivee(t);done(null,t)}).catch(e=>{if(!a.signal.aborted){MANQUE.set(t,peins);done(new Error('tuile'),t)}});peins();return t}
  const img=new Image(),t=how==='full'?img:document.createElement('canvas');img.decoding='async';img.alt='';
  const lent=o.url(c).startsWith('https://data.geopf.fr/')&&setTimeout(()=>{const j=new Image();j.onload=()=>{if(!img.naturalWidth&&!img.secours)img.src=j.src};j.src=o.url(c)+'&essai=2'},1500); // tuile IGN qui traîne : on la redemande
- let fini=false,suite=[...o.secours||[]];const echec=()=>{if(fini)return;clearTimeout(lent);clearTimeout(muet);const s=suite.shift();
-  if(!s){fini=true;if(t===img)img.removeAttribute('src');return done(new Error('tuile'),t)}
+ let fini,suite,muet;const va=()=>{fini=false;suite=[...o.secours||[]];img.secours=false;clearTimeout(muet);if(suite.length&&enPanne(o.url)){img.secours=true;setTimeout(echec)}else{muet=o.quiet?0:setTimeout(attente,12000);img.src=o.url(c)}};
+ const rien=()=>{fini=true;if(t===img)img.removeAttribute('src');MANQUE.set(t,va);done(new Error('tuile'),t)};
+ const echec=()=>{if(fini)return;clearTimeout(lent);clearTimeout(muet);if(!o.quiet&&!img.secours&&(o.shape==='fr'||navigator.onLine===false))rate6();const s=suite.shift();if(!s)return rien();
   if(!img.secours&&navigator.onLine!==false)panne(o.url);img.secours=true;credit(s.credit); // carte nationale en panne : la suivante prend sa place
-  if(o.shape==='fr'&&++bad===6)say(navigator.onLine===false?'Pas de réseau : les cartes ne peuvent pas se charger.':'Les cartes IGN ne se chargent pas. Vérifie le réseau, ou la clé IGN dans les réglages.');
   if(c.z<=s.max){muet=setTimeout(attente,12000);img.src=s.url(c)}else assemble([[null,s.url,s.max]],c).then(k=>{if(k.miss)throw 0;k.toBlob(b=>{const u=URL.createObjectURL(b);img.adieu=u;img.src=u})}).catch(echec)};
- const attente=()=>{if(!img.naturalWidth&&t.isConnected)echec()};let muet=o.quiet?0:setTimeout(attente,12000); // serveur muet
- img.onload=()=>{if(fini)return;fini=true;if(!img.secours)panne(o.url,true);clearTimeout(lent);clearTimeout(muet);if(img.adieu)URL.revokeObjectURL(img.adieu);if(t!==img){t.width=t.height=256;const g=t.getContext('2d');clip(g,rs,c);g.drawImage(img,0,0,256,256)}if(o.shape==='fr'&&!o.quiet&&!img.secours&&bad){bad=0;say('')}done(null,t)};
- img.onerror=echec;
- if(suite.length&&enPanne(o.url)){img.secours=true;setTimeout(echec)}else img.src=o.url(c);return t}});
+ const attente=()=>{if(!img.naturalWidth&&t.isConnected)echec()}; // serveur muet
+ img.onload=()=>{if(fini)return;fini=true;if(!img.secours)panne(o.url,true);clearTimeout(lent);clearTimeout(muet);if(img.adieu)URL.revokeObjectURL(img.adieu);if(t!==img){t.width=t.height=256;const g=t.getContext('2d');clip(g,rs,c);g.drawImage(img,0,0,256,256)}if(img.secours&&!o.quiet)MANQUE.delete(t);else arrivee(t);done(null,t)};
+ img.onerror=echec;va();return t}});
 // Messages temporaires. Balayé du doigt, un message part ; le même (aux chiffres près) ne revient pas avant deux minutes
 const TU=new Map(),genre=s=>String(s).replace(/\d+/g,'#');let mt;const say=(s,ms,go)=>{if(s&&!go&&TU.get(genre(s))>Date.now())return;clearTimeout(mt);$('msg').style.cssText='';$('msg').textContent=s;if(go){const b=document.createElement('button');b.type='button';b.textContent=go[0];b.onclick=()=>{say('');go[1]()};$('msg').append(b)}$('msg').hidden=!s;if(ms)mt=setTimeout(()=>say(''),ms)};
-{const m=$('msg');let g=null;const fin=e=>{if(!g||e.pointerId!==g.id)return;const{dx,dy,x}=g,t=Date.now()-g.t,v=Math.abs(x?dx:dy)/Math.max(t,1);g=null;if(!m.hidden&&(Math.abs(dx)>70||dy<-40||v>.5&&(Math.abs(dx)>25||dy<-18))&&e.type==='pointerup'){TU.set(genre(m.firstChild?.textContent||''),Date.now()+12e4);m.style.transition='transform .16s ease-in,opacity .16s';m.style.transform=x?`translateX(${dx<0?-110:110}%)`:'translateY(-160%)';m.style.opacity=0;clearTimeout(mt);mt=setTimeout(()=>say(''),170)}else{m.style.transition='transform .16s,opacity .16s';m.style.transform='';m.style.opacity=''}};
+{const m=$('msg');let g=null;const fin=e=>{if(!g||e.pointerId!==g.id)return;const{dx,dy,x}=g,t=Date.now()-g.t,v=Math.abs(x?dx:dy)/Math.max(t,1);g=null;if(!m.hidden&&(Math.abs(dx)>70||Math.abs(dy)>40||v>.5&&(Math.abs(dx)>25||Math.abs(dy)>18))&&e.type==='pointerup'){TU.set(genre(m.firstChild?.textContent||''),Date.now()+12e4);m.style.transition='transform .16s ease-in,opacity .16s';m.style.transform=x?`translateX(${dx<0?-110:110}%)`:`translateY(${dy<0?-160:160}%)`;m.style.opacity=0;clearTimeout(mt);mt=setTimeout(()=>say(''),170)}else{m.style.transition='transform .16s,opacity .16s';m.style.transform='';m.style.opacity=''}};
  m.addEventListener('pointerdown',e=>{if(e.button||g)return;g={id:e.pointerId,X:e.clientX,Y:e.clientY,dx:0,dy:0,t:Date.now(),x:true,on:false};m.style.transition='none'});
- m.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.X,dy=e.clientY-g.Y;if(!g.on){if(Math.hypot(dx,dy)<8)return;g.on=true;g.x=Math.abs(dx)>=Math.abs(dy);try{m.setPointerCapture(e.pointerId)}catch{}}g.dx=g.x?dx:0;g.dy=g.x?0:Math.min(dy,0);m.style.transform=g.x?`translateX(${dx}px)`:`translateY(${g.dy}px)`;m.style.opacity=Math.max(.35,1-Math.abs(g.x?dx:g.dy*2)/260)});
+ m.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.X,dy=e.clientY-g.Y;if(!g.on){if(Math.hypot(dx,dy)<8)return;g.on=true;g.x=Math.abs(dx)>=Math.abs(dy);try{m.setPointerCapture(e.pointerId)}catch{}}g.dx=g.x?dx:0;g.dy=g.x?0:dy;m.style.transform=g.x?`translateX(${dx}px)`:`translateY(${g.dy}px)`;m.style.opacity=Math.max(.35,1-Math.abs(g.x?dx:g.dy)/260)});
  for(const t of['pointerup','pointercancel'])m.addEventListener(t,fin)}
 

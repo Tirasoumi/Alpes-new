@@ -4,7 +4,7 @@ ICI=os.path.dirname(os.path.abspath(__file__))
 from dessins import *
 import re
 # Pleines : la montagne (activités, refuges, remontées, équipements) et les boutons de la carte
-USAGE=[k for k in I if k not in('velo','ajouter','recherche','itineraires','enregistrer','importer','nouveau','carte','profil','auto','soleil','lune','activites','sauvegardes','vitesses','sorties','records','avalanche','livre','cotations','reglages')]
+USAGE=[k for k in I if k not in('velo','ajouter','recherche','itineraires','enregistrer','importer','nouveau','carte','profil','auto','soleil','lune','activites','sauvegardes','vitesses','sorties','records','livre','cotations','reglages')]
 out=[]
 for k in USAGE:
     d=I[k][1]('a-'+k)
@@ -14,7 +14,7 @@ for k in USAGE:
 import json
 T=json.load(open(os.path.join(ICI,'trait.json')))
 # Au trait : les menus seulement. Tout le reste est plein
-MENUS='recherche itineraires enregistrer importer nouveau carte profil auto soleil lune activites sauvegardes vitesses sorties horaire avalanche livre cotations reglages refuge groupe pentes telesiege repas ski'.split()
+MENUS='recherche itineraires enregistrer importer nouveau carte profil auto soleil lune activites sauvegardes vitesses sorties horaire avalanche livre cotations reglages refuge groupe pentes telesiege repas ski avis suivi'.split()
 for k in MENUS:
     d=T.get(k)
     if d:
