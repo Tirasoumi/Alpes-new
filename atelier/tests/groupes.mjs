@@ -81,6 +81,15 @@ const seul = await oui('groupe seul', C.zoe.creerGroupe('Solo', sejour, 'zoe'));
     await r({ pr: 'tous' }); const s = await C[autre].ecrireSortie(h, null, v, '{"segs":[]}'); await r({ pr: 'ad' }); await o('proposer quand c’est réservé', c.ecrireSortie(h, null, v)); await o('corriger la sortie d’un autre', c.ecrireSortie(h, s, { ...v, pre: 'Note' }, '{"segs":[1]}')); await o('annuler la sortie d’un autre', c.annulerSortie(h, s, 'non')); await o('effacer la sortie d’un autre', c.effacerSortie(h, s));
     await o('archiver', r({ arc: true })); await o('rétablir', r({ arc: false })); const t = await o('partager un itinéraire', c.publierTrace(h, { nom: 'I', act: 'rando', km: 1, up: null, dn: null }, '{}')); await o('retirer l’itinéraire', (u === 'roi' ? C.aide : C.roi).effacerTrace(h, t));
     await o('retirer un membre', c.retirer(await vu(), autre)); }
+  // Les itinéraires d'une personne partent avec elle, dans le même envoi : si son départ échoue, ils restent
+  { await compte('part'); const I = { nom: 'I', act: 'rando', km: 1, up: null, dn: null }, T = async () => (await getDocs(collection(D.roi, 'groupes', h, 'traces'))).size, admin = async ad => env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), 'groupes', h), { ad })), brut = async (u, f) => env.withSecurityRulesDisabled(c => updateDoc(doc(c.firestore(), 'groupes', h), f));
+    const entre = async (n, combien) => { await C.part.rejoindre({ id: h, nom: 'x', code: (await vu()).code }, 'part'); await admin(['aide', 'part']); for (let i = 0; i < combien; i++) await C.part.publierTrace(h, I, '{}'); };
+    for (const [t, ad, k] of [['administrateur', ['aide', 'part'], 3], ['redevenu membre', ['aide'], 3], ['avec sept itinéraires', ['aide', 'part'], 7]]) {
+      await entre(t, k); await admin(ad); egal('publiés, ' + t, await T(), k);
+      // Compteur faussé : la base refuse le départ
+      if (k === 3) { const n = (await vu()).n; await brut('', { n: 'x' }); await non('départ refusé, ' + t, C.part.quitter(h)); await brut('', { n }); egal('rien de perdu, ' + t, await T(), 3); }
+      await oui('part, ' + t, C.part.quitter(h)); egal('ses itinéraires aussi, ' + t, await T(), 0); }
+    await entre('retiré', 7); const faux = { ...(await vu()), nom: 'Autre nom' }; await non('retrait refusé', C.roi.retirer(faux, 'part')); egal('retrait refusé : rien de perdu', await T(), 7); await oui('retiré par le créateur', C.roi.retirer(await vu(), 'part')); egal('et ses sept itinéraires', await T(), 0); await admin(['aide']); }
   await non('un administrateur retire le créateur', C.aide.retirer(await vu(), 'roi')); await oui('le créateur retire un administrateur', C.roi.retirer(await vu(), 'aide')); await C.roi.supprimerGroupe(h); }
 // ----- Rôles, sorties et communautés -----
 {
