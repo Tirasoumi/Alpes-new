@@ -18,7 +18,7 @@ with sync_playwright() as p:
     def ouvre(n):
       pg.clock.set_system_time(T0+datetime.timedelta(days=n));pg.reload();pg.wait_for_timeout(600);pg.clock.run_for(1500);pg.click('#wl') if pg.is_visible('#wel') else 0
     def reglage():pg.evaluate("document.querySelector('#mz').click()");pg.wait_for_timeout(150)
-    pentes=lambda:(pg.evaluate("document.querySelector('#op').click()"),pg.click('#sl'),pg.click('#sl'),pg.click('#op'))
+    pentes=lambda:(pg.evaluate("document.querySelector('#op').click()"),pg.click('#sl'),pg.click('#sl'),pg.click('#op'),pg.evaluate("document.getElementById('msg').hidden=true"))
     pg.evaluate("t=>{localStorage.zU='1';localStorage.zMoi='lea';localStorage['alpes.theme']=t;localStorage['alpes.mes.ok']='1'}",TH)
     ouvre(0);avance(140000);egal('premier jour : rien demandé',[DIT in msg() for DIT in ['avec ton pseudo']],[False]);egal('rien rangé',S(),{})
     ouvre(1);pentes();avance(15000);dit('question',msg(),'avec ton pseudo','Choisir');ph('question');pg.locator('#msg button').click();pg.wait_for_timeout(200);egal('Choisir montre le bon bouton',pg.evaluate("(()=>{const r=document.querySelectorAll('#gdb .it')[1].getBoundingClientRect();return r.top>60&&r.bottom<innerHeight})()"),True);pg.click('#gdx');avance(60000);egal('sans réponse, c’est non',S(),{})
