@@ -25,7 +25,7 @@ const MONTRE=(()=>{
   if(saveItem('seances',{id:'m-'+s.id,i:'',n:(s.nom||nomDe(act)).slice(0,80),d:new Date(s.t0).toLocaleDateString('sv'),a:'',t:'',v:[],mo:m,maj:Date.now()})){refaire();say(`Sortie ajoutée ${where()}.`,3000)}};
  const dateDe=t=>jour(new Date(t).toLocaleDateString('sv'),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const propose=s=>el('section',{className:'jo'},el('h2',{},s.nom||NOM[s.genre]),el('p',{className:'so'},[dateDe(s.t0),s.source].filter(Boolean).join(' · ')),el('p',{className:'gs'},bref({d:s.d,dur:(s.t1-s.t0)/1000,u:s.u})),
-  ...(CHOIX[s.genre].length>1?[el('p',{className:'so'},'Ajouter comme :')]:[]),el('div',{className:'row',style:'flex-wrap:wrap'},...CHOIX[s.genre].map((a,i,T)=>el('button',{type:'button',onclick:()=>ajouter(s,a)},T.length>1?nomDe(a):'Ajouter à mes sorties'))),
+  ...(CHOIX[s.genre].length>1?[el('p',{className:'so'},'Ajouter comme :')]:[]),el('div',{className:'row',style:'flex-wrap:wrap;white-space:nowrap'},...CHOIX[s.genre].map((a,i,T)=>el('button',{type:'button',onclick:()=>ajouter(s,a)},T.length>1?nomDe(a):'Ajouter à mes sorties'))),
   el('button',{type:'button',className:'lr',onclick:()=>{refuser(s.id,s.t0,s.t1);refaire()}},'Ne pas l’ajouter'));
  // En haut de « Mes sorties » (41-journal.js)
  const bloc=()=>{relire();if(!S||etat==='absent')return[];

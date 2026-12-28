@@ -7,7 +7,7 @@ const Suivi = registerPlugin('BackgroundGeolocation'), Appareil = registerPlugin
 
 // Dernière pression reçue du baromètre, tant qu'un suivi tourne
 let pression = null, suivis = 0;
-Barometre.addListener('pression', o => { pression = { p: o.p, t: Date.now() }; });
+Barometre.addListener('pression', o => { pression = { p: o.p, t: Date.now() }; }).catch(() => {});
 
 // ---------- Mise à jour de la page sans nouvel APK ----------
 // La nouvelle page est rangée dans un dossier de l'appli, puis ouverte à l'essai. Android ne la retient que si elle a démarré ;
@@ -109,7 +109,7 @@ window.Native = {
     } catch { suite({ echec: true }); }
     // La copie ne sert plus : seul ce qui est importé est gardé
     finally { Filesystem.deleteFile({ path: 'recu.gpx', directory: Directory.Cache }).catch(() => {}); }
-  }),
+  }).catch(() => {}),
   // Position partagée avec un groupe, écran éteint compris : c'est Android qui l'envoie (PartageService.java)
   partage: { demarrer: o => Partage.demarrer(o), couper: () => Partage.couper(), etat: () => Partage.etat() },
   partager: (title, text, url) => Share.share({ title, text, url }),
