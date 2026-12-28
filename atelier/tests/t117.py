@@ -13,6 +13,7 @@ def rt2(r):
   if '/donnees/' in u:
     if CAS['v']=='panne':return r.fulfill(status=404,body='',headers=H)
     if u.endswith('index.json'):return r.fulfill(json={'format':1,**({'vol':{'date':'2026-12-24','cases':['13/91']}} if CAS['v']=='oui' else {})},headers=H)
+    if CAS['v']=='sans' and 'vol/' in u:er.append('lu en ligne : '+u)
     if 'vol/13-91' in u:return r.fulfill(json=VO,headers=H)
     return r.fulfill(status=404,body='',headers=H)
   return rt(r)
@@ -21,7 +22,7 @@ with sync_playwright() as p:
   for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
     c=b.new_context(viewport={'width':390,'height':800},has_touch=True,device_scale_factor=2,timezone_id='Europe/Paris',locale='fr-FR',geolocation={'latitude':45.9,'longitude':6.87},permissions=['geolocation']);pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2);pg.route('**/index.html',lambda r:r.fulfill(body=open(os.path.join(ICI,'../../index.html')).read().replace('const map=L.map(','const map=window.carte=L.map(',1).replace('const analyser=async(P,act)','const analyser=window.essai=async(P,act)',1).replace('Promise.race([alts(P),','Promise.race([(window.sol||alts)(P),',1),content_type='text/html'))
     N=[0]
-    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t113-{TH}-{N[0]:02d}-{n}.png')
+    def ph(n):N[0]+=1;pg.wait_for_timeout(250);pg.screenshot(path=f'{OUT}/t117-{TH}-{N[0]:02d}-{n}.png')
     def neuf(cas,acts=('para',),z=14):
       CAS['v']=cas;pg.goto('http://localhost:8124/version.json')
       pg.evaluate("([t,d,z,k])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']=`[45.905,6.884,${z}]`;localStorage.zU='1';localStorage.zD=d;localStorage['alpes.connus']=k}",[TH,json.dumps({'points':{},'routes':{},'folders':{},'prefs':{'profil':{'acts':list(acts),'maj':1}}}),z,json.dumps(list(acts))])
@@ -64,6 +65,9 @@ with sync_playwright() as p:
     # En 3D
     neuf('oui');pg.evaluate("document.querySelector('#td').click()");pg.wait_for_timeout(3500);egal('en 3D',len(MK())>0,True);ph('3d')
     # Copie sans parapente, puis en panne
-    neuf('sans');egal('rien',MK(),[]);dit('dit',msg(),'pas encore dans l’appli');neuf('panne');dit('panne dite',msg(),'n’ont pas pu être lus');c.close()
+    neuf('sans');egal('rien',MK(),[]);dit('dit',msg(),'pas encore dans l’appli');
+    # APK d'essai : les décollages emportés dans l'appli servent tant que la copie en ligne ne les a pas
+    pg.route('**/essai/**',lambda r:r.fulfill(json={'format':1,'vol':{'date':'2026-12-24','cases':['13/91']}} if 'index' in r.request.url else VO));pg.add_init_script("if(localStorage.essai)window.Native=new Proxy({},{get:(o,k)=>k==='then'?undefined:o[k]})")
+    neuf('sans');pg.evaluate("localStorage.essai=1");recharge();egal('emportés dans l’appli',len(MK()),4);pg.evaluate("localStorage.removeItem('essai')");neuf('panne');dit('panne dite',msg(),'n’ont pas pu être lus');c.close()
   b.close()
 print('errors',er)

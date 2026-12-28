@@ -86,7 +86,7 @@ const ESC=(()=>{
   texte(c[0]).then(f=>dire(f?[lignes([['Accès',f.ac?f.ac.map(([n,a])=>a?`${n} (${nf.format(a)} m)`:n).join(', '):'']]),el('div',{className:'rt'},...traduit(f),...CO.outils.bloc('En bref',f.s),el('h3',{},'La voie'),...(f.d?corps(f.d,c):[el('p',{},'Personne ne l’a encore décrite sur Camptocamp.')]),...CO.outils.bloc('Matériel',f.g),...CO.outils.bloc('Remarques',f.r))]:[el('p',{className:'vi'},'La description n’est pas encore dans l’appli. Elle est sur Camptocamp.')]),()=>dire([el('p',{className:'vi'},'La description n’a pas pu être lue.'),el('button',{type:'button',className:'rm',onclick:()=>voie(c,l)},'Réessayer')]))};
  // ----- Ma séance : écrite à la main, dans le compte (ou sur l'appareil sans compte). Personne d'autre ne la voit -----
  // Une séance : id, i site, n nom, d date, a avec qui, t notes, v voies [{k numéro, n nom, c cotation, r 0 du premier coup, 1 enchaînée, 2 essayée, h hauteur en mètres si elle est connue (0 pour un bloc)}]
- const seances=()=>merged('seances').sort((a,b)=>b.d.localeCompare(a.d)||(b.maj||0)-(a.maj||0));
+ const seances=()=>merged('seances').filter(s=>!s.mo).sort((a,b)=>b.d.localeCompare(a.d)||(b.maj||0)-(a.maj||0));
  const noteS=(l,c)=>{const n=seances().filter(s=>s.i===String(l.i)).length;return CO.outils.ic('sorties','t','Noter ma séance',n?`${N(n,'séance')} déjà notée${n>1?'s':''} ici`:'Tes voies du jour, pour toi seul',()=>seance({i:String(l.i),n:l.n},voies(l),null,c))};
  // Ce qui est commencé reste là si on revient en arrière sans enregistrer
  const DEBUT=new Map();

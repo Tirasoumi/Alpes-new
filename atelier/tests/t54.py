@@ -321,6 +321,7 @@ R=[[1000+i,f'Course {i} : Voie <b>{i}</b>',['neige','escalade','ski','rando,alpi
 D['c2c/13-91.json']={'h':[{'i':5,'n':'Refuge des Cosmiques','m':[45.9049,6.8842],'a':2516,'t':'hut','g':'','p':45,'h':12,'u':'https://cosmiques.example','e':{'mat':True,'gaz':False},'r':[c[0] for c in R]},{'i':6,'n':'Autre abri','m':[45.93,6.95],'a':2000,'t':'hut','g':'','p':0,'h':0,'u':'','e':{},'r':[]}],'c':{str(c[0]):c for c in R}}
 def rt(r):
   u=r.request.url
+  if '/ouvertures/' in u:return r.fulfill(status=404,headers=H)
   if 'raw.githubusercontent.com' in u:
     C['copie']+=1;f=u.split('/donnees/')[1]
     if M.get('copie')=='down':return r.abort()

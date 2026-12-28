@@ -148,7 +148,7 @@ service cloud.firestore {
           && (request.resource.data.e != 0 || request.resource.data.f.size() == 0 && request.resource.data.a.size() == 0 && request.resource.data.c.size() == 0 && request.resource.data.get('x', 0) == 0)
           && request.resource.data.get('s', '') in ['', 'pas', 's7', 's8', 's9', 's10', 's11', 's12', 's13']
           && request.resource.data.get('x', 0) is int && request.resource.data.get('x', 0) >= 0 && request.resource.data.get('x', 0) <= 9999
-          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'dec', 'hik', 'sta', 'gps', 'dir', 'pos', 'gro', 'sor', 'par', 'cla'])
+          && request.resource.data.f is list && request.resource.data.f.size() <= 30 && request.resource.data.f.hasOnly(['rech', '3d', 'pen', 'sat', 'ava', 'tra', 'con', 'gpx', 'ski', 'gui', 'top', 'ref', 'cou', 'voi', 'cas', 'dec', 'hik', 'sta', 'gps', 'dir', 'pos', 'cim', 'gro', 'sor', 'par', 'cla'])
           && request.resource.data.a is list && request.resource.data.a.size() <= 15 && request.resource.data.a.hasOnly(['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'escalade', 'route', 'gravel', 'vtt', 'raq', 'para'])
           && request.resource.data.c is map && request.resource.data.c.keys().hasOnly(['cpt', 'iti', 'pts', 'gps', 'ref', 'sor', 'gro'])
           && nb(request.resource.data.c, 'cpt') && nb(request.resource.data.c, 'iti') && nb(request.resource.data.c, 'pts') && nb(request.resource.data.c, 'gps') && nb(request.resource.data.c, 'ref') && nb(request.resource.data.c, 'sor') && nb(request.resource.data.c, 'gro');
@@ -310,6 +310,27 @@ service cloud.firestore {
           allow get: if membreG();
           allow create, update: if actif() && membreG() && (getAfter(sortie(s)).data.u == moi() || chefs(get(gr()).data)) && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g is string && request.resource.data.g.size() <= 200000;
           allow delete: if membreG() && (chefs(get(gr()).data) || get(sortie(s)).data.u == moi());
+        }
+      }
+
+      // Un itinéraire partagé par le créateur ou un administrateur : lu par les membres, jamais modifié, trente au plus (numéros 0 à 29)
+      function itineraire(t) { return /databases/$(base)/documents/groupes/$(g)/traces/$(t); }
+      match /traces/{t} {
+        function metres(v) { return v == null || v is number && v >= 0 && v <= 100000; }
+        allow read: if membreG();
+        allow create: if actif() && membreG() && t.matches('^[12]?[0-9]$') && chefs(get(gr()).data) && ouvert(get(gr()).data)
+          && request.resource.data.keys().hasOnly(['u', 'le', 'nom', 'act', 'km', 'up', 'dn']) && request.resource.data.keys().hasAll(['u', 'le', 'nom', 'act', 'km', 'up', 'dn'])
+          && request.resource.data.u == moi() && request.resource.data.le == request.time && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 80
+          && request.resource.data.act in ['piste', 'ski', 'rando', 'trail', 'alpi', 'glace', 'route', 'gravel', 'vtt', 'raq', 'para', 'autre'] && request.resource.data.km is number && metres(request.resource.data.km)
+          && metres(request.resource.data.up) && metres(request.resource.data.dn)
+          && existsAfter(/databases/$(base)/documents/groupes/$(g)/traces/$(t)/plus/trace);
+        allow delete: if membreG() && (chefs(get(gr()).data) || resource.data.u == moi()) && !existsAfter(/databases/$(base)/documents/groupes/$(g)/traces/$(t)/plus/trace);
+        // Le tracé part avec sa fiche, et ne se remplace pas
+        match /plus/trace {
+          allow get: if membreG();
+          allow create: if actif() && membreG() && chefs(get(gr()).data) && !exists(itineraire(t)) && getAfter(itineraire(t)).data.u == moi()
+            && request.resource.data.keys().hasOnly(['g']) && request.resource.data.g is string && request.resource.data.g.size() <= 200000;
+          allow delete: if membreG() && !existsAfter(itineraire(t)) && (chefs(get(gr()).data) || get(itineraire(t)).data.u == moi());
         }
       }
     }

@@ -85,7 +85,7 @@ function envoyer_(A, data) {
   if (!A.length) return { ok: true, n: 0 };
   const R = UrlFetchApp.fetchAll(A.map(a => ({
     url: `https://fcm.googleapis.com/v1/projects/${PROJET}/messages:send`, method: 'post', contentType: 'application/json', headers: moi_(), muteHttpExceptions: true,
-    payload: JSON.stringify({ message: { token: a.t, data, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
+    payload: JSON.stringify({ message: { token: a.t, data, android: { priority: 'high', ttl: '86400s' }, webpush: { headers: { TTL: '86400', Urgency: 'high' } } } }),
   })));
   const partis = new Set(); let rate = 0;
   R.forEach((r, i) => {
