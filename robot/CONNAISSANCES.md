@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v87
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `3c19862e28af`
+- Empreinte de `src/partage.js` : `6baa469eb2eb`
 
 ## La règle
 
@@ -37,6 +37,8 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `voies/N.json` | textes des sites et des voies d'escalade, en 200 lots (numéro modulo 200) : résumé, description et longueurs, matériel, remarques, accès, périodes et interdictions. Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `cascades/X-Y.json` | par carreau d'un demi-degré : tous les itinéraires de cascade de glace. Numéro, nom, glace, hauteur, engagement, danger (X1 à X5), mixte, qualité, orientations, version, position, 1 pour du dry-tooling | Camptocamp | CC BY-SA 3.0 |
 | `glace/N.json` | descriptions des cascades, en 200 lots, même forme que `courses/` | Camptocamp | CC BY-SA 3.0 |
+| `vol/X-Y.json` | par carreau d'un demi-degré : décollages de parapente. Vents `o` et `od`, altitude `a`, restrictions `r`, speed riding `sr` (seulement si la FFVL le cite ; `so` lieu réservé à lui, `zo` espace sans décollage précis), `x` 1 interdit, 2 interdit sauf autorisation, 3 fermé pour le moment, `ty` « a » un atterrissage (interdit : seul cas où il est montré à part), `au` autorisation à chaque vol, dangers `w`, règles `rv`, conditions `ci`, montée à pied décrite `hk`, minutes du parking `pk`, niveau IPPI `nv`, atterrissages proches `at`, montée à pied `mo`, idée de hike & fly `hf`. `s` dit la source | FFVL (France), Camptocamp, ParaglidingEarth (hors de France) | Licence Ouverte 2.0 pour la FFVL ; CC BY-SA 3.0 pour les deux autres |
+| `vol-sources.json` | ce que chaque source a donné au dernier passage : le robot s'en sert si l'une d'elles ne répond pas. L'appli ne le lit pas | les mêmes | les mêmes |
 | `topos/N.json` | topos papier, en 200 lots comme `courses/` : `r` numéro de la course ou du site vers les numéros des livres, `l` les livres (titre, auteur, éditeur, année, pages, ISBN, site, langues, épuisé). Ni couverture, ni contenu, ni topo numérique | Camptocamp | CC BY-SA 3.0 |
 | `journal.txt` | ce qui s'est passé au dernier passage | | |
 
@@ -72,6 +74,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 - Alpinisme : le calque lit `c2c/` (refuges de départ) et `sommets/` (toutes les courses, regroupées par sommet ; carreaux dans `courses.cases` du sommaire), la fiche d'une course lit son lot dans `courses/`. Sans `courses` dans le sommaire, la fiche dit que la description n'est pas encore là et renvoie à Camptocamp.
 - Escalade : le calque lit `grimpe/` (carreaux dans `escalade.cases` du sommaire), une fiche lit son lot dans `voies/`. Sans `escalade` dans le sommaire, l'appli dit que les voies ne sont pas encore dans la copie : Camptocamp ne peut pas être lu depuis une page web, il n'y a donc pas de lecture en direct.
 - Cascade de glace : le calque lit `cascades/` (carreaux dans `cascades.cases` du sommaire), regroupé par secteur (le nom avant « : ») ; la fiche lit son lot dans `glace/`. Sans `cascades` dans le sommaire, l'appli dit qu'elles ne sont pas encore là.
+- Parapente : le calque lit `vol/` (carreaux dans `vol.cases` du sommaire). Sans `vol` dans le sommaire, l'appli dit que les décollages ne sont pas encore là. Le même lieu dans deux sources, à moins de 250 m, ne compte qu'une fois : la FFVL d'abord. La montée à pied est l'altitude du décollage moins celle de l'atterrissage le plus proche à vol d'oiseau, 8 km au plus.
 - Topos papier : `TOPO.bloc` lit le lot de la course ou du site dans `topos/`. Sans `topos` dans le sommaire, rien ne s’affiche.
 - Fiche refuge : le refuge Camptocamp retenu est à moins de 150 m, ou à moins de 700 m avec un mot du nom en commun. Il complète l'équipement hors gardiennage et le site officiel quand Refuges.info ne dit rien, et donne la liste des courses.
 - Itinéraires à VTT et à raquettes : ajoutés au sommaire sous `vtt` et `raquettes`, sans changer le format. Une copie qui ne les a pas encore n'en montre aucun. Les sorties (comptes rendus) ne sont pas copiées : leur licence (CC BY-NC-ND) interdit de les modifier, l'appli met un lien.
@@ -96,6 +99,9 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `www.openstreetmap.org` | fiche d'un refuge | lien seulement |
 | `download.geofabrik.de` | extraits mensuels d'OpenStreetMap, un par pays d'Europe (environ 30 Go en tout, triés l'un après l'autre avec osmium puis réunis) | lu par le robot seulement |
 | `api.camptocamp.org` | refuges, courses, itinéraires à VTT et à raquettes, cascades, topos et descriptions | **copié** ; illisible en direct depuis une page web |
+| `www.data.gouv.fr`, qui renvoie vers `static.data.gouv.fr` | « Terrains de pratique de la FFVL » (Licence Ouverte 2.0) : décollages, atterrissages, restrictions et speed riding en France | lu par le robot seulement, **copié** |
+| `www.paragliding.earth` | décollages en Suisse et en Italie | **copié** ; l'appli n'a que le lien vers la fiche |
+| `federation.ffvl.fr` | fiche officielle d'un décollage | lien seulement |
 | `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
 | `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |
@@ -139,6 +145,7 @@ Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone. Ta
 ## Journal
 
 - À venir : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, sommets nommés, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.
+- À venir, parapente : **concerné**. Nouvelle partie « vol », dossier `vol/`, même format. À lancer à la main après la publication (quelques minutes) ; avant, aucun décollage ne s'affiche.
 - À venir, reconnaître les sommets : **concerné**. La partie `ski` écrit aussi `cimes/` (sommets nommés, mêmes extraits, aucun téléchargement de plus), même format. À relancer après la publication ; avant, l'appli lit les sommets dans OpenFreeMap, moins complet.
 - v87, itinéraires partagés avec un groupe, annonce d’un nouvel APK : pas concerné.
 - v87, ski de piste : ouvertures lues dans 65 stations françaises au lieu de La Plagne seule : **concerné**. Le format de chaque fichier ne change pas, `stations.json` s’ajoute. À lancer à la main après la publication, sinon l’appli ne connaît que La Plagne.

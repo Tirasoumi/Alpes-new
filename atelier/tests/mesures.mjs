@@ -18,7 +18,7 @@ await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(),
 const il = k => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10), M = (o = {}) => ({ p: 'a', v: 80, e: -1, f: [], a: [], c: {}, ...o });
 
 // ----- Déposer -----
-await oui('sans compte', C.anon.poserMesure(il(0), M())); await oui('avec un compte, hier', C.lea.poserMesure(il(1), M({ p: 'w', e: 3, f: ['3d', 'ref'], a: ['ski', 'raq'], c: { iti: 2 } })));
+await oui('sans compte', C.anon.poserMesure(il(0), M())); await oui('avec un compte, hier', C.lea.poserMesure(il(1), M({ p: 'w', e: 3, f: ['3d', 'ref'], a: ['ski', 'raq', 'para'], c: { iti: 2 } })));
 for (const [t, j, m] of [['jour ancien', il(4), M()], ['jour futur', il(-3), M()], ['jour faux', 'hier', M()], ['champ en plus', il(0), { ...M(), u: 'lea' }], ['champ manquant', il(0), (({ c, ...x }) => x)(M())], ['fonction inconnue', il(0), M({ f: ['espion'] })], ['activité inconnue', il(0), M({ a: ['peche'] })],
   ['même jour deux fois', il(0), M({ e: 0 })], ['nombre énorme', il(0), M({ c: { iti: 201 } })], ['nombre en texte', il(0), M({ c: { iti: 'x' } })], ['création inconnue', il(0), M({ c: { lieu: 1 } })], ['version en texte', il(0), M({ v: 'x' })], ['ni appli ni site', il(0), M({ p: 'x' })]]) await non(t, C.anon.poserMesure(j, m));
 await non('lire sans droit', getDocs(collection(D.lea, 'mesures', il(0), 'envois'))); await non('tout lire sans droit', getDocs(collectionGroup(D.lea, 'envois'))); await non('totaux sans droit', getDocs(collection(D.lea, 'mesures'))); await non('écrire un total', setDoc(doc(D.lea, 'mesures', il(3)), { g: { a1: 9 } })); await non('la page de suivi sans droit', C.lea.lireMesures(il(60), il(2), il(760)));
@@ -32,7 +32,7 @@ egal('comptes ouverts', await C.modo.nbComptes(), 4); await non('compter les com
 await env.withSecurityRulesDisabled(async c => { const d = c.firestore(); for (let i = 0; i < 450; i += 400) { const b = writeBatch(d); for (let k = i; k < Math.min(450, i + 400); k++) b.set(doc(collection(d, 'mesures', il(5), 'envois')), M({ e: k < 50 ? -1 : 2, f: ['ref'], c: { pts: 1 } })); await b.commit(); } await setDoc(doc(d, 'mesures', il(800)), { g: { a1: 1 } }); });
 const un = await oui('lire', C.modo.lireMesures(il(60), il(2), il(760)));
 egal('jour fini', un?.J[il(5)], { g: { 'a-1': 50, a2: 400 }, v: { a80: 450 }, f: { ref: 450 }, c: { pts: 450 } });
-egal('hier', un?.J[il(1)], { g: { w3: 1, 'a-1': 1, a5: 1 }, v: { w80: 1, a80: 2 }, f: { '3d': 1, ref: 1 }, a: { ski: 1, raq: 1 }, c: { iti: 2 }, s: { n: 1, pas: 1, v: 1, s9: 1 }, x: { a84: 1 } }); egal('aujourd’hui', un?.J[il(0)], { g: { 'a-1': 1 }, v: { a80: 1 } });
+egal('hier', un?.J[il(1)], { g: { w3: 1, 'a-1': 1, a5: 1 }, v: { w80: 1, a80: 2 }, f: { '3d': 1, ref: 1 }, a: { ski: 1, raq: 1, para: 1 }, c: { iti: 2 }, s: { n: 1, pas: 1, v: 1, s9: 1 }, x: { a84: 1 } }); egal('aujourd’hui', un?.J[il(0)], { g: { 'a-1': 1 }, v: { a80: 1 } });
 egal('messages finis effacés', (await getDocs(collection(D.modo, 'mesures', il(5), 'envois'))).size, 0); egal('hier gardé', (await getDocs(collection(D.modo, 'mesures', il(1), 'envois'))).size, 4); egal('vieux total effacé', (await getDoc(doc(D.modo, 'mesures', il(800)))).exists(), false);
 egal('relire ne compte pas deux fois', (await C.modo.lireMesures(il(60), il(2), il(760))).J, un?.J);
 // Un retardataire s'ajoute au total ; un message déjà effacé ne peut pas être recompté

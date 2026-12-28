@@ -26,4 +26,5 @@ if command -v osmium >/dev/null; then osmium cat atelier/tests/robot.osm -o /tmp
 node atelier/tests/saisons.mjs > /tmp/essais/saisons.txt 2>&1 && echo "dates de garde des refuges errors []" || { echo "dates de garde des refuges en échec"; rate=1; }
 node atelier/tests/robot-escalade.mjs > /tmp/essais/robot-escalade.txt 2>&1 && echo "robot escalade $(grep -c "^ok" /tmp/essais/robot-escalade.txt) contrôles" || { echo "robot escalade en échec"; rate=1; }
 node atelier/tests/robot-bera.mjs > /tmp/essais/robot-bera.txt 2>&1 && echo "robot bera $(grep -c "^ok" /tmp/essais/robot-bera.txt) contrôles" || { echo "robot bera en échec"; rate=1; }
+node atelier/tests/robot-vol.mjs > /tmp/essais/robot-vol.txt 2>&1 && echo "robot parapente $(grep -c "^ok" /tmp/essais/robot-vol.txt) contrôles" || { echo "robot parapente en échec"; rate=1; }
 exit $rate
