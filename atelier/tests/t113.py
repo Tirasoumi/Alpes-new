@@ -1,77 +1,77 @@
-# Corrections du deuxième essai complet (décembre 2026) : bulletin d'avalanche du massif de l'itinéraire, double appui sur « Pause » et « Reprendre », sortie supprimée pendant qu'on la lit, temps d'arrêt gardé quand l'appli se rouvre. La base et le GPS sont factices
+# Reconnaître les sommets : relief factice, noms visibles ou cachés, boussole d'Android et d'iPhone, calage au doigt, appareil photo refusé, sans position, sans copie du robot, sans réseau
 import os,sys
-ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t103.py')).read().split('\nwith sync_playwright')[0])
-MOCK+="window.Cloud.suivreTraces=(g,n)=>{setTimeout(()=>n(g==='g0'?[{id:'t0',nom:'Tour du voisin',act:'ski',km:3,up:900,dn:900,u:'m0',le:1}]:[]),30);return()=>{}};window.Cloud.lireDessin=async()=>localStorage.zTrace;window.Cloud.mesGroupesGeres=async()=>[];"
-# Deux massifs voisins : le départ et le centre de la carte sont dans le premier, le sommet est dans le second
-def carre(i,x0,x1):return {'type':'Feature','properties':{'id':i},'geometry':{'type':'Polygon','coordinates':[[[x0,45.7],[x1,45.7],[x1,46.1],[x0,46.1],[x0,45.7]]]}}
-def rt5(r):
-  u=r.request.url
-  if 'FR_micro-regions' in u:return r.fulfill(json={'type':'FeatureCollection','features':[carre('FR-98',6.5,6.95),carre('FR-99',6.95,7.04)]},headers=H)
-  if '_names/fr.json' in u:return r.fulfill(json={'FR-98':'Massif du départ','FR-99':'Massif du sommet'},headers=H)
-  if 'avalanche.report' in u:return r.fulfill(json={'bulletins':[{'regions':[{'regionID':i}],'dangerRatings':[{'mainValue':v}],'validTime':{'startTime':'2026-12-26T00:00:00Z','endTime':'2027-01-05T00:00:00Z'}} for i,v in (('FR-98','low'),('FR-99','considerable'))]},headers=H)
-  if 'terrarium' in u and PANNE:return r.abort()
-  return rt2(r)
-PANNE=[]
-TRACE=lambda alt=True:json.dumps({'wps':[[45.905,6.884],[45.905,6.885]],'segs':[{'snap':False,'pts':[[45.905,6.884]+[1200]*alt,[45.906,6.96]+[2900]*alt,[45.905,6.885]+[1210]*alt]}]})
+ICI=os.path.dirname(os.path.abspath(__file__));exec(open(os.path.join(ICI,'t58.py')).read().split('\nwith sync_playwright')[0])
+import json,math,mapbox_vector_tile
+# Un plateau à 1 000 m et trois pointes : au nord 2 500 m (elle en cache une autre, plus loin), à l'est 3 000 m, au sud 1 800 m
+LA,LO=45.9,6.87;k=math.cos(math.radians(LA))*111195
+PICS=[('Pic <b>Nord</b>',LA+5000/111195,LO,2500),('Le Caché',LA+9000/111195,LO,2000),('Dent de l’Est',LA,LO+10000/k,3000),('Sans Altitude',LA-4000/111195,LO,1800)]
+def relief(z,x,y):
+  n=2**z;X=(x+(np.arange(256)+.5)/256)/n*360-180;Y=np.degrees(np.arctan(np.sinh(np.pi*(1-2*(y+(np.arange(256)+.5)/256)/n))));lo,la=np.meshgrid(X,Y);h=np.full((256,256),1000.)
+  for _,a,o,s in PICS:h=np.maximum(h,s-np.hypot((la-a)*111195,(lo-o)*k)*.9)
+  v=h+32768;q=io.BytesIO();Image.fromarray(np.dstack([v//256,v%256,(v%1)*256]).astype('uint8')).save(q,'PNG');return q.getvalue()
+CAS={'copie':True,'ofm':'oui','relief':True};DEM={};VU=[]
+def rt2(r):
+  u=r.request.url;m=re.search(r'terrarium/(\d+)/(\d+)/(\d+)',u)
+  if m:
+    if not CAS['relief']:return r.abort()
+    t=tuple(map(int,m.groups()));VU.append(t);DEM[t]=DEM.get(t) or relief(*t);return r.fulfill(body=DEM[t],content_type='image/png',headers=H)
+  if 'openfreemap' in u:
+    if CAS['ofm']=='panne':return r.fulfill(status=503,body='',headers=H)
+    m=re.search(r'/(\d+)/(\d+)/(\d+)\.pbf',u)
+    if not m:return r.fulfill(json={'tiles':['https://tiles.openfreemap.org/planet/x/{z}/{x}/{y}.pbf']},headers=H)
+    z,x,y=map(int,m.groups());n=2**z;F=[]
+    for nom,a,o,s in PICS:
+      X=(o+180)/360*n-x;Y=(1-math.asinh(math.tan(math.radians(a)))/math.pi)/2*n-y
+      if 0<=X<1 and 0<=Y<1:F.append({'geometry':f'POINT({round(X*4096)} {round(Y*4096)})','properties':{'class':'peak','name':nom,'ele':s}})
+    return r.fulfill(body=mapbox_vector_tile.encode([{'name':'mountain_peak','features':F}],default_options={'y_coord_down':True}),headers=H)
+  if '/donnees/' in u:
+    if u.endswith('index.json') and CAS['copie']:return r.fulfill(json={'format':1,'cimes':{'date':'x','cases':['13/91','14/91']}},headers=H)
+    if 'cimes/' in u and CAS['copie']:c=re.search(r'cimes/(\d+)-(\d+)',u);return r.fulfill(json=[[n,a,o,0 if n=='Sans Altitude' else s] for n,a,o,s in PICS if (int(o*2),int(a*2))==tuple(map(int,c.groups()))],headers=H)
+    return r.fulfill(status=404,body='',headers=H)
+  return rt(r)
 with sync_playwright() as p:
-  b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-  for TH in [a for a in sys.argv[1:] if a in ('jour','nuit')] or ('jour','nuit'):
-    N=[0];W=(390,800) if TH=='jour' else (360,640)
-    c=b.new_context(viewport={'width':W[0],'height':W[1]},has_touch=True,timezone_id='Europe/Paris');pg=c.new_page();pg.set_default_timeout(6000);pg.on('pageerror',lambda e:er.append(str(e)))
-    pg.clock.install(time=dt.datetime(2026,12,27,9,0,tzinfo=dt.timezone.utc));pg.add_init_script("(()=>{"+QR+";window.__qr=Cloud.qr})();");pg.add_init_script(MOCK+"window.Cloud.qr=window.__qr;delete navigator.__proto__.share;"+GPS);pg.route(re.compile('^https'),rt5);pg.goto('http://localhost:8124/index.html')
-    MB={'u':{'a':'Thibault','p':None,'le':1},**{f'm{i}':{'a':a,'p':None,'le':i+2} for i,a in enumerate(NOMS[:3])}}
-    GG={'G':{'g0':{'nom':'Les Rouleurs','u':'m1','code':'ABCDEFGH23','sj':[],'tp':'perm','vit':True,'pr':'tous','m':MB}},'prof':{'u':{'pseudo':'Thibault','regl':1,'n':0}},'ph':{}}
-    def sortie(t,d,**k):return {'g':'g0','u':'m1','le':1,'maj':1,'et':'ok','rep':{'m1':'oui'},'act':'ski','d':d,'h':'09:00','t':t,'rv':'Parking','la':None,'lo':None,'pre':'','x':{},'tr':None,**k}
-    SS={'s0':sortie('Col des amis','2026-12-28'),'s1':sortie('Avec tracé','2026-12-29',la=45.905,lo=6.884,tr={'nom':'Sommet','act':'ski','km':3,'up':1700,'dn':1690},T=TRACE()),'s2':sortie('Avec repère','2026-12-30',la=45.905,lo=6.97),'s3':sortie('Hier','2026-12-26')}
-    info=json.dumps({'t':'Montée à ski de randonnée','a':[],'b':[],'l':[],'s':'Test'})
-    IT={i:{'name':n,'act':'ski','but':'temps','dossier':'','km':3,'up':1700,'dn':1690,'maj':1,'data':d,'info':info} for i,n,d in (('a','Le sommet voisin',TRACE()),('b','Sans altitude',TRACE(False)),('d','En deux parties',json.dumps({'wps':[[45.905,6.884],[45.905,6.885]],'segs':[{'snap':False,'pts':[[45.905,6.884,1200],[45.905,6.885,1210]]}],'autres':[[[45.906,6.95,2500],[45.906,6.96,2900]]]})))}
-    pg.evaluate("([t,g,i,s,z])=>{localStorage.clear();localStorage['alpes.theme']=t;localStorage['alpes.view']='[45.905,6.884,14]';localStorage.zU='1';localStorage.zG=JSON.stringify(g);localStorage.zS=JSON.stringify(s);localStorage.zTrace=z;localStorage['alpes.sorties.vues']=JSON.stringify({u:'u',g:{g0:9e15}});localStorage.zD=JSON.stringify({points:{},routes:i,folders:{},prefs:{profil:{acts:['ski']}}})}",[TH,GG,IT,SS,TRACE()]);pg.reload();pg.wait_for_timeout(1500)
+  b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-fake-device-for-media-stream'])
+  for TH,W,HA in [x for x in (('jour',390,800),('nuit',360,640)) if x[0] in sys.argv[1:] or not {'jour','nuit'}&set(sys.argv[1:])]:
+    N=[0]
+    def neuf(perm=('geolocation','camera'),geo=(LA,LO),cap=True):
+      global c,pg
+      c=b.new_context(viewport={'width':W,'height':HA},has_touch=True,device_scale_factor=2,permissions=list(perm),service_workers='block',**({'geolocation':{'latitude':geo[0],'longitude':geo[1],'accuracy':8}} if geo else {}));pg=c.new_page();pg.set_default_timeout(8000);pg.on('pageerror',lambda e:er.append(str(e)));pg.add_init_script(MOCK);pg.route(re.compile('^https'),rt2)
+      pg.goto('http://localhost:8124/version.json');pg.evaluate("([t,v])=>{localStorage['alpes.theme']=t;localStorage['alpes.view']=v;localStorage['alpes.pos.dem']='9'}",[TH,f'[{LA},{LO},13]']);pg.goto('http://localhost:8124/index.html');pg.wait_for_timeout(1500)
     def ph(n):N[0]+=1;pg.wait_for_timeout(300);pg.screenshot(path=f'{OUT}/t113-{TH}-{N[0]:02d}-{n}.png')
-    net=lambda t:re.sub('[\u00a0\u202f]',' ',t);gd=lambda:net(pg.inner_text('#gd'));bt=lambda t:pg.locator('#gdb button',has_text=t).last;msg=lambda:pg.evaluate("msg.hidden?'':msg.innerText")
-    def bulletin(quoi,nom,non):pg.wait_for_timeout(700);t=gd();dit(quoi,t,'Risque d’avalanche',nom);egal(quoi+' : pas l’autre massif',non in t,False)
-    # ----- Bulletin : le massif du sommet de l'itinéraire, où que soit la carte -----
-    for n in ('Le sommet voisin','En deux parties','Sans altitude'):
-      if n=='Sans altitude':PANNE.append(1)
-      pg.click('#fb');pg.wait_for_timeout(300)
-      if pg.is_visible('#pm button[data-r=sav]'):pg.click('#pm button[data-r=sav]')
-      pg.locator('#fo .tabs button',has_text='Itinéraires').click();pg.wait_for_timeout(200);pg.locator('#fo .pt1',has_text=n).click();pg.wait_for_timeout(700);pg.evaluate("document.querySelector('#sq .lk').click()")
-      if n!='Sans altitude':bulletin(n,'Massif du sommet','Massif du départ');dit('dit lequel',gd(),'point le plus haut de l’itinéraire','Risque marqué');ph('bulletin')
-      else:pg.wait_for_timeout(700);dit('relief muet : le milieu, et on le dit',gd(),'Massif du milieu de l’itinéraire','n’a pas pu être trouvé');ph('milieu');PANNE.clear()
-      pg.click('#gdx');pg.wait_for_timeout(300);pg.is_visible('#sc') and pg.click('#sc')
-    pg.click('#fb');pg.wait_for_timeout(200);pg.is_visible('#prb') and pg.click('#prb');pg.locator('#pm button',has_text='Risque d’avalanche').click();bulletin('depuis le menu, le centre de la carte','Massif du départ','Massif du sommet');pg.click('#gdx')
-    def groupe():
-      if not pg.is_visible('#prof'):pg.click('#fb');pg.wait_for_timeout(200)
-      pg.locator('#pm button',has_text='Mes groupes').click();pg.wait_for_timeout(300);bt('Les Rouleurs').click();pg.wait_for_timeout(500)
-    groupe();ouvre=lambda t:(pg.locator('.so1',has_text=t).click(),pg.wait_for_timeout(300));base=lambda js:(pg.evaluate("(()=>{const d=JSON.parse(localStorage.zS);"+js+";localStorage.zS=JSON.stringify(d);__maj()})()"),pg.wait_for_timeout(400))
-    for t,nom,non in (('Avec tracé','Massif du sommet','Massif du départ'),('Avec repère','Massif du sommet','Massif du départ'),('Tour du voisin','Massif du sommet','Massif du départ')):
-      ouvre(t);bt('Lire le bulletin').click();bulletin(t,nom,non);pg.click('#gdx');pg.wait_for_timeout(500);dit('retour',gd(),t);pg.click('#gdx');pg.wait_for_timeout(500)
-    # Tracé illisible : le rendez-vous. Base muette : on n'attend pas sans fin
-    base("d.s1.T='x'");ouvre('Avec tracé');bt('Lire le bulletin').click();pg.wait_for_timeout(700);dit('tracé illisible',gd(),'Massif du rendez-vous','n’a pas pu être lu');pg.click('#gdx');pg.wait_for_timeout(500);pg.click('#gdx');pg.wait_for_timeout(500);base('d.s1.T='+json.dumps(TRACE()))
-    pg.reload();pg.wait_for_timeout(1500);groupe();pg.evaluate("void(Cloud.lireDessin=()=>new Promise(()=>{}))");ouvre('Tour du voisin');bt('Lire le bulletin').click();pg.wait_for_timeout(300);dit('on attend',gd(),'Lecture du bulletin');pg.clock.run_for(12500);pg.wait_for_timeout(300);dit('base muette : le lien officiel',gd(),'Bulletin indisponible','BERA Météo-France');pg.click('#gdx');pg.wait_for_timeout(500);pg.click('#gdx');pg.wait_for_timeout(500)
-    ouvre('Col des amis');egal('sans lieu : ni bulletin au hasard',bt('Lire le bulletin').count(),0);ph('sans-lieu');bt('Choisir le massif').click();pg.wait_for_timeout(600);egal('la carte des massifs',[pg.is_visible('#gd'),pg.get_attribute('#bv','aria-pressed')],[False,'true'])
-    # ----- Sortie annulée, puis supprimée par l'organisateur pendant qu'on la lit -----
-    groupe();ouvre('Col des amis');dit('prévue',gd(),'Je viens');base("d.s0.et='non'");dit('annulée',gd(),'Sortie annulée');egal('on ne répond plus',pg.locator('.rep').count(),0)
-    base("delete d.s0");t=gd();dit('supprimée, et dit',t,'Cette sortie a été supprimée');egal('plus rien à répondre',[pg.locator('.rep').count(),'Demain' in t],[0,False]);ph('supprimee');pg.click('#gdx');pg.wait_for_timeout(400)
-    ouvre('Avec repère');base("delete d.s2");dit('supprimée sans être annulée',gd(),'Cette sortie a été supprimée');pg.click('#gdx');pg.wait_for_timeout(400)
-    ouvre('Avec tracé');bt('Lire le bulletin').click();pg.wait_for_timeout(500);base("delete d.s1");pg.click('#gdx');pg.wait_for_timeout(700);dit('supprimée pendant qu’on lit le bulletin',gd(),'Cette sortie a été supprimée');pg.click('#gdx');pg.wait_for_timeout(400)
-    bt('Voir les sorties passées').click();pg.wait_for_timeout(300);ouvre('Hier');base("d.s9={...d.s3,d:'2026-12-31',t:'Autre'}");dit('une sortie passée reste lisible',gd(),'Hier','Parking');pg.evaluate("document.querySelector('#gdc')?.click()");pg.reload();pg.wait_for_timeout(1500)
-    # ----- Enregistrer : un double appui ne termine rien, et ne remet pas en pause -----
-    t0=pg.evaluate('Date.now()');fix=lambda la,z=2000:pg.evaluate("([a,z])=>__fix(a,6.884,z,Date.now())",[la,z]);en=lambda:net(pg.inner_text('#en1'));sec=lambda t:sum(int(x)*60**i for i,x in enumerate(reversed(t.split(':'))))
-    pg.click('#eb');pg.wait_for_timeout(200);pg.locator('#gdb .ga button',has_text='Raquettes').click();bt('Démarrer').click();pg.clock.run_for(2000)
-    for i in range(30):fix(45.905+i*.0002);pg.clock.run_for(10000)
-    def deux(s):r=pg.locator(s).bounding_box();x,y=r['x']+r['width']*.75,r['y']+r['height']/2;pg.touchscreen.tap(x,y);pg.clock.run_for(180);pg.touchscreen.tap(x,y);pg.wait_for_timeout(300)
-    deux('#ep');egal('en pause, pas terminé',[pg.is_visible('#enr'),pg.inner_text('#ep'),pg.is_visible('#ef')],[True,'Reprendre',True]);ph('pause');pg.clock.run_for(1500);deux('#ep');egal('repris, pas en pause',[pg.inner_text('#ep'),pg.is_visible('#ef')],['Pause',False])
-    # ----- Une heure à l'arrêt, puis l'appli se ferme et se rouvre : l'heure compte, dans le compteur et dans la sortie -----
-    fix(45.911)
-    for i in range(60):pg.clock.run_for(60000);fix(45.911+(i%2)*1e-5)
-    avant=sec(en());pg.reload();pg.wait_for_timeout(1500);apres=sec(en());print('  compteur',avant,apres);egal('une heure à l’arrêt gardée',[avant>3800,0<=avant-apres<=75],[True,True]);ph('rouvert')
-    # Le temps passé appli fermée, lui, n'est pas compté
-    avant=sec(en());pg.goto('http://localhost:8124/version.json');pg.clock.run_for(1800000);pg.goto('http://localhost:8124/index.html');pg.wait_for_timeout(1500);egal('appli fermée, pas compté',abs(sec(en())-avant)<=75,True)
-    pg.clock.run_for(2000)
-    for i in range(10):fix(45.911+i*.0002);pg.clock.run_for(10000)
-    fin=sec(en());pg.click('#ep');pg.clock.run_for(1500);pg.wait_for_timeout(200);pg.click('#ef')
-    for _ in range(40):
-      pg.wait_for_timeout(300);pg.clock.run_for(1000)
-      if pg.is_visible('#gd'):break
-    dit('« Terminer » termine',gd(),'Sortie enregistrée');g=pg.evaluate("Object.values(JSON.parse(localStorage.zD).routes).map(r=>r.gps).filter(Boolean).map(JSON.parse)[0]");print('  durée',fin,g and g['dur']);egal('durée de la sortie',abs(fin-g['dur'])<=180,True);ph('terminee');c.close()
-  print('errors',er)
+    noms=lambda:sorted(pg.evaluate("[...document.querySelectorAll('#pan b')].map(e=>e.textContent)"));pab=lambda:pg.inner_text('#pab').replace('\u202f',' ');cap=lambda:pg.inner_text('#pah')
+    def tenir(alpha,beta=90,gamma=0,iphone=None,n=40):
+      pg.evaluate("""async([a,b,g,i,n])=>{for(let k=0;k<n;k++){const e=new Event(i==null?'deviceorientationabsolute':'deviceorientation');Object.assign(e,{alpha:a,beta:b,gamma:g});if(i!=null)Object.assign(e,{webkitCompassHeading:i,webkitCompassAccuracy:10});dispatchEvent(e);await new Promise(r=>setTimeout(r,8))}}""",[alpha,beta,gamma,iphone,n]);pg.wait_for_timeout(500)
+    def pret():pg.wait_for_function("document.querySelector('#pah').textContent&&!/Calcul/.test(document.querySelector('#pab').textContent)",timeout=30000);pg.wait_for_timeout(700)
+    # Avec l'appareil photo et la boussole
+    neuf();r=pg.evaluate("(()=>{const r=cim.getBoundingClientRect(),n=nav.getBoundingClientRect();return[r.width>=44&&r.height>=44,r.bottom<n.top,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')?.id]})()");egal('bouton libre',r,[True,True,'cim']);ph('carte')
+    pg.click('#cim');pret();pg.evaluate("dispatchEvent(Object.assign(new Event('deviceorientation'),{alpha:220,beta:90,gamma:0}))");egal('image de l’appareil photo',pg.evaluate("!pvi.hidden&&pvi.videoWidth>0"),True);tenir(0);dit('boussole',pab(),'La boussole peut se tromper','OpenStreetMap')
+    egal('vers le nord, écart magnétique compris',cap(),'N 3°');egal('au nord : l’un visible, l’autre caché, texte neutralisé',noms(),['Pic <b>Nord</b>']);ph('nord')
+    tenir(270);egal('vers l’est',(cap(),noms()),('E 93°',['Dent de l’Est']))
+    # Le nom est à sa place : 3,3° à gauche du centre, à l'échelle de l'image
+    pt=pg.evaluate("(()=>{const r=document.querySelector('#pan button').getBoundingClientRect();return r.x+r.width/2})()");vw,vh=pg.evaluate("[pvi.videoWidth,pvi.videoHeight]");F=max(W/vw,HA/vh)*max(vw,vh)/2/math.tan(math.radians(33.5));egal('nom posé au bon endroit',abs(pt-(W/2-F*math.tan(math.radians(3.27))))<6,True)
+    tenir(0,90);y=pg.evaluate("document.querySelector('#pan button').getBoundingClientRect().y");egal('horizon haut dans l’image : le nom passe dessous',(cap(),y>70,noms()),('N 3°',True,['Pic <b>Nord</b>']));ph('horizon-haut')
+    tenir(270,60);egal('téléphone penché : même direction',cap(),'E 93°');tenir(270,90)
+    # Caler au doigt : 100 points vers la droite
+    pg.mouse.move(200,400);pg.mouse.down();pg.mouse.move(250,400);pg.mouse.move(300,400);pg.mouse.up();pg.wait_for_timeout(400);egal('calé au doigt',cap(),f'E {round(93.27-math.degrees(100/F))}°')
+    tenir(270);egal('le calage reste',cap(),f'E {round(93.27-math.degrees(100/F))}°')
+    pg.locator('#pan button').first.click();dit('fiche',pab(),'Dent de l’Est','3 000 m','10 km','à l’est');ph('fiche');egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#pano button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).length"),0)
+    pg.evaluate('retour()');egal('retour : la fiche se ferme',(pg.is_visible('#pano'),'Dent' in pab()),(True,False));pg.click('#paf');pg.wait_for_timeout(300);egal('dessin : caméra coupée',pg.evaluate("pvi.srcObject===null&&pvi.hidden"),True);ph('dessin')
+    tenir(180);dit('sans altitude',' '.join(noms()),'Sans Altitude');pg.locator('#pan button').first.click();dit('altitude inconnue dite',pab(),'Altitude inconnue','au sud')
+    pg.locator('#pab .k').click();pg.wait_for_timeout(500);egal('sur la carte',(pg.is_visible('#pano'),pg.inner_text('#msg')[:13]),(False,'Sans Altitude'));ph('sur-la-carte')
+    # Rouvrir : tout repart à zéro. Fermer pendant le calcul ne laisse rien
+    pg.click('#cim');pret();egal('dessin retenu',pg.is_visible('#pvi'),False);pg.click('#pax');pg.click('#cim');pg.click('#pax');pg.wait_for_timeout(1500);egal('fermé',(pg.is_visible('#pano'),pg.evaluate("document.querySelectorAll('#pan button').length")),(False,0))
+    # Sans réseau : l'endroit déjà vu s'ouvre
+    pg.evaluate("localStorage['alpes.cim.vue']=''");CAS['relief']=False;pg.reload();pg.wait_for_timeout(1500);pg.click('#cim');pret();tenir(0);egal('déjà vu, sans réseau',noms(),['Pic <b>Nord</b>']);CAS['relief']=True
+    # iPhone : alpha part de n'importe où, la boussole est à part
+    pg.click('#pax');pg.click('#cim');pret();tenir(123,90,0,90,80);egal('iPhone vers l’est',cap(),'E 93°');c.close()
+    # Position imprécise : dite
+    neuf();c.set_geolocation({'latitude':LA,'longitude':LO,'accuracy':1800});pg.click('#cim');pret();dit('position imprécise dite',pab(),'Position approximative','peuvent être faux');c.close()
+    # Appareil photo refusé, pas de boussole
+    neuf(('geolocation',));pg.click('#cim');pret();dit('refus dit',pab(),'n’est pas autorisé','horizon dessiné','glisser');egal('tourné vers un sommet',len(noms())>0,True);ph('refus');x=cap();pg.focus('#pac');pg.keyboard.press('ArrowRight');pg.wait_for_timeout(200);egal('clavier',cap()!=x,True);c.close()
+    # Appli Android sans l'autorisation
+    neuf();pg.evaluate("window.Native={niveau:1}");pg.click('#cim');pret();dit('appli Android actuelle',pab(),'nouvelle version de l’appli Android');egal('pas de bouton Photo',pg.is_visible('#paf'),False);c.close()
+    # Sans position, puis depuis la carte ; relief en panne ; noms absents
+    CAS.update(copie=False,ofm='panne');neuf(('camera',),None);pg.click('#cim');pg.wait_for_timeout(1500);dit('sans position',pab(),'introuvable','Utiliser la carte');ph('sans-position');CAS['relief']=False;pg.locator('#pab .k').click();pg.wait_for_function("/relief n/.test(pab.textContent)");CAS['relief']=True;pg.locator('#pab .k').click();pret();dit('noms absents dits',pab(),'milieu de la carte','n’ont pas pu se charger');ph('sans-noms');c.close()
+    CAS['ofm']='oui';neuf();pg.click('#cim');pret();tenir(0);egal('sans copie du robot : OpenFreeMap',noms(),['Pic <b>Nord</b>']);CAS['copie']=True;c.close()
+  print('tuiles de relief par horizon :',len(set(VU)));b.close()
+print('errors',er)

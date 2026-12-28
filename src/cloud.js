@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, collectionGroup, documentId, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { initializeFirestore, collectionGroup, documentId, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, getDocFromServer, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
 import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
@@ -41,6 +41,7 @@ export const remove = async () => {
   for (const g of await mesGroupes()) await quitter(g.id);
   for (const d of (await getDocs(col('moi'))).docs) await deleteDoc(d.ref);
   for (const d of (await getDocs(mesAvisQ())).docs) await deleteDoc(d.ref);
+  await deleteDoc(suivi()).catch(e => { if (e.code !== 'permission-denied') throw e; });
   await deleteDoc(monProfil());
   await deleteUser(auth.currentUser); await forget();
 };
@@ -283,14 +284,14 @@ export const suivreAnnonces = (next, etat) => {
   return () => { fini = true; S.forEach(f => f()); };
 };
 // ----- Notifications, page fermée. « users/…/moi/notif » : j, les adresses de mes appareils ; g, les groupes qui peuvent me prévenir. Lu par moi, et par le script d'envoi (notifications/Code.js) -----
-const notif = () => doc(col('moi'), 'notif'), adresse = async () => getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
+const notif = () => doc(col('moi'), 'notif'), adresse = async () => window.Native?.messages ? Native.messages.adresse() : getToken(getMessaging(appli), { serviceWorkerRegistration: await navigator.serviceWorker.ready });
 export const mesAlertes = async () => { const d = await getDoc(notif()); return d.exists() ? { g: d.data().g || [], j: Object.keys(d.data().j || {}) } : { g: [], j: [] }; };
 // L'adresse peut changer : avant, celle d'hier, est alors remplacée
 export const inscrireAppareil = async avant => {
-  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
+  const t = await adresse(); await setDoc(notif(), { j: { [t]: { w: window.Native ? 'android' : 'web', le: Date.now() }, ...(avant && avant !== t ? { [avant]: deleteField() } : {}) } }, { merge: true }); return t;
 };
 export const alerter = (g, oui) => setDoc(notif(), { g: oui ? arrayUnion(g) : arrayRemove(g) }, { merge: true });
-export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await deleteToken(getMessaging(appli)).catch(() => {}); };
+export const oublierAppareil = async t => { await updateDoc(notif(), new FieldPath('j', t), deleteField()).catch(() => {}); await (window.Native?.messages ? Native.messages.oublier() : deleteToken(getMessaging(appli))).catch(() => {}); };
 // Demande au script de prévenir le groupe. Envoyé en texte simple : ce serveur ne répond pas aux demandes préalables des navigateurs
 export const envoyerAlerte = async (url, g, s) => (await fetch(url, { method: 'POST', body: JSON.stringify({ jeton: await auth.currentUser.getIdToken(), g, s }), signal: AbortSignal.timeout(30000) })).json();
 // ----- Suivi de l'utilisation. « mesures/<jour>/envois » : un message par appareil et par jour ; « mesures/<jour> » : le total du jour -----
@@ -324,6 +325,22 @@ export const lireMesures = async (depuis, clos, vieux) => {
   return { J: R, plein };
 };
 export const nbComptes = async () => (await getCountFromServer(collection(db, 'profils'))).data().count;
+// ----- Suivi avec le pseudo. « suivis/<compte> » n'existe que si la personne l'a accepté : des totaux, jamais le détail des jours. Toujours par une transaction : rien ne part plus tard, et un accord retiré ailleurs n'est pas recréé -----
+const suivi = () => doc(db, 'suivis', auth.currentUser.uid);
+export const monSuivi = async () => (await getDocFromServer(suivi())).exists(); // jamais la copie de l'appareil : elle peut dater d'avant un retrait
+export const accepterSuivi = (d, p, v) => runTransaction(db, async t => {
+  const S = await t.get(suivi()), P = await t.get(monProfil()); if (!P.exists()) throw { code: 'pseudo' };
+  if (!S.exists()) t.set(suivi(), { a: P.data().pseudo, le: serverTimestamp(), d, n: 1, p, v, f: {}, act: [], c: {}, k: '' });
+});
+export const refuserSuivi = () => runTransaction(db, async t => { t.delete(suivi()); });
+// q : un lot. k, son numéro : renvoyé après une réponse perdue, il n'est pas compté deux fois ; d, son dernier jour ; n jours d'utilisation, celui de la visite compris (il compte une fois, même sur deux appareils), f : combien de jours pour chaque fonction, c : choses créées. Rend faux si l'accord n'existe plus
+export const ajouterSuivi = (q, p, v) => runTransaction(db, async t => {
+  const S = await t.get(suivi()), P = await t.get(monProfil()); if (!S.exists() || !P.exists()) return false;
+  const o = S.data(), d = q.d; if (o.k === q.k) return true; const plus = (A, B) => { const R = { ...A }; for (const k in B) R[k] = (R[k] || 0) + B[k]; return R; };
+  t.set(suivi(), { ...o, a: P.data().pseudo, d: d > o.d ? d : o.d, n: Math.min(9999, o.n + q.n - (d <= o.d ? 1 : 0)), p, v, f: plus(o.f, q.f), act: q.a || o.act, c: plus(o.c, q.c), k: q.k }); return true;
+});
+// Pour l'administrateur. Un compte sans visite depuis « vieux » n'est plus suivi
+export const lireSuivis = async vieux => { const D = (await getDocs(query(collection(db, 'suivis'), limit(1000)))).docs, V = D.filter(d => d.data().d < vieux); for (const d of V) await deleteDoc(d.ref); return D.filter(d => !V.includes(d)).map(d => ({ ...d.data(), id: d.id, le: d.data().le.toMillis() })); };
 // ----- Avis des utilisateurs. Vingt au plus par compte : le numéro fait partie du nom -----
 const avis = () => collection(db, 'avis'), mesAvisQ = () => query(avis(), where('u', '==', auth.currentUser.uid)), lireAvis = d => { const v = d.data({ serverTimestamps: 'estimate' }); return { ...v, id: d.id, le: v.le?.toMillis?.() || 0 }; };
 export const mesAvis = async () => (await getDocs(mesAvisQ())).docs.map(lireAvis).sort((a, b) => b.le - a.le);

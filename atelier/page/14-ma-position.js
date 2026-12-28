@@ -34,8 +34,8 @@ const ICI=(()=>{
  map.on('dragstart',()=>suivre(false));
  // À l'ouverture : position déjà permise, le point apparaît sans bouger la carte. Sinon l'appli demande, trois ouvertures au plus
  const debut=async()=>{if(!navigator.geolocation||id!=null)return;let s='';try{s=(await navigator.permissions.query({name:'geolocation'})).state}catch{}if(id!=null||s==='denied')return;if(s==='granted'||store.get('pos.ok'))return ecouter();
-  const n=+store.get('pos.dem')||0;if(n>2)return;const calme=()=>!document.hidden&&['msg','sec','gt','wel','gd','ig','menu','prof','route','pin','sv','mjp','vis','enr'].every(i=>$(i).hidden)&&!tracing;let essais=0;
+  const n=+store.get('pos.dem')||0;if(n>2)return;const calme=()=>!document.hidden&&['msg','sec','gt','wel','gd','pano','ig','menu','prof','route','pin','sv','mjp','vis','enr'].every(i=>$(i).hidden)&&!tracing;let essais=0;
   const poserQuestion=()=>{if(id!=null)return;if(!calme()){if(++essais<20)setTimeout(poserQuestion,3000);return}store.set('pos.dem',n+1);say('Pour voir ta position bouger en direct sur la carte, l’appli a besoin de la localisation.',20000,['Autoriser',demander])};poserQuestion()};
  // Une seule position, pour un départ : celle du point si elle est fraîche. En redemander une pendant l'écoute peut ne jamais répondre
  const une=(ok,ko,o)=>q&&prec<=100&&Date.now()-vu<15000?ok({coords:{latitude:q[0],longitude:q[1],accuracy:prec}}):navigator.geolocation.getCurrentPosition(ok,ko,o);
- return{poser,une,en3D,debut,suivre,get q(){return q},get vieux(){return vieux()}}})();
+ return{poser,une,en3D,debut,suivre,get q(){return q},get prec(){return prec},get vieux(){return vieux()}}})();

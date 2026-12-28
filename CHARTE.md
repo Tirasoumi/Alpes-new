@@ -33,6 +33,8 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 - Autres arrondis : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
 - Le profil est vivant : le trait avance sur la crête à l'ouverture, les sorties sont en photos. Une page grise ou plate a déjà été refusée (« trop fade »).
 
+- **Reconnaître les sommets** (dernier bouton de la colonne) : plein écran, l'appareil photo ou l'horizon dessiné. La ligne d'horizon est blanche bordée de sombre sur la photo ; les sommets sont des repères foncés bordés de blanc, leurs noms des étiquettes aux couleurs du thème. Un nom choisi est cyan pâle.
+
 ## Jour et nuit
 
 - Toutes les couleurs de l'interface passent par des variables (`--bg`, `--ink`, `--act`…) définies dans `:root` pour le jour et `:root.nuit` pour la nuit. Un écran nouveau n'écrit jamais une couleur en dur : il reprend une variable. Seule exception : le texte et les voiles posés sur une photo (accueil du profil, petites cartes), blancs sur bleu pétrole de jour comme de nuit, parce que la photo ne change pas.
