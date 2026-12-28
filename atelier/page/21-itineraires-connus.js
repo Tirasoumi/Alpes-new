@@ -11,11 +11,11 @@ const DECRIT=(()=>{const NOTE={M1:'très roulant',M2:'roulant',M3:'technique',M4
  const KD=new WeakMap(),cadre=r=>{if(!KD.has(r))KD.set(r,r.l.map(l=>{const A=l.map(p=>p[0]),B=l.map(p=>p[1]);return[Math.min(...A),Math.max(...A),Math.min(...B),Math.max(...B)]}));return KD.get(r)};
  // Un carreau de zoom 11, comme les itinéraires balisés
  const cell=async(p,k0,f,x,y)=>{const C=(await COPIE.sommaire())?.[p];if(!C)return[];const w=lngOf(x/2048),e=lngOf((x+1)/2048),n=latOf(y/2048),s=latOf((y+1)/2048),K=[...new Set([s,n].flatMap(a=>[w,e].map(o=>PARTAGE.CARREAU(a,o))))].filter(k=>C.cases.includes(k)),O=new Map();
-  for(const F of await Promise.all(K.map(k=>once(KC,p+k,()=>f(k.replace('/','-'),C.date)).catch(()=>[]))))for(const r of F)if(cadre(r).some(c=>c[1]>=s&&c[0]<=n&&c[3]>=w&&c[2]<=e))O.set(r.i,{id:'c2c'+k0+r.i,k:k0,c2c:r,name:r.n,ref:'',grp:'',iti:[],src:'Camptocamp (CC BY-SA 3.0, texte remis en forme, tracé allégé)',lines:r.l});
+  for(const F of await Promise.all(K.map(k=>once(KC,p+k,()=>f(k.replace('/','-'),C.date)).catch(()=>[]))))for(const r of F)if(PARTAGE.entier(r)&&cadre(r).some(c=>c[1]>=s&&c[0]<=n&&c[3]>=w&&c[2]<=e))O.set(r.i,{id:'c2c'+k0+r.i,k:k0,c2c:r,name:r.n,ref:'',grp:'',iti:[],src:'Camptocamp (CC BY-SA 3.0, texte remis en forme, tracé allégé)',lines:r.l});
   return[...O.values()]},
   vtt=(x,y)=>cell('vtt','mtb',(k,d)=>COPIE.lire(`vtt/${k}.json`,d),x,y),raq=(x,y)=>cell('raquettes','raq',(k,d)=>COPIE.lire(`raquettes/${k}.json`,d),x,y);
  const nfo=(r,k)=>{const q=k==='raq',A=r.a.filter(a=>a!==(q?'raquettes':'vtt')).map(a=>AUTRE[a]||a);return{t:`Itinéraire ${q?'à raquettes':'VTT'} décrit sur Camptocamp`,b:[...(q?[['Difficulté',dit(r.c)||'non notée'],['Annoncé',[r.h&&`montée ${nf.format(r.h)} m`,r.z&&`point haut ${nf.format(r.z)} m`].filter(Boolean).join(', ')],['Versants annoncés',r.o&&r.o.replace(/W/g,'O').replace(/,/g,', ')]]:[['Montée',dit(r.u)],['Descente',dit(r.v)],['Exposition',dit(r.e)],['Portage',r.p?`${nf.format(r.p)} m de montée`:'']]),['Fiche',r.q<2?'à l’état d’ébauche':'']].filter(v=>v[1]),
-  x:[A.length?`Fiche commune avec : ${A.join(', ')}. Le tracé et une partie du texte peuvent venir de ces activités.`:'',r.s,r.d,r.r&&'Remarques\n'+r.r].filter(Boolean),l:[['Sorties récentes et leurs commentaires',`https://www.camptocamp.org/outings?r=${r.i}`],['Fiche complète et auteurs',`https://www.camptocamp.org/routes/${r.i}`]]}};
+  x:[A.length?`Fiche commune avec : ${A.join(', ')}. Le tracé et une partie du texte peuvent venir de ces activités.`:'',...[r.s,r.d].map(PARTAGE.sobre),r.r&&'Remarques\n'+PARTAGE.sobre(r.r)].filter(Boolean),l:[['Sorties récentes et leurs commentaires',`https://www.camptocamp.org/outings?r=${r.i}`],['Fiche complète et auteurs',`https://www.camptocamp.org/routes/${r.i}`]]}};
  return{vtt,raq,nfo}})();
 // Un long texte s'ouvre en entier sur demande
 const pli=t=>{if(t.length<560)return el('p',{},t);const c=t.slice(0,420),i=Math.max(c.lastIndexOf('. ')+1,c.lastIndexOf('\n')),p=el('p',{},c.slice(0,i>200?i:c.lastIndexOf(' ')).trim().replace(/[.,;:]$/,'')+'…'),b=el('button',{type:'button',className:'lk',onclick:()=>{p.textContent=t;b.remove()}},'Lire la suite'),d=el('div',{},p,b);return d};
@@ -66,7 +66,9 @@ const fiche=p=>{const o=nfo(p),part=p.known?p.known.part:o?.part,X=o?suites(p):[
 // Remplit la fiche : ce que dit la source tout de suite, puis les lieux dès qu'ils sont lus
 const enrichir=async(P,r,d,p)=>{const g=d?.tags||{},km=P.km,o=P.known.nfo,boucle=km>1&&dist(p[0],p[p.length-1])<200,seul=!!P.known.part,moi=()=>{if(look===P)fiche(P)};
  const[Z,V,w]=await Promise.all([lieux(p,km).catch(()=>null),/^(ski|raq)$/.test(r.k)&&p[0][2]!=null?versants(p).catch(()=>null):null,wiki(g).catch(()=>null)]);o.wait=false;const a=p[0],b=p[p.length-1],R=[];
- if(Z){const deb=r.dep&&!seul?maj1(r.dep)+enM(a[2]):ditBout(Z.dep,a[2]),fin=r.arr&&!seul?maj1(r.arr)+(r.alt?`, ${nf.format(r.alt)} m`:enM(b[2])):ditBout(Z.arr,b[2]);
+ // Une trace qui redescend finit plus bas que le sommet annoncé : l'altitude de sa fin n'est pas celle de l'arrivée
+ const redescend=a[2]!=null&&b[2]!=null&&p.reduce((m,q)=>Math.max(m,q[2]??-1e4),-1e4)-b[2]>100;
+ if(Z){const deb=r.dep&&!seul?maj1(r.dep)+enM(a[2]):ditBout(Z.dep,a[2]),fin=r.arr&&!seul?maj1(r.arr)+(r.alt?`, ${nf.format(r.alt)} m`:redescend?'':enM(b[2])):ditBout(Z.arr,b[2]);
   if(seul)R.push(['Partie affichée',[deb,fin].filter(Boolean).join(' → ')]);else if(boucle)R.push(...(km>40?[['Parcours','boucle, à commencer où tu veux']]:[['Départ',deb],['Arrivée','retour au départ']]));else R.push(['Départ',deb],['Arrivée',fin]);
   R.push(['Passe par',Z.par.filter(f=>!dedans(f.n,deb+' '+(boucle?'':fin))).map(f=>f.n+(f.e&&/col|sommet/.test(f.g)?` (${nf.format(f.e)} m)`:'')).join(', ')+(Z.plus?`, et ${Z.plus} autres lieux`:'')]);
   const h=Z.haut;if(h&&(boucle||Math.max(a[2],b[2])<h.z-30))R.push(['Point haut',(h.f?h.f.n:'')+(h.f?.e&&h.f.g!=='refuge'?`, ${nf.format(h.f.e)} m`:h.f?enM(h.z):`${nf.format(Math.round(h.z/10)*10)} m`)]);
@@ -75,11 +77,11 @@ const enrichir=async(P,r,d,p)=>{const g=d?.tags||{},km=P.km,o=P.known.nfo,boucle
  if(V){R.push(['Orientation',V.or&&`pentes surtout ${V.or}`],['Raideur',`jusqu’à ≈ ${V.pente}° sous la trace`+(V.raide>.02?`, au-delà de 30° sur ≈ ${nf.format(Math.round(V.raide*km*10)*100)} m`:'')]);o.x.push('Orientation et raideur viennent du modèle de terrain et lissent les ressauts. Regarde aussi les pentes au-dessus, avec le calque des pentes.')}
  if(w){o.x.unshift(w.t+' (Wikipédia)');if(w.u)o.l.unshift(['Page Wikipédia',w.u])}
  const dit=R.map(v=>flat(v[1]||'')).join(' ');o.a=[...o.a.filter(v=>!v[1].split(' à ').every(x=>dit.includes(flat(x)))),...R].filter(v=>v[1]);moi()};
-// Le tracé entier, relu à la source : la carte n'en connaît que les morceaux affichés.
+// Le tracé entier, relu à la source : la carte n'en connaît que les morceaux affichés. L'IGN peut donner deux fois le même tronçon : un seul est gardé, comme sur la carte.
 // « manque » : 'panne' si la source n'a pas répondu, 'vide' si elle ne donne pas de tracé (il reste alors ce que montre la carte)
 const complet=async r=>{let l=[],d=null,manque='vide';if(!r.ign&&!r.rel)return{l:r.lines,d,manque:''};
  const lu=p=>Promise.race([p,new Promise((_,k)=>setTimeout(()=>k(new Error('lent')),20000))]);
- try{if(r.ign)l=(await lu(getJ(WFS+'CQL_FILTER='+encodeURIComponent(`nom_de_la_trace='${r.ign.replace(/'/g,"''")}'`)))).features.flatMap(f=>parts(f.geometry)).map(flip);else{d=await lu(detail(r));l=trait(d)}}catch{manque='panne'}
+ try{if(r.ign)l=(await lu(getJ(WFS+'CQL_FILTER='+encodeURIComponent(`nom_de_la_trace='${r.ign.replace(/'/g,"''")}'`)))).features.filter((f,i,F)=>{const c=f.properties?.cleabs;return!c||F.findIndex(g=>g.properties?.cleabs===c)===i}).flatMap(f=>parts(f.geometry)).map(flip);else{d=await lu(detail(r));l=trait(d)}}catch{manque='panne'}
  return l.length?{l,d,manque:''}:{l:r.lines,d,manque}};
 // Télécharger : toutes les parties d'un tracé interrompu, jamais un morceau présenté comme l'itinéraire entier
 const morceaux=C=>C.filter(([d],i)=>!i||d>=100).map(c=>c[1]);

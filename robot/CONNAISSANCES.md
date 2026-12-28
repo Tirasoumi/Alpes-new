@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v87
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `7c18d73670f6`
+- Empreinte de `src/partage.js` : `2c07500b28b9`
 
 ## La règle
 
@@ -27,8 +27,8 @@ Une fois par mois (le 4, vers 3 h 17 UTC), et à chaque changement de son code. 
 | `stations.json` | par carreau : nom, emprise, site des stations | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `cimes/X-Y.json` | par carreau d'un demi-degré : sommets nommés (`natural=peak` ou `volcano`) `[nom, latitude, longitude, altitude]`, altitude 0 si elle manque ou ne se lit pas | OpenStreetMap, extraits « Alpes » et « France » de Geofabrik | ODbL 1.0 |
 | `c2c/X-Y.json` | par carreau d'un demi-degré : refuges `h` (places gardées et non gardées, équipement sans gardien, site, période d'ouverture `o` telle qu'elle est écrite, vide si absente ou si la copie date d'avant ce champ) et courses `c` (nom, activités, cotation, dénivelé, altitude, qualité, orientations, version) | Camptocamp | CC BY-SA 3.0 |
-| `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
-| `raquettes/X-Y.json` | par carreau d'un demi-degré : itinéraires à raquettes avec tracé, même forme que `vtt/`, mais avec la cotation `c` (R1 à R5, vide si elle manque), la montée `h`, le point haut `z` et les orientations `o`. Sans tracé, l'itinéraire est laissé de côté | Camptocamp | CC BY-SA 3.0 |
+| `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, ou avec un tracé réduit à son début (moins de 300 m, ou moins de distance que de montée annoncée : `PARTAGE.entier`), il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
+| `raquettes/X-Y.json` | par carreau d'un demi-degré : itinéraires à raquettes avec tracé, même forme que `vtt/`, mais avec la cotation `c` (R1 à R5, vide si elle manque), la montée `h`, le point haut `z` et les orientations `o`. Sans tracé, ou avec un tracé réduit à son début, l'itinéraire est laissé de côté | Camptocamp | CC BY-SA 3.0 |
 | `sommets/X-Y.json` | par carreau d'un demi-degré : toutes les courses d'alpinisme, avec ou sans refuge. La même ligne que dans `c2c/`, puis la position (souvent le sommet) et les refuges de départ (numéro, nom, carreau, type) | Camptocamp | CC BY-SA 3.0 |
 | `courses/N.json` | descriptions des courses d'alpinisme, en 200 lots (numéro de la course modulo 200) : résumé `s`, itinéraire `d`, matériel `g`, remarques `r`, langue `l`, matériel de glacier `gl`, durée `j`, altitudes `z` et `dz`, hauteur des difficultés `dd`, points d'accès `ac`, tracé `t` quand quelqu'un l'a dessiné, environ une course sur cinq (`g` sa version, `l` ses lignes allégées, `a` à 1 s'il est à grands traits). Textes sans images ni liens | Camptocamp | CC BY-SA 3.0 |
 | `vtt/X-Y.json` | par carreau d'un demi-degré : itinéraires VTT avec tracé `l` (allégé à 8 m), textes `s`, `d`, `r` (remis en forme), cotations `u`, `v`, `e`, autres activités de la fiche `a`. Un itinéraire est rangé dans chaque carreau traversé ; sans tracé, il est laissé de côté | Camptocamp | CC BY-SA 3.0 |
@@ -136,6 +136,7 @@ Latitude 41,2 à 51,2, longitude -5,3 à 14 (`ZONE` dans `src/partage.js`) : la 
 
 ## Journal
 
+- À venir, textes et tracés à VTT et à raquettes : **concerné**, même format. Le robot retire les derniers signes de mise en forme (`PARTAGE.sobre`) et laisse de côté quatre fiches dont le tracé n'a que son début. L'appli fait la même chose sur les copies actuelles : rien à relancer.
 - À venir, parapente : **concerné**. Nouvelle partie « vol », dossier `vol/`, même format. À lancer à la main après la publication (quelques minutes) ; avant, aucun décollage ne s'affiche.
 - À venir, reconnaître les sommets : **concerné**. La partie `ski` écrit aussi `cimes/` (sommets nommés, mêmes extraits, aucun téléchargement de plus), même format. À relancer après la publication ; avant, l'appli lit les sommets dans OpenFreeMap, moins complet.
 - v87, itinéraires partagés avec un groupe, annonce d’un nouvel APK : pas concerné.

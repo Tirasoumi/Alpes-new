@@ -5,9 +5,12 @@ const readGpx=(text,file)=>{const x=new DOMParser().parseFromString(text,'applic
  const at=e=>{const la=parseFloat(e.getAttribute('lat')),lo=parseFloat(e.getAttribute('lon')),h=parseFloat(kid(e,'ele'));return Math.abs(la)<=90&&Math.abs(lo)<=180?[r6(la),r6(lo),isFinite(h)?Math.round(h*10)/10:null]:null};
  const line=(e,n)=>{const o=[];for(const v of all(e,n)){const p=at(v),l=o[o.length-1];if(p&&!(l&&l[0]===p[0]&&l[1]===p[1]))o.push(p)}
   return{name:kid(e,'name').slice(0,80),type:kid(e,'type'),pts:o}};
- let ways=all(x,'trk').map(e=>line(e,'trkpt')).filter(w=>w.pts.length>1);if(!ways.length)ways=all(x,'rte').map(e=>line(e,'rtept')).filter(w=>w.pts.length>1);
+ // Un tracé en plusieurs morceaux : une courte coupure (signal perdu, pause) est recollée ; au-delà de 500 m, le trou n'a pas été parcouru, chaque partie devient un tracé
+ const trk=e=>{const S=all(e,'trkseg').map(s=>line(s,'trkpt').pts).filter(l=>l.length>1),w=line(e,'trkpt'),P=[];for(const l of S){const d=P[P.length-1];if(d&&dist(d[d.length-1],l[0])<=500)P[P.length-1]=d.concat(l);else P.push(l)}
+  return P.length<2?[w]:P.map((pts,i)=>({...w,pts,partie:i+1}))};
+ let ways=all(x,'trk').flatMap(trk).filter(w=>w.pts.length>1);if(!ways.length)ways=all(x,'rte').map(e=>line(e,'rtept')).filter(w=>w.pts.length>1);
  const meta=[...x.documentElement.children].find(c=>c.localName==='metadata'),base=((meta&&kid(meta,'name'))||file.replace(/\.[^.]*$/,'').replace(/_+/g,' ')).slice(0,74);
- ways.forEach((w,i)=>{w.name=w.name||base+(ways.length>1?' '+(i+1):'')||'Tracé importé'});
+ ways.forEach((w,i)=>{w.name=w.partie&&(w.name||base)?`${(w.name||base).slice(0,68)}, partie ${w.partie}`:w.name||base+(ways.length>1?' '+(i+1):'')||'Tracé importé'});
  const marks=all(x,'wpt').map(e=>({p:at(e),name:kid(e,'name').slice(0,80),note:(kid(e,'desc')||kid(e,'cmt')).slice(0,1000)})).filter(w=>w.p);
  return{ways,marks}};
 const importer=on=>{if(on)MESURE.vu('gpx');$('ig').hidden=!on;document.body.classList.toggle('imp',on);if(!on)gpxIn=null};
@@ -25,7 +28,7 @@ const lireGpx=async f=>{let g;
 // Fichier touché dans une autre appli du téléphone (WhatsApp, mail, téléchargements), appli Android seulement
 const gpxRecu=f=>{if(!f)return say('Fichier illisible. Enregistre-le sur le téléphone, puis rouvre-le.',7000);
  if(tracing)return say('Tu as un tracé en cours. Termine-le, puis ouvre à nouveau le fichier.',7000);if(full('routes'))return gate('routes',()=>lireGpx(f));
- menu(false);seek(false);if(!$('gd').hidden)close();lireGpx(f)};
+ menu(false);seek(false);if(!$('pano').hidden)CIM.fermer();if(!$('gd').hidden)close();lireGpx(f)};
 $('ix').onclick=()=>importer(false);
 $('ig').onsubmit=async e=>{e.preventDefault();const g=gpxIn;if(!g||$('io').disabled)return;const again=()=>$('ig').requestSubmit(),wp=$('ic').checked&&!$('iw').hidden?g.marks.length:0;
  if(full('routes',g.ways.length))return gate('routes',again,`Ce fichier contient ${g.ways.length} tracé${g.ways.length>1?'s':''} : il dépasserait la limite.`);

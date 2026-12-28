@@ -142,8 +142,10 @@ const flat=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().re
 const nearby=k=>{const m=(n,a)=>{const f=flat(n);return f.startsWith(k)?0:(' '+f).includes(' '+k)?1:a};
  return[...pts.map(p=>[m(p.name),p.name,'Mon point',()=>{map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));if(!tracing)card(p)}]),...routes.map(p=>[m(p.name),p.name,'Mon itinéraire',()=>{const l=lineOf(p);if(tracing)map.fitBounds(L.latLngBounds(l.map(q=>[q[0],q[1]])));else sheet(p,false,true)}]),...M.map(([n,a,b])=>[m(n),n,'Massif',()=>map.setView([a,b],12)])].filter(v=>v[0]!==undefined).sort((a,b)=>a[0]-b[0]).slice(0,3)};
 const asked=new Map();let turnQ=0,wt=0;
-// À nom égal, le plus proche de la carte passe devant ; au-delà de 150 km, la distance ne compte plus
-const ranked=(got,k,end)=>{const out=[],c0=map.getCenter(),ici=[c0.lat,c0.lng];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),c=n===k?0:n.startsWith(k)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15)+Math.min(60,dist(ici,[v[2],v[3]])/2500),v])}})});
+// À nom égal, le plus proche de la carte passe devant ; au-delà de 120 km, la distance ne compte plus.
+// « grande casse » trouve « la Grande Casse » presque comme un nom exact : l'article de tête compte peu
+const sansArticle=n=>n.replace(/^(?:l|la|le|les|il|lo|gli|i) (?=.)/,'');
+const ranked=(got,k,end)=>{const out=[],k0=sansArticle(k),c0=map.getCenter(),ici=[c0.lat,c0.lng];got.forEach((v,i)=>{if(v)v.forEach((v,j)=>{if(v[0]&&inside(SHAPES[FIND[i][0]],...norm([v[3],v[2]]))){const n=flat(v[0]),n0=sansArticle(n),c=n===k?0:n0===k0?15:n.startsWith(k)||n0.startsWith(k0)?40:n.includes(k)?200:300;if(c<300||end&&i===0)out.push([c+(v[4]||3)*20+(v[5]?25:0)+Math.min(j,15)+Math.min(80,dist(ici,[v[2],v[3]])/1500),v])}})});
  return out.sort((x,y)=>x[0]-y[0]).map(v=>v[1])};
 // `full` : recherche validée. Sinon ce sont des suggestions pendant la frappe.
 const lookup=async full=>{const q=$('q').value.trim(),k=flat(q),me=++turnQ,R=$('res'),max=full?7:5;clearTimeout(wt);if(!k)return void(R.textContent='');MESURE.vu('rech');

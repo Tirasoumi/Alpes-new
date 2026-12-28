@@ -4,6 +4,8 @@ let v;try{v=JSON.parse(store.get('view'))}catch{}
 if(!v||!ZONE.contains([v[0],v[1]]))v=[45.9237,6.8694,14];
 const map=L.map('map',{zoomControl:false,maxBounds:ZONE.pad(.08),maxBoundsViscosity:1,minZoom:6,maxZoom:18}).setView([v[0],v[1]],v[2]);
 map.attributionControl.setPrefix(false);
+// Beaucoup de calques : les crédits prennent trois lignes ou plus, l'échelle et les boutons du bas remontent d'autant
+new ResizeObserver(([e])=>document.body.style.setProperty('--cr',Math.max(0,e.target.offsetHeight-31)+'px')).observe(map.attributionControl.getContainer());
 map.createPane('nat').style.zIndex=250;map.createPane('slope').style.zIndex=300;map.createPane('saved').style.zIndex=390;
 let nat=[],three=false,gl=null,lock=false;
 const layers=()=>{nat.forEach(l=>l.remove());bad=0;

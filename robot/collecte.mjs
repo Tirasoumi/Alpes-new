@@ -80,14 +80,14 @@ async function itineraires(I, cle, titre, act, ranger) {
   let faits = 0, gardes = 0, sans = 0, rates = 0, suite = 0;
   for (const d of L) {
     let r = null; if (!tard() && suite <= 15) try { r = ranger(await camp('routes/' + d.document_id)); suite = 0 } catch (x) { suite++; if (suite === 1 || suite === 16) dire(`  itinéraire ${d.document_id} : ${x.message}`) }
-    if (!r) { r = V.get(d.document_id); if (!r) { rates++; continue } gardes++ } else if (!r.n || !r.l.length) { sans++; continue } else faits++;
+    if (!r) { r = V.get(d.document_id); if (!r) { rates++; continue } gardes++ } else if (!r.n || !P.entier(r)) { sans++; continue } else faits++;
     // Dans chaque carreau traversé, pour le trouver d'où qu'on regarde
     for (const k of new Set(r.l.flat().map(p => P.CARREAU(...p)))) { if (!G.has(k)) G.set(k, []); G.get(k).push(r) }
   }
   if (!G.size || faits + gardes < avant / 2) throw new Error(`${faits + gardes} itinéraires au lieu de ${avant}, copie précédente gardée`);
   rmSync(join(D, cle), { recursive: true, force: true }); for (const [k, v] of G) ecrire(`${cle}/${k.replace('/', '-')}.json`, v);
   I[cle] = { date: jour, cases: [...G.keys()].sort(), itineraires: faits + gardes, manque: rates };
-  dire(`${titre} : ${faits} itinéraires relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${sans} sans tracé laissés de côté`);
+  dire(`${titre} : ${faits} itinéraires relus, ${gardes} gardés de la fois d'avant, ${rates} manquants, ${sans} sans tracé, ou avec un tracé réduit à son début, laissés de côté`);
 }
 const vtt = I => itineraires(I, 'vtt', 'VTT', 'mountain_biking', P.vtt), raquettes = I => itineraires(I, 'raquettes', 'Raquettes', 'snowshoeing', P.raquette);
 async function camptocamp(I) {

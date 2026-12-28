@@ -14,22 +14,22 @@ const REDUIT=(b,w,h,x=0,y=0,l=b.width,k=b.height)=>{const pas=(s,x,y,l,k,w,h)=>{
 // Rangés dans Firestore (src/cloud.js) : « profils » pour le pseudo et le règlement accepté, « users/…/moi/photo » pour la photo.
 const MOI=(()=>{
  const NU=$('av').innerHTML;
- // photo : undefined tant qu'elle n'est pas lue, null s'il n'y en a pas. B : ce qui est en train d'être rempli
- let photo,B=null,ensuite=null,apres=null,demande=false;
+ // photo : undefined tant qu'elle n'est pas lue, null s'il n'y en a pas. B : ce qui est en train d'être rempli ; garde : ce qui était rempli quand on a quitté la création sans finir
+ let photo,B=null,garde=null,ensuite=null,apres=null,demande=false;
  const ouverte=()=>!$('gd').hidden&&!!B?.neuf,pret=()=>!!AVIS.pseudo;
  // ----- En haut du profil -----
  const tete=()=>{$('mo').hidden=!user||!cloud?.changerFiche;$('mo').textContent=pret()?'Modifier mon profil':'Choisir mon pseudo';if(photo&&user)$('av').replaceChildren(GR.portrait({u:'moi',p:photo}));else $('av').innerHTML=NU;for(const b of document.querySelectorAll('.mav'))b.replaceChildren(...[...$('av').childNodes].map(n=>n.cloneNode(true)));
   if(user)$('at').replaceChildren(...(pret()?[el('b',{className:'psd'},AVIS.pseudo)]:[]),'Connecté : ',el('b',{},user.email))};
- const compte=()=>{photo=undefined;B=ensuite=apres=null;demande=false;tete();const u=user;if(!u||!cloud?.profil)return;
+ const compte=()=>{photo=undefined;B=garde=ensuite=apres=null;demande=false;tete();const u=user;if(!u||!cloud?.profil)return;
   AVIS.lire().then(async m=>{if(user!==u)return;tete();if(!m||!cloud.maPhoto)return;const p=await cloud.maPhoto();if(user!==u||photo!==undefined)return;photo=p;tete()}).catch(()=>{})};
  // ----- Au premier passage, ou à l'ouverture tant qu'il n'y a pas de pseudo. suite : le choix des activités d'un nouveau compte -----
  const calme=()=>['pano','enr','gt','sec','wel','gd','ig','menu','prof','route','pin','sv','pil','mjp','vis'].every(i=>$(i).hidden)&&!GR.invite&&!SOR.invite&&!tracing&&!cur&&!document.hidden;
  const debut=async suite=>{const u=user;if(demande||!cloud?.changerFiche||navigator.onLine===false){if(ouverte())apres=suite;else suite?.();return}
   let m;try{m=await AVIS.lire()}catch{if(user===u)suite?.();return}if(user!==u)return;if(ouverte()){apres=suite;return}if(demande||m||!suite&&!calme())return suite?.();apres=suite;creer()};
  // Partir sans pseudo alors qu'une suite attendait (une invitation, un avis à écrire) : on garde le chemin pour y revenir
- const quitte=()=>{const e=B?.neuf&&!pret()&&user&&ensuite;ensuite=B=null;const f=apres;apres=null;if(f&&user)setTimeout(f);if(e)setTimeout(()=>{if(user&&!pret())say('Il te manque un pseudo pour continuer.',20000,['Choisir mon pseudo',()=>creer(e)])})};
+ const quitte=()=>{const e=B?.neuf&&!pret()&&user&&ensuite;garde=B?.neuf&&!pret()?B:null;ensuite=B=null;const f=apres;apres=null;if(f&&user)setTimeout(f);if(e)setTimeout(()=>{if(user&&!pret())say('Il te manque un pseudo pour continuer.',20000,['Choisir mon pseudo',()=>creer(e)])})};
  // ----- La page, à la création (neuf) ou pour changer -----
- const creer=go=>{demande=true;if(go)ensuite=go;B=B?.neuf?B:{neuf:true,nom:AVIS.pseudo,p:photo||null};peindre('mon-profil')};
+ const creer=go=>{demande=true;if(go)ensuite=go;B=B?.neuf?B:garde||{neuf:true,nom:AVIS.pseudo,p:photo||null};garde=null;peindre('mon-profil')};
  const fiche=async(k='mon-profil')=>{if(!pret())return creer();page(k,()=>fiche(k));const t='Mon pseudo et ma photo',ici=()=>!$('gd').hidden&&NOW?.[0]===k;if(photo===undefined){vue(t,el('p',{className:'so'},'Lecture…'));try{photo=await cloud.maPhoto()}catch{if(ici())vue(t,el('section',{},el('p',{},'Ton profil n’a pas pu être lu. Vérifie le réseau.'),el('button',{type:'button',className:'bt',style:'margin:0',onclick:()=>fiche(k)},'Réessayer')));return}if(!ici())return}
   B={nom:AVIS.pseudo,p:photo};peindre(k)};
  const peindre=k=>{const{bouton,alerte,dire,faire}=GR.outils,b=B,neuf=b.neuf;if(neuf)page(k,()=>creer());
