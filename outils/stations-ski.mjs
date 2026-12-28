@@ -44,7 +44,10 @@ for (const [id, nom] of Object.entries(NOMS)) {
   const f = `${BUL}/${id}.html`; if (!existsSync(f)) continue;
   let O; try { O = lire(readFileSync(f, 'utf8'), { id, nom, url: '', min: 5, ancien: ANCIEN.has(id) }); } catch { console.log(`${nom} : pas de bulletin lisible`); continue; }
   const cles = k => [...new Set(O[k].map(x => nomDe(k, x[0].split(' - ')[0])).filter(Boolean))], V = { p: cles('p'), r: cles('r') };
-  const M = ['p', 'r'].flatMap(x => V[x].flatMap(n => (par.get(x + n) || []).map(w => ({ ...w, k: x + n }))));
+  // Un téléski et un télésiège du même nom ne sont pas la même remontée
+  const TY = new Map(); for (const x of O.r) { const n = nomDe('r', x[0].split(' - ')[0]); TY.set(n, [...(TY.get(n) || []), x[1]]); }
+  const accord = w => w.x === 'p' || !w.t || TY.get(w.n).some(t => { const G = GENRE.filter(([a]) => a.test(t)); return !G.length || G.some(([, b]) => b.test(w.t)); });
+  const M = ['p', 'r'].flatMap(x => V[x].flatMap(n => (par.get(x + n) || []).filter(accord).map(w => ({ ...w, k: x + n }))));
   // Le cœur de la station : là où le plus de noms différents se retrouvent dans un rayon de 9 km
   let c = null, n = 0; for (const a of M) { const s = new Set(M.filter(b => km(a.m, b.m) < 9).map(b => b.k)).size; if (s > n) { n = s; c = a.m; } }
   // Un nom courant se retrouve aussi chez la voisine : il ne compte que si, à 1 km autour, au moins un nom de la carte sur quatre est au bulletin

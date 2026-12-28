@@ -12,9 +12,9 @@ const PISTER=(()=>{
  // Noms comparés sans accents, articles ni sortes (« TSD DE FRESSE », « R3 Homme de Pierre », « Télésiège du Gonçon »). outils/stations-ski.mjs lit ces quatre lignes : garder leur forme
  const mots=n=>flat(n.replace(/\(.*?\)/g,' ')).split(' ').map(w=>({saint:'st',i:'1',ii:'2',iii:'3',inferieur:'bas',inferieure:'bas',superieur:'haut',superieure:'haut'})[w]||w).filter(w=>!/^(le|la|les|l|du|de|des|d|piste|tk|tke|tsd?)$/.test(w)).map(w=>w==='bas'?w:w.replace(/s$/,'')),BOUT=/^(haut|bas)$/;
  const SORTE=/^(telesieges?|teleskis?|telecabines?|telemix|telepheriques?|funiculaire|funitel|tapis( roulant)?|fil neige|t(k|ke|sk|s|sd|sdc|sf|sc|scd|c|cd|d|mx|ph|p)\d*)( (debrayable|fixe|\d places))* (?=.)/,motsR=n=>mots(flat(n.replace(/\(.*?\)/g,' ').replace(/^\s*(\d+-|R\d+ )|\s[RV]\d+\s*$/g,'')).replace(SORTE,''));
- const GENRE=[[/GONDOLA|FUNITEL/,/gondola|mixed_lift|cable_car/],[/TRAM/,/cable_car|funicular/],[/CHAIRLIFT/,/chair_lift|mixed_lift/],[/SURFACE/,/drag|platter|t-bar|j-bar/],[/CARPET/,/magic_carpet/],[/ROPE/,/rope_tow/]];
+ const GENRE=[[/GONDOLA|FUNITEL/,/gondola|mixed_lift|cable_car/],[/TRAM/,/cable_car|funicular|gondola/],[/CHAIRLIFT/,/chair_lift|mixed_lift/],[/SURFACE/,/drag|platter|t-bar|j-bar|rope_tow/],[/CARPET/,/magic_carpet/],[/ROPE/,/rope_tow/]];
  // Certaines stations annoncent le matin ce qui est prévu et ne le changent plus : la moitié au moins « prévu », presque rien « ouvert »
- const prevu=L=>{const X=L.filter(x=>x[2]!=='h'),n=e=>X.filter(x=>x[2]===e).length;return n('p')+n('r')>=X.length/2&&n('o')<X.length/4&&X.length>0};
+ const prevu=L=>{const X=L.filter(x=>x[2]!=='h'),n=e=>X.filter(x=>x[2]===e).length;return n('p')>=X.length/2&&n('o')<X.length/4&&X.length>0};
  const lireDirect=async S=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(DIRECT+S.id+'.json',{signal:c.signal,cache:'no-cache'});if(!r.ok)return null;const o=await r.json();if(o.format!==1||!(o.maj>0)||!Array.isArray(o.p)||!Array.isArray(o.r))return null;
    const M=new Map();for(const k of['p','r'])for(const x of o[k]){const n=(k==='r'?motsR:mots)(String(x[0]).split(' - ')[0]).join(' ');if(n){const c=k+n;M.has(c)?M.get(c).push(x):M.set(c,[x])}}return{...o,S,M,prevu:{p:prevu(o.p),r:prevu(o.r)}}}catch{return null}finally{clearTimeout(t)}};
  // Ce qu'on peut faire du bulletin : « direct » en journée ; « veille » quand le domaine est fermé (seules comptent les fermetures annoncées) ; « rien » s'il est trop vieux
@@ -27,8 +27,9 @@ const PISTER=(()=>{
   const N=(k==='r'?motsR:mots)(w.n),nu=N.filter(x=>!BOUT.test(x));let X=o.M.get(k+N.join(' '));
   // « Levasset » sur la carte, « Levasset haut » et « Levasset bas » au bulletin, ou l'inverse
   if(!X&&k==='p'&&nu.length)X=nu.length<N.length?o.M.get('p'+nu.join(' ')):['haut','bas'].flatMap(b=>o.M.get('p'+[...nu,b].join(' '))||[]);if(!X?.length)return rien;
-  if(X.length>1){const Y=k==='p'?X.filter(x=>x[1]===NIV[w.c]):X.filter(x=>GENRE.some(([a,b])=>a.test(x[1])&&b.test(w.t)));if(Y.length)X=Y}
-  const pv=!!o.prevu[k],un=x=>pv&&/[pr]/.test(x[2])?PARTIE.test(x[5])?'m':ANNONCE.test(x[5])?'f':'o':m==='veille'&&!pv?ANNONCE.test(x[5])||x[2]==='h'?'f':PARTIE.test(x[5])?'m':'o':x[2]!=='o'?'f':PARTIE.test(x[5])?'m':'o',E=new Set(X.map(un)),x=X.find(x=>x[5])||X[0],fins=X.map(x=>x[4]).filter(Boolean);
+  // Un téléski et un télésiège portent souvent le même nom : jamais l'état de l'un pour l'autre
+  if(k==='r'){X=X.filter(x=>{const G=GENRE.filter(([a])=>a.test(x[1]));return!w.t||!G.length||G.some(([,b])=>b.test(w.t))});if(!X.length)return rien}else if(X.length>1){const Y=X.filter(x=>x[1]===NIV[w.c]);if(Y.length)X=Y}
+  const pv=!!o.prevu[k],un=x=>pv&&x[2]==='p'?PARTIE.test(x[5])?'m':ANNONCE.test(x[5])?'f':'o':m==='veille'&&!pv?ANNONCE.test(x[5])||x[2]==='h'?'f':PARTIE.test(x[5])?'m':'o':x[2]!=='o'?'f':PARTIE.test(x[5])?'m':'o',E=new Set(X.map(un)),x=X.find(x=>x[5])||X[0],fins=X.map(x=>x[4]).filter(Boolean);
   return{e:E.size===1?[...E][0]:'m',m:x[5]||'',s:x[2],pv,deb:X.length===1?x[3]:null,fin:fins.length?Math.min(...fins):null}};
 
  // Une ligne pour la fiche d'une piste ou d'une remontée : ouverte, fermée, ou ce qu'on ne sait pas. Un relevé sert deux minutes
@@ -39,22 +40,25 @@ const PISTER=(()=>{
   const m=mode(o),x=etatDe(o,m,decrit(q),q.x),mot=x.m&&!/PARTIELLEMENT OUVERTE/i.test(x.m)?x.m[0]+x.m.slice(1).toLowerCase()+'.':'',vu=` Relevé de ${heureDe(o.maj)}.`,h=minutes(Date.now());if(m==='rien')return{e:'?',t:'Ouverture inconnue.',d:'Le dernier relevé de la station est trop ancien.'};if(x.e==='?')return{e:'?',t:'Ouverture inconnue.',d:'Absente du relevé de la station.'};
   const encore=/[pr]/.test(x.s);if(x.e==='f'&&(m==='veille'||ANNONCE.test(x.m)||!encore&&!(x.deb>h)))return{e:'f',t:'Fermée d’après la station.',d:(ANNONCE.test(x.m)&&!/MANQUE|INTERDIT|SAISON/i.test(x.m)?'':mot)+vu};
   if(x.e==='f')return{e:'f',t:x.deb>h?`Pas encore ouverte, prévue à ${hm(x.deb)}.`:'Pas encore ouverte.',d:mot+vu};
-  if(x.pv&&encore&&h<(x.fin??960)&&new Date(o.maj).toDateString()===new Date().toDateString())return{e:x.e,t:x.e==='m'?'Prévue ouverte en partie aujourd’hui.':'Prévue ouverte aujourd’hui.',d:mot+(x.deb&&x.fin?` Horaires annoncés : ${hm(x.deb)} à ${hm(x.fin)}.`:'')+vu};
+  if(x.pv&&x.e!=='f'&&x.s==='p'&&h<(x.fin??960)&&new Date(o.maj).toDateString()===new Date().toDateString())return{e:x.e,t:x.e==='m'?'Prévue ouverte en partie aujourd’hui.':'Prévue ouverte aujourd’hui.',d:mot+(x.deb&&x.fin?` Horaires annoncés : ${hm(x.deb)} à ${hm(x.fin)}.`:'')+vu};
   if(m==='veille')return{e:'?',t:'Domaine fermé en ce moment.',d:mot+(x.deb&&x.fin?` Horaires annoncés : ${hm(x.deb)} à ${hm(x.fin)}.`:'')};
   return{e:x.e,t:x.e==='m'?'Ouverte en partie.':x.fin?`Ouverte, ferme à ${hm(x.fin)}.`:'Ouverte.',d:mot+vu}};
 
  // ----- Sur le plan : ce que la station annonce fermé -----
  // Relu toutes les 5 min tant que des pistes d'une station connue sont à l'écran
  const D=new Map(),LU=new Map();let EV=new WeakMap(),annonce=false;
- const etat1=q=>{if(q.a||!D.size)return null;if(EV.has(q))return EV.get(q);const S=STATIONS.find(s=>dans(s,q.lines[0][0])),o=S&&D.get(S.id),e=o?{...etatDe(o,mode(o),decrit(q),q.x),o}:null;EV.set(q,e);return e};
- const plan=async()=>{if(document.hidden||!netOn('piste')||map.getZoom()<12)return;await annuaire();const L=[...STA.P,...STA.R],V=STATIONS.filter(s=>L.some(q=>dans(s,q.m))&&Date.now()-(LU.get(s.id)||0)>3e5);if(!V.length)return;V.forEach(s=>LU.set(s.id,Date.now()));
+ // Prévue ou retardée : pas encore ouverte, mais pas fermée non plus. Le plan ne la barre pas, la fiche le dit
+ const etat1=q=>{if(q.a||!D.size)return null;if(EV.has(q))return EV.get(q);const S=STATIONS.find(s=>dans(s,q.lines[0][0])),o=S&&D.get(S.id),e=o?{...etatDe(o,mode(o),decrit(q),q.x),o}:null;if(e?.e==='f'&&/[pr]/.test(e.s))e.e='a';EV.set(q,e);return e};
+ const plan=async()=>{if(document.hidden||!netOn('piste')||map.getZoom()<12)return;await annuaire();const L=[...STA.P,...STA.R],V=STATIONS.filter(s=>L.some(q=>dans(s,q.lines[0][0]))&&Date.now()-(LU.get(s.id)||0)>3e5);if(!V.length)return;V.forEach(s=>LU.set(s.id,Date.now()));
   for(const s of V){const o=await lireDirect(s);if(o)D.set(s.id,o);else LU.set(s.id,Date.now()-24e4)}EV=new WeakMap();STA.etats();
   annoncerPlan(V)};
  const annoncerPlan=(V,n=0)=>{if(annonce||G||tracing||!netOn('piste')||n>9)return;if(!$('msg').hidden)return void setTimeout(annoncerPlan,3000,V,n+1);const s=V.find(s=>[...STA.P,...STA.R].some(q=>{const e=etat1(q);return e?.e==='f'&&e.o.S===s}));if(s){annonce=true;say(`En pointillé : fermé d’après la station (${s.nom}), relevé de ${heureDe(D.get(s.id).maj)}.`,7000)}};
  setInterval(plan,60000);document.addEventListener('visibilitychange',()=>plan());
 
+ // Ce qu'on regarde autour du départ et de l'arrivée, en degrés : les pistes comme les bulletins
+ const MARGE=.035;
  // ----- Le réseau : un nœud par point, les pistes dans le sens de la pente, de courts raccords à plat -----
- const reseau=async(a,b)=>{const m=.035,z=[Math.min(a.q[0],b.q[0])-m,Math.min(a.q[1],b.q[1])-m*1.4,Math.max(a.q[0],b.q[0])+m,Math.max(a.q[1],b.q[1])+m*1.4],[x0,y0]=norm([z[1],z[2]]).map(v=>Math.floor(v*2048)),[x1,y1]=norm([z[3],z[0]]).map(v=>Math.floor(v*2048)),K=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)K.push([x,y]);
+ const reseau=async(a,b)=>{const m=MARGE,z=[Math.min(a.q[0],b.q[0])-m,Math.min(a.q[1],b.q[1])-m*1.4,Math.max(a.q[0],b.q[0])+m,Math.max(a.q[1],b.q[1])+m*1.4],[x0,y0]=norm([z[1],z[2]]).map(v=>Math.floor(v*2048)),[x1,y1]=norm([z[3],z[0]]).map(v=>Math.floor(v*2048)),K=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)K.push([x,y]);
   const C=await STA.brut(K),W=new Map(),Q=new Map(),ici=w=>w.l.some(q=>q[0]>z[0]&&q[1]>z[1]&&q[0]<z[2]&&q[1]<z[3]);for(const c of C){c.q.forEach(q=>q.m.forEach(i=>Q.set(i,q)));for(const x of['p','r'])for(const w of c[x])if(!w.a&&ici(w))W.set(x+w.id,{x,w})}
   const N=[],G=[],cle=new Map(),bouts=[],I=[],noeud=(q,k)=>{if(k&&cle.has(k))return cle.get(k);N.push([q[0],q[1],0]);G.push([]);if(k)cle.set(k,N.length-1);return N.length-1};
   for(const{x,w}of W.values()){const r=Q.get(w.id),i={x,id:w.id,n:w.n||(x==='p'&&r?.n)||w.f||r?.f||'',c:NIV[w.c||r?.c],t:w.t,w:{...w,n:w.n||r?.n||w.f||r?.f||'',c:w.c||r?.c}};if(x==='p'&&i.c==null)continue;
@@ -104,7 +108,7 @@ const PISTER=(()=>{
 
  const liste=(B,e,t)=>{const N=B.filter(b=>b[1]===e).map(b=>b[0]);return N.length?t+N.join(', ')+'.':''},fermes=B=>[liste(B,'f','Fermé d’après la station : '),liste(B,'h','Fermé avant ton passage : ')].filter(Boolean).join(' ');
  // Un trajet passe souvent d'une station à la voisine : les bulletins de toutes celles du coin, chacun pour sa zone
- const autourDe=async(a,b)=>{await annuaire();const m=.02,[x,y]=[0,1].map(i=>[Math.min(a[i],b[i])-m,Math.max(a[i],b[i])+m]);return(await Promise.all(STATIONS.filter(s=>s.z.some(z=>z[0]<x[1]&&z[2]>x[0]&&z[1]<y[1]&&z[3]>y[0])).map(lireDirect))).filter(Boolean)};
+ const autourDe=async(a,b)=>{await annuaire();const[x,y]=[MARGE,MARGE*1.4].map((m,i)=>[Math.min(a[i],b[i])-m,Math.max(a[i],b[i])+m]);return(await Promise.all(STATIONS.filter(s=>s.z.some(z=>z[0]<x[1]&&z[2]>x[0]&&z[1]<y[1]&&z[3]>y[0])).map(lireDirect))).filter(Boolean)};
  const lecteur=O=>{const K=new Map(O.map(o=>[o,mode(o)]));return(w,k)=>{const o=O.find(o=>dans(o.S,w.l[0])),m=K.get(o)||'rien';return{...etatDe(o,m,w,k),o,dir:m==='direct'}}};
  // Ce que le trajet doit à chaque bulletin : tous en direct, tous inconnus, ou mélangés. trou : une partie sans bulletin
  const parcouru=X=>{const V=X.filter(s=>s.x.x!=='m'),Q=[...new Set(V.map(s=>s.o).filter(Boolean))],K=new Set(Q.map(mode));return{Q,trou:V.some(s=>!s.o),m:!K.size?'rien':K.size===1?[...K][0]:'mixte'}};
@@ -165,7 +169,7 @@ const PISTER=(()=>{
   navigator.geolocation.getCurrentPosition(async p=>{if(!suite())return;A={q:[p.coords.latitude,p.coords.longitude],n:'Ma position'};if(dist(A.q,B.q)<120){effacer();return say('Tu y es déjà, à moins de 120 m.',5000)}
    say('Calcul du trajet…',0,['Annuler',()=>{effacer();say('')}]);await calculer();if(!suite())return;say('');if(!T)return montrer();presse=false;partir();
    // Lancé sans passer par l'aperçu : ce qu'on ne sait pas des ouvertures se dit ici
-   const m=[T.bloque.length?'Trajet adapté. '+fermes(T.bloque):'',T.m==='direct'?'':source()].filter(Boolean).join(' ');if(G&&m)say(m,12000)},()=>{if(suite())rate()},{enableHighAccuracy:true,timeout:15000})};
+   const m=[T.bloque.length?'Trajet adapté. '+fermes(T.bloque):'',T.m==='direct'&&!T.trou&&!T.Q.some(o=>o.prevu.r)?'':source()].filter(Boolean).join(' ');if(G&&m)say(m,12000)},()=>{if(suite())rate()},{enableHighAccuracy:true,timeout:15000})};
  // ----- C'est parti : le guidage, étape par étape, d'après le GPS -----
  const LOIN=80,projeter=(q,a,b)=>{const c=Math.cos(q[0]*rad),x=(b[1]-a[1])*c,y=b[0]-a[0],u=(q[1]-a[1])*c,w=q[0]-a[0],n=x*x+y*y,k=n?Math.max(0,Math.min(1,(u*x+w*y)/n)):0;return[k,dist(q,[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])]};
  // Le trajet à plat : chaque segment sait où il commence, en mètres et en secondes, et à quelle étape il mène
@@ -184,7 +188,7 @@ const PISTER=(()=>{
   else{const m=g.F[k]-g.p,n=V[k+1];haut=r?(e.d-m>40?'Tu es sur':'Prends'):'Suis';bas=(r?e.d-m>40?'En haut : ':'Puis ':`Dans ${km(Math.max(10,m))} : `)+(n?nomDe(n.x):'arrivée')}
   G2.textContent=haut;G3.textContent=nom;G4.textContent=bas;if(g.k!==k){if(g.k!=null&&!g.avant)navigator.vibrate?.([80,60,80]);g.k=k}
   G1.className=r?'r':'p';if(r){const n=MONTE[MONTE[e.x.t]?e.x.t:'drag'][1];if(g.ic!==n)G1.innerHTML=AD(n);g.ic=n;G1.style.background=''}else{g.ic='';G1.textContent='';G1.style.background=e?TEINTE[e.x.c]:FONCE}
-  G5.textContent=vieux?'Signal GPS perdu. Dernière position connue.':[`Encore ${min(reste)}`,`arrivée vers ${heureDe(Date.now()+reste*1000)}`].join(', ')+'.'+(r&&!g.avant&&T.m==='direct'&&e.fin?` La remontée ferme à ${hm(e.fin)}.`:'');
+  G5.textContent=vieux?'Signal GPS perdu. Dernière position connue.':[`Encore ${min(reste)}`,`arrivée vers ${heureDe(Date.now()+reste*1000)}`].join(', ')+'.'+(r&&!g.avant&&e.dir&&e.fin?` La remontée ferme à ${hm(e.fin)}.`:'');
   G9.textContent=g.mot;G9.hidden=!g.mot;G6.textContent=g.suivi?'Voir tout le trajet':'Me suivre';G8.hidden=!(g.avant&&g.vu&&g.ecart>LOIN&&g.ecart<8000);hauteur();if(g.vu)annoncer(g,`${haut} : ${nom}`,vieux?'Signal GPS perdu. Dernière position connue.':[bas&&bas+'.',g.intro?'':g.mot,`Fin du trajet vers ${heureDe(Date.now()+reste*1000)}.`].filter(Boolean).join(' '))};
  const suivre=net=>{if(!G?.q||!G.suivi||tracing||!$('prof').hidden||!$('kl').hidden)return;if(net)return void map.setView(G.q,Math.max(15,Math.min(17,map.getZoom())));const p=map.latLngToContainerPoint(G.q),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.2||Math.abs(p.y-s.y/2)>s.y*.14)map.panTo(G.q)};
  const libre=()=>{if(G?.suivi){G.suivi=false;afficher()}};map.on('dragstart',libre);
@@ -207,7 +211,7 @@ const PISTER=(()=>{
   if(!T){const e=etat;[A,T,PP,O]=av;etat='';v++;tracer();g.fixe=true;return dire('Pas de nouveau trajet d’ici : '+e[0].toLowerCase()+e.slice(1),0)}placer(g);dire(mot);if(g.suivi)suivre();else cadrer()};
  const placer=g=>{Object.assign(g,derouler(),{i:0,f:0,p:0,k:null,avant:true,ecart:0,hors:0,t1:Date.now()});g.debut=k=>{const s=g.Q.find(s=>s.k===k&&!s.saut);return s?s.d:g.d};if(g.q){const m=situer(g.q,Date.now());if(m){g.avant=m.d>LOIN;g.ecart=m.d;g.i=m.i;g.f=m.k;g.p=m.p}}};
  // Toutes les 5 minutes, les ouvertures sont relues : une étape à venir fermée, ou qui le sera avant d'y arriver, demande un autre trajet
- const relire=async()=>{const g=G,Q=T?.Q;if(!g||!Q?.length||document.hidden&&!window.Native||g.occupe||Date.now()-g.lu<6e4)return;g.lu=Date.now();const N=await Promise.all(Q.map(o=>lireDirect(o.S)));if(G!==g||T?.Q!==Q||g.occupe||!N.some(Boolean))return;T.Q=Q.map((o,i)=>N[i]||o);O=O.map(o=>T.Q[Q.indexOf(o)]||o);const lu=lecteur(T.Q),d=new Date(),h=d.getHours()*60+d.getMinutes(),i0=g.Q[g.i],t0=i0.t+i0.z*g.f;
+ const relire=async()=>{const g=G,t=T,Q=t?STATIONS.filter(s=>t.X.some(e=>e.x.x!=='m'&&dans(s,e.x.w.l[0]))):[];if(!g||!Q.length||document.hidden&&!window.Native||g.occupe||Date.now()-g.lu<6e4)return;g.lu=Date.now();const N=(await Promise.all(Q.map(lireDirect))).filter(Boolean);if(G!==g||T!==t||g.occupe||!N.length)return;O=[...N,...(O||[]).filter(o=>!N.some(n=>n.id===o.id))];T.Q=O.filter(o=>Q.some(s=>s.id===o.id));T.trou=T.X.some(e=>e.x.x!=='m'&&!O.some(o=>dans(o.S,e.x.w.l[0])));const lu=lecteur(O),d=new Date(),h=d.getHours()*60+d.getMinutes(),i0=g.Q[g.i],t0=i0.t+i0.z*g.f;
   for(const s of T.X){if(s.x.x==='m'||s.k<i0.k||s.k===i0.k&&!i0.saut&&(s.x.x==='p'||i0.e*g.f>40))continue;const e=lu(s.x.w,s.x.x),q=g.Q.find(z=>z.a===s.l[0]),tard=e.dir&&e.fin!=null&&q&&h+(q.t-t0)/60>e.fin;if(e.e!=='f'&&!tard||g.dits.has(s.x))continue;g.dits.add(s.x);const n=nomDe(s.x);return reprendre(`${n} ${e.e==='f'?'est annoncé comme fermé par la station':'ferme avant ton passage'}. Voici un autre trajet.`)}};
  const veiller=async()=>{const g=G;if(!g||document.hidden)return;if(window.Native){if(!g.dit){g.dit=true;dire('Le balisage et les pisteurs passent avant l’appli. Regarde l’écran à l’arrêt. Tu peux verrouiller le téléphone : '+(service()?'la consigne s’affiche dans une notification, sans bruit.':'ta position reste suivie, sans bruit.'),12000,true)}return}let w=null;try{w=await navigator.wakeLock?.request('screen')}catch{}if(G!==g)return void w?.release?.();g.verrou=w;if(!g.dit){g.dit=true;dire('Le balisage et les pisteurs passent avant l’appli. Regarde l’écran à l’arrêt. '+(w?'Il reste allumé : verrouillé, le guidage se met en pause.':'Garde-le allumé : s’il s’éteint, le guidage se met en pause.'),12000)}};
  document.addEventListener('visibilitychange',()=>{if(G&&!document.hidden){G.reveil=Date.now()+6e4;if(!window.Native)ecouter(G);veiller();relire();afficher();suivre()}});

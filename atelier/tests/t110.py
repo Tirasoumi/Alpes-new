@@ -43,9 +43,15 @@ with sync_playwright() as p:
   V['voisine']=o;V['la-plagne']=bulletin(('ALPHA',));t=trajet();egal('un bulletin ne vaut que chez lui','Fermé' in t,False)
   V['la-plagne']=o;V['voisine']=bulletin(('ALPHA',));dit('fermeture chez la voisine',trajet(),'Fermé d’après la station : Télésiège Alpha','Téléski Bêta')
   # Une station qui annonce le matin et ne change plus rien : prévu, donc ni fermé ni « ouvert »
-  V['voisine']=etats(o,'p');t=trajet();dit('prévu',t,'Voisine : ouvertures prévues aujourd’hui, relevées à 11 h 50','Télésiège But');egal('prévu ne ferme rien','Pas de trajet en ce moment' in t or 'Fermé' in t,False);dit('fiche prévue',fiche(),'Prévue ouverte aujourd’hui');pg.screenshot(path='/tmp/essais/t106.png')
+  V['voisine']=etats(o,'p');t=trajet();dit('prévu',t,'Voisine : ouvertures prévues aujourd’hui, relevées à 11 h 50','Télésiège But');egal('prévu ne ferme rien','Pas de trajet en ce moment' in t or 'Fermé' in t,False);dit('fiche prévue',fiche(),'Prévue ouverte aujourd’hui');pg.screenshot(path='/tmp/essais/t110.png')
   V['voisine']=etats(o,'p','pr',{'BUT':'f'});dit('fermée parmi les prévues',fiche(),'Fermée d’après la station')
   V['voisine']=etats(o,'o','pr',{'BUT':'p'});dit('pas encore partie',fiche(),'Pas encore ouverte')
+  # Prévue ou en retard : le plan ne la dit pas fermée
+  pg.keyboard.press('Escape');egal('pas encore partie : pas barrée sur le plan',pg.locator('.srm.f').count(),0)
+  # Matin de vent, presque tout est en retard : ce n'est pas « prévu », le trajet n'y envoie pas
+  V['voisine']=etats(o,'r','pr',{'BUT':'o'});dit('retardée',trajet(),'Pas de trajet en ce moment')
+  # Même nom, autre sorte de remontée : l'état ne passe pas de l'une à l'autre
+  V['voisine']=copy.deepcopy(o);[x.__setitem__(1,'SURFACE_LIFT') for x in V['voisine']['r'] if x[0]=='BUT'];dit('téléski et télésiège du même nom',fiche(),'Ouverture inconnue')
   # Tout affiché ouvert à 22 h : le domaine est fermé quand même
   pg.clock.set_system_time(dt.datetime(2026,12,28,21,0,tzinfo=dt.timezone.utc));V['voisine']=V['la-plagne']=bulletin((),'28/12/2026 à 21:55');dit('ouvert affiché la nuit',fiche(),'Domaine fermé en ce moment')
   b.close()
