@@ -33,7 +33,7 @@ Charte en cours : **CYAN** (`charte/cyan.json`), demandée par Thibault le 25 d�
 - Autres arrondis : 12 pour les cartes, 16 pour les blocs, 8 à 14 pour les boutons selon leur taille, pilules pour les boutons de la carte.
 - Le profil est vivant : le trait avance sur la crête à l'ouverture, les sorties sont en photos. Une page grise ou plate a déjà été refusée (« trop fade »).
 
-- **Reconnaître les sommets** (dernier bouton de la colonne) : plein écran, l'appareil photo ou l'horizon dessiné. La ligne d'horizon est blanche bordée de sombre sur la photo ; les sommets sont des repères foncés bordés de blanc, leurs noms des étiquettes aux couleurs du thème. Un nom choisi est cyan pâle.
+- **Reconnaître les sommets** (dernier bouton de la colonne) : plein écran, l'appareil photo ou l'horizon dessiné. La ligne d'horizon est blanche bordée de sombre sur la photo ; les sommets sont des repères foncés bordés de blanc, leurs noms des étiquettes aux couleurs du thème. Un nom choisi est cyan pâle ; le sommet verrouillé comme repère est cyan plein, son point entouré d'un anneau. Pour le viser, un rond blanc bordé de sombre au milieu de l'image.
 
 ## Jour et nuit
 
