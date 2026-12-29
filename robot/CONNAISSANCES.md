@@ -102,6 +102,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `www.data.gouv.fr`, qui renvoie vers `static.data.gouv.fr` | « Terrains de pratique de la FFVL » (Licence Ouverte 2.0) : décollages, atterrissages, restrictions et speed riding en France | lu par le robot seulement, **copié** |
 | `www.paragliding.earth` | décollages en Suisse et en Italie | **copié** ; l'appli n'a que le lien vers la fiche |
 | `federation.ffvl.fr` | fiche officielle d'un décollage | lien seulement |
+| `connect.garmin.com` | importer un tracé dans ses parcours, exporter une activité (l’appli n’y envoie rien) | liens seulement |
 | `www.camptocamp.org` | liens vers les fiches, les guides et les topos | liens seulement |
 | `www.librairiesindependantes.com`, `www.google.com` | acheter un topo papier : par son ISBN, ou une recherche | liens seulement |
 | `script.google.com` | envoi des notifications de sortie (notifications/Code.js) | direct : compte de l'utilisateur, jamais copié |

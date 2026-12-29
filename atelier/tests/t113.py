@@ -55,6 +55,23 @@ with sync_playwright() as p:
     pg.mouse.move(200,400);pg.mouse.down();pg.mouse.move(250,400);pg.mouse.move(300,400);pg.mouse.up();pg.wait_for_timeout(400);egal('calé au doigt',cap(),f'E {round(93.27-math.degrees(100/F))}°')
     tenir(270);egal('le calage reste',cap(),f'E {round(93.27-math.degrees(100/F))}°')
     pg.locator('#pan button').first.click();dit('fiche',pab(),'Dent de l’Est','3 000 m','10 km','à l’est');ph('fiche');egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#pano button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44)).length"),0)
+    # Verrouiller un sommet reconnu : on le vise, il reste au milieu ; ensuite ni le doigt ni la boussole déviée ne bougent les noms
+    def verrou(nom):pg.locator('#pab button',has_text=nom).click();pg.wait_for_timeout(400)
+    def capteurs(vrai,ecart,n=30,brut=77):
+      pg.evaluate("async([v,e,n,o])=>{for(let k=0;k<n;k++){for(const[t,a]of[['deviceorientation',v+o],['deviceorientationabsolute',v+e]])dispatchEvent(Object.assign(new Event(t),{alpha:a,beta:90,gamma:0}));await new Promise(r=>setTimeout(r,8))}}",[vrai,ecart,n,brut]);pg.wait_for_timeout(500)
+    milieu=lambda:pg.evaluate("(()=>{const r=[...document.querySelectorAll('#pan button')].find(e=>/Est/.test(e.textContent)).getBoundingClientRect();return Math.round(r.x+r.width/2)})()")
+    avant=cap();verrou('Viser');dit('visée',pab(),'dans le rond');egal('au milieu',(cap(),milieu()),('E 90°',W//2));capteurs(280,0);egal('le téléphone tourne, le sommet reste au milieu',(cap(),milieu(),noms()),('E 90°',W//2,['Dent de l’Est']));ph('visee')
+    egal('visée : zones à toucher',pg.evaluate("[...document.querySelectorAll('#pano button')].filter(e=>e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<44||e.scrollWidth>e.clientWidth)).length"),0)
+    pg.evaluate('retour()');egal('visée annulée',(pg.is_visible('#pano'),'Dent' in pab(),'rond' in pab()),(True,True,False));capteurs(270,0);egal('calage d’avant rendu',cap(),avant)
+    verrou('Viser');tenir(270,60);verrou('Verrouiller');dit('mauvaise hauteur dite',pab(),'bonne hauteur');capteurs(280,0);verrou('Verrouiller');dit('verrouillé',pab(),'Calé sur Dent de l’Est');ph('verrouille')
+    pg.mouse.move(200,300);pg.mouse.down();pg.mouse.move(300,300,steps=3);pg.mouse.up();pg.wait_for_timeout(300);egal('le doigt ne déplace plus',cap(),'E 90°')
+    capteurs(280,25);egal('boussole déviée : le repère tient',cap(),'E 90°')
+    pg.wait_for_timeout(700);tenir(300);egal('téléphone immobile, boussole seule : le repère tient',cap(),'E 90°');capteurs(280,25);verrou('Recaler');capteurs(280,25);verrou('Annuler');pg.evaluate('retour()') if 'Voir sur' in pab() else 0;egal('recalage annulé, boussole déviée',cap(),'E 90°')
+    pg.set_viewport_size({'width':740,'height':360});verrou('Recaler');egal('couché : le rond est dégagé',pg.evaluate("(()=>{const r=pab.firstChild.getBoundingClientRect(),b=document.querySelector('#pan button').getBoundingClientRect();return[r.left>innerWidth/2+30,b.bottom<innerHeight/2-26,r.top>=0]})()"),[True,True,True]);ph('couche');verrou('Annuler');pg.evaluate('retour()') if 'Voir sur' in pab() else 0;pg.set_viewport_size({'width':W,'height':HA});pg.wait_for_timeout(300)
+    capteurs(10,25);egal('un quart de tour : les autres suivent',(cap(),noms()),('N 0°',['Pic <b>Nord</b>']));capteurs(280,0)
+    pg.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))");pg.wait_for_timeout(600);capteurs(280,0,30,140);egal('après une veille, le repère tient',(cap(),'Calé' in pab(),pg.is_visible('#pvi')),('E 90°',True,True));dit('pause dite',pab(),'Après la pause')
+    verrou('Recaler');dit('viser à nouveau',pab(),'dans le rond');verrou('Annuler');pg.evaluate('retour()') if 'Voir sur' in pab() else 0;pg.wait_for_timeout(300);dit('repère rendu',pab(),'Calé sur')
+    verrou('Déverrouiller');egal('déverrouillé','Calé' in pab(),False);pg.mouse.move(40,200);pg.mouse.down();pg.mouse.move(100,200,steps=3);pg.mouse.up();pg.wait_for_timeout(300);egal('le doigt cale de nouveau',cap()!='E 90°',True);tenir(280);pg.locator('#pan button').first.click()
     pg.evaluate('retour()');egal('retour : la fiche se ferme',(pg.is_visible('#pano'),'Dent' in pab()),(True,False));pg.click('#paf');pg.wait_for_timeout(300);egal('dessin : caméra coupée',pg.evaluate("pvi.srcObject===null&&pvi.hidden"),True);ph('dessin')
     tenir(180);dit('sans altitude',' '.join(noms()),'Sans Altitude');pg.locator('#pan button').first.click();dit('altitude inconnue dite',pab(),'Altitude inconnue','au sud')
     pg.locator('#pab .k').click();pg.wait_for_timeout(500);egal('sur la carte',(pg.is_visible('#pano'),pg.inner_text('#msg')[:13]),(False,'Sans Altitude'));ph('sur-la-carte')
@@ -63,7 +80,7 @@ with sync_playwright() as p:
     # Sans réseau : l'endroit déjà vu s'ouvre
     pg.evaluate("localStorage['alpes.cim.vue']=''");CAS['relief']=False;pg.reload();pg.wait_for_timeout(1500);pg.click('#cim');pret();tenir(0);egal('déjà vu, sans réseau',noms(),['Pic <b>Nord</b>']);CAS['relief']=True
     # iPhone : alpha part de n'importe où, la boussole est à part
-    pg.click('#pax');pg.click('#cim');pret();tenir(123,90,0,90,80);egal('iPhone vers l’est',cap(),'E 93°');c.close()
+    pg.click('#pax');pg.click('#cim');pret();tenir(123,90,0,90,80);egal('iPhone vers l’est',cap(),'E 93°');pg.evaluate("localStorage['alpes.cim.vue']=''");pg.click('#paf') if not pg.is_visible('#pvi') else 0;pg.wait_for_timeout(800);pg.locator('#pan button').first.click();pg.locator('#pab button',has_text='Viser').click();pg.locator('#pab button',has_text='Verrouiller').click();tenir(123,90,0,110,80);egal('iPhone verrouillé : boussole déviée sans effet',cap(),'E 90°');c.close()
     # Position imprécise : dite
     neuf();c.set_geolocation({'latitude':LA,'longitude':LO,'accuracy':1800});pg.click('#cim');pret();dit('position imprécise dite',pab(),'Position approximative','peuvent être faux');c.close()
     # Appareil photo refusé, pas de boussole

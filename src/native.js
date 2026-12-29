@@ -49,7 +49,7 @@ const en64 = octets => new Promise((ok, non) => {
 
 window.Native = {
   // À augmenter à chaque nouveauté Android dont la page dépend, avec NATIF dans atelier/version.py
-  niveau: 3,
+  niveau: 4,
   photo: true, // l'autorisation de l'appareil photo est dans AndroidManifest.xml
   maj: {
     verdict: verdict().catch(() => null),

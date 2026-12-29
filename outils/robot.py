@@ -26,7 +26,11 @@ def main():
     h = hashlib.sha256(partage.encode()).hexdigest()[:12]
     if h not in fiche:
         E.append(f'src/partage.js a changé (empreinte {h}) : augmente FORMAT si la forme des fichiers change, puis note l’empreinte dans la fiche')
-    if partage.strip() not in page:
+    # La page l'embarque sans commentaires ni retraits, comme « allege » dans atelier/assembler.py
+    code = partage
+    for m, r in ((r'^[ \t]*//.*\n', ''), (r'([;{},)\]])[ \t]+// [^`\n]*$', r'\1'), (r'^[ \t]+', '')):
+        code = re.sub(m, r, code, flags=re.M)
+    if code.strip() not in page:
         E.append("la page n'embarque pas le src/partage.js actuel : refais-la")
     # Tout serveur appelé par l'appli doit être classé dans la fiche : copié par le robot, ou lu en direct et pourquoi
     # Les bibliothèques (Leaflet) sont mises de côté : seuls comptent les blocs écrits pour l'appli

@@ -58,9 +58,10 @@ const PAYS={
 // ---------- Mes pays ----------
 // Seuls les pays choisis s'affichent. Les quatre premiers ont un contour précis et leurs propres cartes ; les autres (« eu ») partagent les mêmes fonds et passent dessous
 const AUTRES=/*EUROPE*/,NOMS={fr:'France',ch:'Suisse',it:'Italie',es:'Espagne et Andorre',...AUTRES.noms};
-let mesPays=['fr','ch','it','es'];try{const o=JSON.parse(store.get('pays')).filter(c=>NOMS[c]);if(o.length)mesPays=o}catch{}
+// Rien de gardé au premier lancement : ne pas laisser « null » lever une erreur, le navigateur relit alors tout le script pour l'expliquer (0,3 s)
+let mesPays=['fr','ch','it','es'];try{const o=(JSON.parse(store.get('pays'))||[]).filter(c=>NOMS[c]);if(o.length)mesPays=o}catch{}
 // Les contours des autres pays viennent de europe.json, lu seulement quand il sert. Ceux des pays choisis sont gardés sur l'appareil pour l'ouverture suivante
-let EUROPE={},tousLus=null;try{const o=JSON.parse(store.get('contours'));if(o.v===AUTRES.v)EUROPE=o.c}catch{}
+let EUROPE={},tousLus=null;try{const o=JSON.parse(store.get('contours'));if(o?.v===AUTRES.v)EUROPE=o.c}catch{}
 const TRACES=new Map(),traceDe=c=>{if(!AUTRES.noms[c])return SHAPES[c];if(!EUROPE[c])return[];if(!TRACES.has(c))TRACES.set(c,EUROPE[c][1].map(r=>deplie(r)));return TRACES.get(c)};
 const autresPays=()=>mesPays.filter(c=>EUROPE[c]);
 // Les cartes nationales s'arrêtent un peu avant la frontière : au-delà, elles sont blanches
