@@ -55,5 +55,6 @@ with sync_playwright() as p:
     pg.evaluate("__panne=true");bt('Ne plus la lire').click();pg.wait_for_timeout(300);dit('coupée',gd(),'Relier ma montre');c.close()
     # Refus, puis réglages ; téléphone sans Santé Connect ; APK d'avant
     c,pg=ouvrir(SANTE,zRep='denied');carnet();bt('Relier ma montre').click();pg.wait_for_timeout(300);dit('refus',msg(),'Sans ton accord');bt('Autoriser dans les réglages').click();egal('réglages',pg.evaluate('__a'),['relier','reglages']);c.close()
+    c,pg=ouvrir(SANTE);carnet();bt('Relier ma montre').click();pg.wait_for_timeout(500);dit('Santé Connect vide : quoi faire',gd(),'aucune sortie à nous donner','réglages de Garmin Connect');ph('vide');c.close()
     c,pg=ouvrir(SANTE,zE='absent');carnet();egal('absent : rien','Ma montre' in gd(),False);c.close();c,pg=ouvrir();carnet();egal('APK d’avant : rien','Ma montre' in gd(),False);c.close()
   print('errors',er)
