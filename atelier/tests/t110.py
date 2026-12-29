@@ -31,7 +31,7 @@ with sync_playwright() as p:
   kl=lambda:pg.inner_text('#kl').replace('\u202f',' ').replace('\xa0',' ')
   def recharge():pg.wait_for_timeout(800);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");LUS.clear();pg.reload();pg.wait_for_timeout(1700)
   def trajet():
-    recharge();pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')");pg.locator('.dea .kb').nth(1).click();pg.mouse.click(195,400)
+    recharge();pg.mouse.click(195,400);pg.wait_for_selector('#kl .se .bt');pg.click('#kl .se .bt');pg.wait_for_function("!gui.hidden||!kl.hidden&&!kl.querySelector('.se')&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.is_visible('#gui') and pg.click('#gui .cx')
     pg.wait_for_function("!kl.hidden&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.wait_for_timeout(300)
     if pg.locator('.pps.apr').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
     return kl()

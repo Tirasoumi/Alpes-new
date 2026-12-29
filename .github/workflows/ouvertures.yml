@@ -3,20 +3,20 @@ name: Ouvertures des pistes
 # Pour l'arrêter : onglet Actions, « Ouvertures des pistes », menu « … », « Disable workflow », puis annuler le passage en cours. L'appli dit alors que les ouvertures sont inconnues.
 on:
   schedule:
-    # De décembre à avril, heure universelle. GitHub saute beaucoup de départs : il en faut un seul de réussi, il relit ensuite toutes les 10 min
-    # pendant 5 h 30 (robot/ouvertures.sh). Les départs suivants attendent leur tour et prennent la suite. Le soir, un relevé par heure
-    - cron: '7-59/20 4-16 * 12,1-4 *'
-    - cron: '23 17-20 * 12,1-4 *'
+    # De décembre à avril, heure universelle. Quatre relevés par jour : 8 h 30, 10 h, 12 h 30 et 15 h, heure de Paris (robot/ouvertures.mjs).
+    # GitHub saute beaucoup de départs, d'où trois par heure : un départ attend le relevé de l'heure qui vient, rattrape un relevé manqué, ou s'arrête aussitôt
+    - cron: '7-59/20 5-15 * 12,1-4 *'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: ouvertures
-  cancel-in-progress: false
+  # Lancé à la main : il prend la place de celui qui attend son heure
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 jobs:
   releve:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,4 +27,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEPOT: ${{ github.repository }}
+          # Lancé à la main : tout de suite
+          FORCER: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: robot/ouvertures.sh "$RUNNER_TEMP/o"

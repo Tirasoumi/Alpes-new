@@ -1,10 +1,11 @@
 // Lit le bulletin public d'ouverture des pistes et remontées d'une station, et le range pour l'appli.
 //   node robot/ouvertures.mjs <dossier>                      lit les bulletins et écrit un fichier par station, plus stations.json (la liste, avec la zone de chacune)
+//   node robot/ouvertures.mjs <dossier> attente              dit dans combien de secondes faire le prochain relevé, ou « non » s'il n'y a rien à faire (robot/ouvertures.sh)
 //   node robot/ouvertures.mjs <dossier> <page> [station]     relit une page enregistrée (essais)
-// Les stations viennent de robot/stations-ski.json, fabriqué par outils/stations-ski.mjs. Le site est public et partagé : une page à la fois, une seconde de pause, et chaque station toutes les 20 min (La Plagne, toutes les 10 min). Un bulletin illisible ou trop court n'écrit rien : la copie précédente reste, avec son heure.
+// Les stations viennent de robot/stations-ski.json, fabriqué par outils/stations-ski.mjs. Le site est public et partagé : une page à la fois, une seconde de pause, quatre relevés par jour (choix de Thibault). Un bulletin illisible ou trop court n'écrit rien : la copie précédente reste, avec son heure.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const ICI = import.meta.url, STATIONS = JSON.parse(readFileSync(new URL('stations-ski.json', ICI), 'utf8')).map(S => ({ ...S, url: S.ancien ? `https://bulletin.lumiplan.pro/bulletin.php?station=${S.id}&region=alpes&pays=france&lang=fr` : `https://bulletinv3.lumiplan.pro/bulletin.php?station=${S.id}&lang=fr&isSoir=false` }));
-const PAS = { 'la-plagne': 0 }, PAUSE = 1000;
+const PAUSE = 1000;
 // o ouvert, p prévu, r retardé, a à l'arrêt, f fermé, h hors période
 const ETAT = { opened: 'o', scheduled: 'p', delayed: 'r', on_hold: 'a', closed: 'f', out_period: 'h' };
 const COUL = { GREEN: 0, BLUE: 1, RED: 2, BLACK: 3 };
@@ -15,6 +16,15 @@ export const heureParis = ([, j, m, a, h, n]) => {
   const u = Date.UTC(+a, m - 1, +j, +h, +n);
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(u).map(x => [x.type, x.value]));
   return u - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - u);
+};
+// Les quatre relevés, heure de Paris : le plan du matin, une fois les remontées parties, le midi, l'après-midi
+const RELEVES = [[8, 30], [10, 0], [12, 30], [15, 0]], FIN = 100 * 6e4, AVANCE = 60 * 6e4;
+// GitHub retarde ou saute beaucoup de départs : un départ rattrape le relevé manqué, attend celui de l'heure qui vient, ou ne fait rien. lu : heure du dernier relevé
+export const attente = (t, lu) => {
+  const [j, m, a] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t).split('/');
+  const H = RELEVES.map(([h, n]) => heureParis([, j, m, a, h, n])), du = H.findLast(h => h <= t), suivant = H.find(h => h > t);
+  if (du && lu < du && (suivant || t < du + FIN)) return 0;
+  return suivant && suivant - t <= AVANCE ? Math.ceil((suivant - t) / 1000) : null;
 };
 const assez = (O, S) => {
   if (O.p.length + O.r.length < S.min || !O.r.length) throw new Error(`bulletin trop court : ${O.p.length} pistes, ${O.r.length} remontées`);
@@ -56,29 +66,35 @@ export const lire = (html, S) => {
   return assez(O, S);
 };
 const [, moi, dossier, page, id = 'la-plagne'] = process.argv;
-if (moi?.endsWith('ouvertures.mjs')) {
+if (moi?.endsWith('ouvertures.mjs') && page === 'attente') {
+  let lu = 0; try { lu = JSON.parse(readFileSync(`${dossier}/stations.json`, 'utf8')).lu || 0; } catch {}
+  console.log(attente(Date.now(), lu) ?? 'non');
+} else if (moi?.endsWith('ouvertures.mjs')) {
   mkdirSync(dossier, { recursive: true });
-  let lus = 0, rate = 0;
-  for (const S of STATIONS) {
-    if (page && S.id !== id) continue;
-    // Déjà lue il y a moins de 18 min : au passage suivant
-    if (!page) try { if (Date.now() - JSON.parse(readFileSync(`${dossier}/${S.id}.json`, 'utf8')).maj < (PAS[S.id] ?? 18) * 6e4) continue; } catch {}
+  let lus = 0, rates = [];
+  const passer = async L => { rates = []; let suite = 0; for (const [i, S] of L.entries()) {
     try {
       let html;
       if (page) html = readFileSync(page, 'utf8');
       else {
-        if (lus + rate) await new Promise(ok => setTimeout(ok, PAUSE));
+        if (lus + rates.length) await new Promise(ok => setTimeout(ok, PAUSE));
         const r = await fetch(S.url, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`réponse ${r.status}`); html = await r.text();
       }
       const O = lire(html, S);
-      writeFileSync(`${dossier}/${S.id}.json`, JSON.stringify(O)); lus++;
+      writeFileSync(`${dossier}/${S.id}.json`, JSON.stringify(O)); lus++; suite = 0;
       console.log(`${S.nom} : ${O.p.length} pistes, ${O.r.length} remontées, bulletin du ${new Date(O.maj).toISOString()}`);
-    } catch (e) { rate++; console.log(`${S.nom} : ${e.message}`); }
+    } catch (e) { rates.push(S); suite++; console.log(`${S.nom} : ${e.message}`); }
     // Le site ne répond plus : inutile d'insister sur les suivantes
-    if (rate > 9 && !lus) break;
-  }
-  writeFileSync(`${dossier}/stations.json`, JSON.stringify({ format: 1, s: STATIONS.map(({ id, nom, z }) => ({ id, nom, z })) }));
-  console.log(`${lus} bulletins lus, ${rate} ratés`);
+    if (suite > 9) { rates.push(...L.slice(i + 1)); break; }
+  } };
+  await passer(STATIONS.filter(S => !page || S.id === id));
+  // Le prochain relevé est loin : une deuxième chance pour les stations ratées
+  if (!page && lus && rates.length) { await new Promise(ok => setTimeout(ok, 60000)); await passer(rates); }
+  // Moins de la moitié des stations lues : le relevé reste à faire, le prochain départ s'en charge
+  let lu = 0; try { lu = JSON.parse(readFileSync(`${dossier}/stations.json`, 'utf8')).lu || 0; } catch {}
+  if (lus * 2 >= STATIONS.length) lu = Date.now();
+  writeFileSync(`${dossier}/stations.json`, JSON.stringify({ format: 1, lu, s: STATIONS.map(({ id, nom, z }) => ({ id, nom, z })) }));
+  console.log(`${lus} bulletins lus, ${rates.length} ratés`);
   // Quelques stations fermées ou en panne n'empêchent pas de publier les autres
-  process.exit(rate && !lus ? 1 : 0);
+  process.exit(rates.length && !lus ? 1 : 0);
 }

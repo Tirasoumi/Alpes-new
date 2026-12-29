@@ -51,8 +51,7 @@ with sync_playwright() as p:
       if det and pg.locator('.pps.apr').count():pg.locator('.act2 button').first.click();pg.wait_for_timeout(200)
       return kl()
     def ouvre(b_,det=True):
-      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.click('#rt');pg.click('#ms');pg.click('#kl .lk');pg.wait_for_function("kl.innerText.includes('Ma position')")
-      pg.locator('.dea .kb').nth(1).click();egal('panneau rangé pendant le choix',pg.is_visible('#kl'),False);pg.mouse.click(195,400);return fini(det)
+      M['b']=b_;pg.wait_for_timeout(700);pg.evaluate("localStorage['alpes.view']='[45.4978,6.67,15]'");pg.reload();pg.wait_for_timeout(1500);pg.mouse.click(195,400);pg.wait_for_selector('#kl .se .bt');pg.click('#kl .se .bt');pg.wait_for_function("!gui.hidden||!kl.hidden&&!kl.querySelector('.se')&&!kl.innerText.includes('Calcul')&&(kl.querySelector('.act2')||kl.querySelector('.vi'))");pg.is_visible('#gui') and pg.click('#gui .cx');return fini(det)
     niv=lambda i:(pg.locator('.nv4 button').nth(i).click(),fini())[1]
     t=ouvre(bulletin());dit('tout ouvert, bleue',t,'Télésiège But','Télésiège Alpha','Piste Bleuet','Piste partiellement ouverte','relevées à 11 h 50','Arrivée vers','Ferme à 16 h 30');egal('pas de rouge','Rubis' in t,False)
     egal('zones à toucher',pg.evaluate("[...kl.querySelectorAll('button')].filter(e=>e.offsetHeight<44||e.offsetWidth<44).map(e=>e.textContent)"),[]);egal('déborde',pg.evaluate('kl.scrollWidth-kl.clientWidth'),0);pg.screenshot(path=f'/tmp/essais/t74-{TH}.png')
@@ -62,12 +61,12 @@ with sync_playwright() as p:
     t=niv(3);egal('style gardé',pg.evaluate("kl.querySelector('.pps [aria-pressed=true] small').textContent"),'Max de bleues');dit('style absent, dit',t,'Pas de trajet avec nettement plus','de noires');niv(2);pg.locator('.pps button',has_text='Le plus rapide').click()
     dit('verte',niv(0),'sans dépasser les vertes','en acceptant les bleues');niv(1)
     # Toucher la carte range le panneau et garde le trajet ; la croix l'efface
-    pg.click('#kl .cx');egal('croix',pg.is_visible('#kl'),False);pg.click('#rt');pg.click('#ms');egal('effacé','Ma position' in kl(),False)
+    pg.click('#kl .cx');egal('croix',pg.is_visible('#kl'),False);egal('effacé',pg.locator('.epi').count(),0)
     t=ouvre(bulletin(('ALPHA',)));dit('détour',t,'Trajet adapté','Fermé d’après la station : Télésiège Alpha','Téléski Bêta','Piste Liaison Haute','État inconnu')
     dit('fermée avant le passage',ouvre(bulletin(extra={'ALPHA':'12:02'})),'Fermé avant ton passage : Télésiège Alpha','Téléski Bêta')
     dit('tout bloqué',ouvre(bulletin(('ALPHA','BETA'))),'Pas de trajet en ce moment','Télésiège Alpha')
     t=ouvre(None);dit('sans bulletin',t,'Ouvertures du jour inconnues','Télésiège Alpha');egal('pas d’heure promise','Arrivée vers' in t,False)
-    t=ouvre(bulletin(('ALPHA',),'28/12/2026 à 09:10'));dit('bulletin ancien',t,'trop ancien','Télésiège Alpha')
+    t=ouvre(bulletin(('ALPHA',),'28/12/2026 à 08:10'));dit('bulletin ancien',t,'trop ancien','Télésiège Alpha')
     # Un relevé d'avant l'ouverture, tout fermé, ne vaut pas pour la journée ; un relevé tout fermé en pleine journée, si
     def tout(q):
       o=bulletin((),q)
