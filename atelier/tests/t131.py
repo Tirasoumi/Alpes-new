@@ -15,7 +15,8 @@ PH=sol(0,(90,150,200))
 def rt2(r):
   u=urllib.parse.unquote(r.request.url)
   if '/donnees/' in u:
-    if u.endswith('index.json'):return r.fulfill(json={'format':1,**({'lieux':{'date':'2026-12-29','cases':['13/91']}} if CAS['v']=='oui' else {})},headers=H)
+    if u.endswith('index.json'):return r.fulfill(json={'format':1,'abris':{'date':'2026-12-29','cases':['13/91']},**({'lieux':{'date':'2026-12-29','cases':['13/91']}} if CAS['v']=='oui' else {})},headers=H)
+    if 'abris/13-91' in u:__import__('time').sleep(2);return r.fulfill(json=[{'i':'n9','n':'Refuge Voisin','k':'r','m':[45.9002,6.8792],'a':1900}],headers=H)
     if 'lieux/13-91' in u:return r.fulfill(json=LI,headers=H)
     return r.fulfill(status=404,body='',headers=H)
   if 'wikidata' in u or 'wikipedia' in u or 'wikimedia' in u:
@@ -23,8 +24,8 @@ def rt2(r):
     if CAS['wiki']=='panne':return r.abort()
     if 'wbgetclaims' in u:return r.fulfill(json={'claims':{'P18':[{'mainsnak':{'datavalue':{'value':'Ma photo.jpg'}}}]} if 'Q1' in u else {}},headers=H)
     if 'wbgetentities' in u:return r.fulfill(json={'entities':{'Q2':{'sitelinks':{'itwiki':{'title':'Lago Blu'}}}}},headers=H)
-    if 'commons' in u:return r.fulfill(json={'query':{'pages':{'5':{'imageinfo':[{'thumburl':'https://upload.wikimedia.org/x/500px-Ma.jpg','descriptionurl':'https://commons.wikimedia.org/wiki/File:Ma.jpg','extmetadata':{'Artist':{'value':'<a href="x"><img src=x onerror="window.__mal=1">Anne Photo</a>'},'LicenseShortName':{'value':CAS.get('lic','CC BY-SA 4.0')}}}]}}}},headers=H)
-    if 'upload' in u:return r.fulfill(body=PH,headers={**H,'content-type':'image/png'})
+    if 'commons' in u:return r.fulfill(json={'query':{'pages':{'5':{'imageinfo':[{'thumburl':'https://thumb.wikimedia.org/x/500px-Ma.jpg','descriptionurl':'https://commons.wikimedia.org/wiki/File:Ma.jpg','extmetadata':{'Artist':{'value':'<a href="x"><img src=x onerror="window.__mal=1">Anne Photo</a>'},'LicenseShortName':{'value':CAS.get('lic','CC BY-SA 4.0')}}}]}}}},headers=H)
+    if 'thumb.' in u:return r.fulfill(body=PH,headers={**H,'content-type':'image/png'})
     if 'Disparu' in u:return r.fulfill(status=404,body='',headers=H)
     if 'summary' in u:return r.fulfill(json={'extract':'Une belle <i>chute</i> d’eau.' if 'fr.' in u else 'Un bel lago.','type':'standard'},headers=H)
   return rt(r)
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     # Fiche
     neuf();z=pg.evaluate("(()=>{const r=document.querySelector('.lvu').getBoundingClientRect(),q=getComputedStyle(document.querySelector('.lvu'),'::after');return[r.width+parseFloat(q.left)*-1+parseFloat(q.right)*-1>=44]})()");egal('zone à toucher',z,[True])
     pg.locator('.lvu[aria-label^=Cascade]').click();pg.wait_for_selector('#kl .lph img');pg.wait_for_timeout(500);dit('fiche',kl(),'Cascade <b>du Test</b>','1 540 m','35 m de haut','Une belle <i>chute</i> d’eau.','Anne Photo, CC BY-SA 4.0','Wikipédia','OpenStreetMap','Enregistrer ce point');egal('rien d’exécuté',pg.evaluate('window.__mal'),None);egal('image vue',pg.evaluate("document.querySelector('.lph img').naturalWidth>0"),True);egal('ne déborde pas',pg.evaluate("kl.scrollWidth-kl.clientWidth"),0);ph('fiche')
-    n=len(vus);pg.evaluate('window.retour()');pg.wait_for_timeout(300);egal('retour ferme',pg.is_visible('#kl'),False);pg.locator('.lvu[aria-label^=Cascade]').click();pg.wait_for_timeout(500);egal('relue sans rien redemander',[len([x for x in vus if 'upload' not in x])<=n,pg.locator('.lph').count()],[True,1])
+    n=len(vus);pg.evaluate('window.retour()');pg.wait_for_timeout(300);egal('retour ferme',pg.is_visible('#kl'),False);pg.locator('.lvu[aria-label^=Cascade]').click();pg.wait_for_timeout(500);egal('relue sans rien redemander',[len([x for x in vus if 'thumb.' not in x])<=n,pg.locator('.lph').count()],[True,1])
     # Point de vue sans nom, sans article
     neuf();pg.locator('.lvu[aria-label="Point de vue"]').click();pg.wait_for_timeout(400);dit('lieu nu',kl(),'Point de vue','Vue vers le nord','Personne n’a encore décrit');ph('lieu-nu')
     neuf();pg.locator('.lvu[aria-label^=Grotte]').click();pg.wait_for_timeout(700);dit('article disparu : l’autre langue',kl(),'Un bel lago.');egal('pas dit en panne','pas pu' in kl(),False)
@@ -68,6 +69,8 @@ with sync_playwright() as p:
     # Éteindre, et ça reste éteint
     neuf();pg.click('#op');pg.locator('#lv').scroll_into_view_if_needed();ph('panneau');pg.click('#lv');pg.wait_for_timeout(400);egal('éteint',[noms(),pg.get_attribute('#lv','aria-pressed')],[[],'false']);pg.reload();pg.wait_for_timeout(2600);egal('toujours éteint',noms(),[])
     pg.click('#op');pg.click('#lv');pg.wait_for_timeout(900);egal('rallumé',len(noms())>1,True)
+    # Un refuge arrivé après coup prend la place : le lieu collé s'efface, puis revient quand les refuges s'éteignent
+    neuf();av=any('Grotte' in x for x in noms());pg.click('#op');pg.click('#ri');pg.wait_for_timeout(4500);la=pg.locator('.rif:not(.lvu)').count()>0;pd=any('Grotte' in x for x in noms());pg.click('#ri');pg.wait_for_timeout(700);egal('refuge d’abord',[av,la,pd,any('Grotte' in x for x in noms())],[True,True,False,True])
     # Pendant un tracé, le doigt passe au travers
     neuf(plus={'zU':'1','zD':json.dumps({'points':{},'routes':{},'folders':{},'prefs':{'profil':{'acts':['rando'],'maj':1}}})});pg.click('#rt');pg.click('#mn');pg.wait_for_timeout(300);pg.click('#rg [data-a=rando]');pg.click('#rn');pg.click('#rn');pg.wait_for_timeout(500);x=pg.evaluate("(()=>{const r=document.querySelector('.lvu i').getBoundingClientRect();return[r.x+15,r.y+15]})()");pg.mouse.click(*x);pg.wait_for_timeout(500);egal('étape posée, pas de fiche',[pg.locator('.wp').count()>=1,pg.is_visible('#kl')],[True,False])
     # Copie sans lieux : silence à l'ouverture, message si on les demande
