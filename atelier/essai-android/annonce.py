@@ -15,6 +15,7 @@ X = f'/data/data/{P}/shared_prefs/CapWebViewSettings.xml'; F = f'/data/data/{P}/
 S.run(['adb', 'root']); time.sleep(4); S.run(['adb', 'wait-for-device']); sh('settings put global hide_error_dialogs 1'); time.sleep(30)
 # Chrome sans ses écrans d'accueil
 sh("echo '_ --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
+# L'avertissement de départ fait attendre l'annonce une minute (« calme » dans 44-mise-a-jour.js), d'où la pause plus bas
 S.run(['adb', 'install', '-g', '/tmp/a.apk'], check=True); ouvre(); photo('ouverture')
 # La page fabriquée, avec le code Android de l'APK des amis, posée comme le ferait le bouton de mise à jour
 os.makedirs(D, exist_ok=True); v = json.load(open(RAC + '/version.json', encoding='utf8'))
@@ -28,7 +29,7 @@ open(D + '/native.js', 'wb').write(zipfile.ZipFile('/tmp/a.apk').read('assets/pu
 sh(f'am force-stop {P}'); S.run(['adb', 'push', D, '/data/local/tmp/page'], check=True, capture_output=True)
 dit(sh(f'u=$(stat -c %u:%g /data/data/{P}/files); mkdir -p {F} && cp -r /data/local/tmp/page/. {F}/ && chown -R $u /data/data/{P}/files/maj && restorecon -R /data/data/{P}/files; sed -i \'s#<string name="serverBasePath"></string>#<string name="serverBasePath">/data/user/0/{P}/files/maj/essai</string>#\' {X}; chown $u {X}; restorecon {X}'))
 sh('logcat -c'); ouvre(); photo('page-posee'); dit([t for t, _ in noeuds() if t][:30])
-attendre(); touche('J’ai compris', 1); time.sleep(3); photo('apres-averti'); touche('Continuer', 1); time.sleep(4); photo('annonce'); vus = [t for t, _ in noeuds() if t]; dit(vus[:30])
+attendre(); touche('J’ai compris', 1); time.sleep(3); photo('apres-averti'); touche('Continuer', 1); time.sleep(75); photo('annonce'); vus = [t for t, _ in noeuds() if t]; dit(vus[:30])
 ok = any('Nouvelle APK' in t for t in vus) and touche('Télécharger'); time.sleep(15); photo('navigateur')
 devant = sh('dumpsys activity activities | grep -m3 -i ResumedActivity'); dit('devant :', devant)
 lien = sh("logcat -d | grep -a 'START u0' | grep -a 'GrosseCarte.apk'"); dit('demande :', lien)
