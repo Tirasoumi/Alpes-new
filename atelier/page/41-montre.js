@@ -28,9 +28,9 @@ const MONTRE=(()=>{
   ...(CHOIX[s.genre].length>1?[el('p',{className:'so'},'Ajouter comme :')]:[]),el('div',{className:'row',style:'flex-wrap:wrap;white-space:nowrap'},...CHOIX[s.genre].map((a,i,T)=>el('button',{type:'button',onclick:()=>ajouter(s,a)},T.length>1?nomDe(a):'Ajouter à mes sorties'))),
   el('button',{type:'button',className:'lr',onclick:()=>{refuser(s.id,s.t0,s.t1);refaire()}},'Ne pas l’ajouter'));
  // En haut de « Mes sorties » (41-journal.js)
- const bloc=()=>{relire();if(!S||etat==='absent')return[];
+ const bloc=(k='b2')=>{relire();if(!S||etat==='absent')return[];
   if(!relie()||etat!=='granted')return[el('section',{},el('h2',{},'Ma montre'),el('p',{},'Ajoute ici les sorties de ta montre, lues dans Santé Connect sur ce téléphone. Avec une Garmin : la durée, la distance et la montée, sans la descente ni le tracé. Elles ne comptent pas dans les classements.'),
-   etat==='denied'?el('button',{type:'button',className:'b2',onclick:()=>S.reglages().catch(()=>Native.reglages())},'Autoriser dans les réglages'):el('button',{type:'button',className:'b2',onclick:e=>relier(e.currentTarget)},'Relier ma montre'))];
+   etat==='denied'?el('button',{type:'button',className:k,onclick:()=>S.reglages().catch(()=>Native.reglages())},'Autoriser dans les réglages'):el('button',{type:'button',className:k,onclick:e=>relier(e.currentTarget)},'Relier ma montre'))];
   const A=attente();return[...A.map(propose),el('section',{className:'jo'},el('h2',{},'Ma montre'),el('p',{className:'so'},rate?'Santé Connect n’a pas tout donné. Réessaie plus tard.':A.length?'Reliée. Choisis plus haut ce que tu veux ajouter.':`Reliée. Rien de nouveau ces ${JOURS} derniers jours.`),
    el('div',{className:'row'},el('button',{type:'button',onclick:()=>{store.set('montre','');L=[];refaire()}},'Ne plus la lire'),el('button',{type:'button',onclick:()=>S.reglages().catch(()=>Native.reglages())},'Réglages')))]};
  const section=s=>el('section',{className:'jo'},el('h2',{},s.n),el('p',{className:'so'},[jour(s.d,{weekday:'long',day:'numeric',month:'long',year:'numeric'}),nomDe(s.mo.act).toLowerCase(),s.mo.src||'montre'].join(' · ')),el('p',{className:'gs'},bref(s.mo)),

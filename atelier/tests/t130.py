@@ -45,7 +45,7 @@ with sync_playwright() as p:
   SANTE="window.__e='default';window.Native={niveau:3,sante:{etat:async()=>__e,relier:async()=>__e='granted',lire:async()=>[],reglages:async()=>{}}};"
   for th in ('jour','nuit'):
     for nom,init in (('site',''),('sante',SANTE)):
-      pg=ouvre(AND,init,th);pg.wait_for_timeout(5200 if init else 0);pg.click('#sc');pg.click('#fb');pg.locator('#pm button',has_text='Appareils et applications').click();pg.wait_for_timeout(300);t=page_(pg,'liste-'+nom,th);dit('liste '+nom,t,'Garmin','Autre montre');egal('Santé Connect '+nom,'Santé Connect' in t,bool(init))
+      pg=ouvre(AND,init,th);pg.wait_for_timeout(5200 if init else 0);pg.click('#sc');pg.click('#fb');pg.locator('#pm button',has_text='Appareils et applications').click();pg.wait_for_timeout(300);t=page_(pg,'liste-'+nom,th);egal('icône '+nom,pg.evaluate("!!document.querySelector('#t-montre path,#t-montre rect,#t-montre circle')"),True);dit('liste '+nom,t,'Garmin','Autre montre');egal('Santé Connect '+nom,'Santé Connect' in t,bool(init))
       c=lambda x:pg.locator('#gdb button',has_text=x).first
       if init:
         c('Santé Connect').click();pg.wait_for_timeout(200);page_(pg,'santeconnect',th);c('Relier ma montre').click();pg.wait_for_timeout(500);dit('reliée, page gardée',pg.inner_text('#gd'),'Reliée.');egal('titre',pg.inner_text('#gdh'),'Santé Connect');pg.click('#gdx');pg.wait_for_timeout(200);dit('retour à la liste',pg.inner_text('#gd'),'Reliée')
