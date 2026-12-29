@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refait l'image de l'accueil du profil : la Grande Casse vue du nord-est, et le tracé de sa crête à l'écran.
 
-  python3 outils/grandecasse.py     écrit atelier/lib/grande-casse.webp et atelier/lib/grande-casse-crete.json
+  python3 outils/grandecasse.py     écrit grande-casse.webp et atelier/lib/grande-casse-crete.json
 
 La crête : une hauteur dans l'image (390 sur 844) tous les 3 points, du bord gauche jusqu'au sommet compris.
 La page y fait avancer le trait de la saison (atelier/page/41-saison.js). Ce qui est derrière la crête est bleui pour qu'elle ressorte.
@@ -52,6 +52,6 @@ derriere = Image.new('L', vue.size, 0)
 ImageDraw.Draw(derriere).polygon([(0, 0)] + [(i * PAS * 2, y * 2) for i, y in enumerate(c['T'])] + [(L * 2, 0)], fill=150)
 vue.paste(Image.new('RGB', vue.size, '#0d3f52'), mask=derriere.filter(ImageFilter.GaussianBlur(1.5)))
 lib = os.environ.get('SORTIE') or os.path.join(RACINE, 'atelier', 'lib')
-vue.resize((585, 1266), Image.LANCZOS).save(os.path.join(lib, 'grande-casse.webp'), quality=76, method=6)
+vue.resize((585, 1266), Image.LANCZOS).save(os.path.join(os.environ.get('SORTIE') or RACINE, 'grande-casse.webp'), quality=76, method=6)
 json.dump([round(y, 1) for y in c['Y']], open(os.path.join(lib, 'grande-casse-crete.json'), 'w'), separators=(',', ':'))
-print('grande-casse.webp', os.path.getsize(os.path.join(lib, 'grande-casse.webp')), 'octets, sommet', (len(c['Y']) - 1) * PAS, c['Y'][-1], 'gauche', c['Y'][0])
+print('grande-casse.webp', os.path.getsize(os.path.join(os.environ.get('SORTIE') or RACINE, 'grande-casse.webp')), 'octets, sommet', (len(c['Y']) - 1) * PAS, c['Y'][-1], 'gauche', c['Y'][0])
