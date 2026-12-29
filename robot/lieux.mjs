@@ -12,15 +12,18 @@ const HISTO = 'castle,fort,fortress,ruins,monastery,archaeological_site,city_gat
 export const FILTRE = ['nw/tourism=viewpoint', 'nwr/tourism=attraction', 'nw/waterway=waterfall', 'nw/natural=waterfall,cave_entrance,arch,gorge', 'nwr/natural=water', 'nwr/historic=' + HISTO];
 const EAU = ['nwr/natural=water'], CONNU = ['nwr/wikidata', 'nwr/wikipedia', 'nwr/ele'];
 const texte = v => String(v ?? '').trim(), H = new Set(HISTO.split(','));
-const nombre = (v, max) => { const n = Math.round(parseFloat(texte(v).replace(/\s/g, '').replace(',', '.'))); return n > 0 && n < max && !/ft|'|pied/i.test(texte(v)) ? n : 0 };
+// « 1 850 », « 1.850 » et « 1,850 » valent mille huit cent cinquante
+const nombre = (v, max, min = 1) => { const n = Math.round(parseFloat(texte(v).replace(/\s/g, '').replace(/^(\d)[.,](\d{3})(?!\d)/, '$1$2').replace(',', '.'))); return n >= min && n < max && !/ft|'|pied/i.test(texte(v)) ? n : 0 };
 const ROSE = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 // Une direction seulement si elle est unique et se lit sans doute. 0 (plein nord) est noté 360
 const direction = v => { const t = texte(v).toUpperCase(), i = ROSE.indexOf(t); return i >= 0 ? Math.round(i * 22.5) || 360 : /^\d{1,3}(\.\d+)?$/.test(t) && +t <= 360 ? Math.round(+t) || 360 : 0 };
+// « fr:Titre ». Une adresse complète est remise sous cette forme ; un renvoi à un paragraphe est retiré
+const article = v => { let t = texte(v); const u = /^https?:\/\/([a-z-]{2,12})\.(?:m\.)?wikipedia\.org\/wiki\/([^?#]+)/.exec(t); if (u) try { t = u[1] + ':' + decodeURIComponent(u[2]).replace(/_/g, ' ') } catch { return '' } t = t.split('#')[0].trim(); return /^(?!https?:)[a-z-]{2,12}:.{1,120}$/.test(t) ? t : '' };
 const dansZone = ([la, lo], Z) => la >= Z[0] && la <= Z[2] && lo >= Z[1] && lo <= Z[3];
 
 // Un objet d'OpenStreetMap et son centre : un lieu, ou null
 export function lieu(e, m) {
-  const t = e.tags || {}, n = texte(t['name:fr'] || t.name).slice(0, 80), w = /^[a-z-]{2,12}:.{1,120}$/.test(texte(t.wikipedia)) ? texte(t.wikipedia) : '', q = /^Q\d{1,12}$/.test(texte(t.wikidata)) ? texte(t.wikidata) : '';
+  const t = e.tags || {}, n = texte(t['name:fr'] || t.name).slice(0, 80), w = article(t.wikipedia), q = /^Q\d{1,12}$/.test(texte(t.wikidata)) ? texte(t.wikidata) : '';
   if (!m || !dansZone(m, P.EUROPE) || /^(private|no)$/.test(t.access || '') || ['ruins', 'abandoned', 'disused', 'demolished', 'destroyed'].some(k => t[k] === 'yes' && k !== 'ruins') || t.indoor === 'yes') return null;
   const chute = t.waterway === 'waterfall' || t.natural === 'waterfall';
   let g = '', r = 0;
@@ -32,17 +35,17 @@ export function lieu(e, m) {
   else if (H.has(t.historic)) { if (!n || !w && !q) return null; g = 'p'; r = w ? 2 : 1 }
   else if (t.tourism === 'attraction') { if (!n || !w && !q || /^(peak|volcano|saddle|ridge|glacier)$/.test(t.natural || '') || t.attraction || t.aerialway || t.leisure || t.shop || t.amenity === 'restaurant') return null; g = t.natural || t.geological ? 'n' : t.historic || t.building ? 'p' : 's'; r = w ? 2 : 1 }
   else return null;
-  const o = { i: e.type[0] + e.id, g, n, m: m.map(v => +v.toFixed(5)), r, a: nombre(t.ele, 4900), h: chute ? nombre(t.height, 1000) : 0, d: g === 'v' ? direction(t.direction) : 0, q, w };
+  const o = { i: e.type[0] + e.id, g, n, m: m.map(v => +v.toFixed(5)), r, a: nombre(t.ele, 4900, 10), h: chute ? nombre(t.height, 1000) : 0, d: g === 'v' ? direction(t.direction) : 0, q, w };
   for (const k in o) if (!o[k]) delete o[k]; return o;
 }
 // Par carreau d'un demi-degré. Le même lieu dessiné deux fois (un point et un contour, ou deux pays voisins) ne compte qu'une fois : le mieux renseigné reste
 export function ranger(L) {
-  const G = new Map(), vus = new Map(), vu = new Set(), note = o => (o.r || 0) * 4 + (o.q ? 2 : 0) + (o.a ? 1 : 0), cle = o => o.q ? o.q : o.g + '|' + (o.n || '').toLowerCase();
+  const G = new Map(), vus = new Map(), vu = new Set(), note = o => (o.r || 0) * 4 + (o.q ? 2 : 0) + (o.a ? 1 : 0), cles = o => [o.q, o.q && !o.n ? '' : o.g + '|' + (o.n || '').toLowerCase()].filter(Boolean);
   for (const o of [...L].sort((a, b) => note(b) - note(a) || (a.i < b.i ? -1 : 1))) {
     if (vu.has(o.i)) continue; vu.add(o.i);
-    const k = cle(o), M = vus.get(k) || [], c = Math.cos(o.m[0] * Math.PI / 180), loin = o.n || o.q ? 400 : 60;
+    const K = cles(o), M = K.flatMap(k => vus.get(k) || []), c = Math.cos(o.m[0] * Math.PI / 180), loin = o.n || o.q ? 400 : 60;
     if (M.some(m => Math.hypot((m[0] - o.m[0]) * 111195, (m[1] - o.m[1]) * 111195 * c) < loin)) continue;
-    M.push(o.m); vus.set(k, M); const x = P.CARREAU(...o.m); if (!G.has(x)) G.set(x, []); G.get(x).push(o);
+    for (const k of K) vus.set(k, [...(vus.get(k) || []), o.m]); const x = P.CARREAU(...o.m); if (!G.has(x)) G.set(x, []); G.get(x).push(o);
   }
   return G;
 }

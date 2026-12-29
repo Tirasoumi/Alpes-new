@@ -75,8 +75,9 @@ async function ski(I) {
   const C = P.cimes(E.filter(P.estCime)), nc = [...C.values()].flat().length, dc = I.cimes?.nombre || 0;
   if (nc && nc >= dc / 2 && !MANQUE.length) { rmSync(join(D, 'cimes'), { recursive: true, force: true }); for (const [k, v] of C) ecrire(`cimes/${k.replace('/', '-')}.json`, v); I.cimes = { date: jour, cases: [...C.keys()].sort(), nombre: nc } }
   dire(`Sommets : ${nc} nommés${nc && nc >= dc / 2 && !MANQUE.length ? '' : `, au lieu de ${dc} : copie précédente gardée`}`);
-  // Lieux à voir, tirés des mêmes extraits. Même prudence que pour les sommets
-  const V = LIEUX.ranger(VUS), nv = [...V.values()].flat().length, dv = I.lieux?.nombre || 0, bon = nv && nv >= dv / 2 && !MANQUE.length && !VUS.rate;
+  // Lieux à voir, tirés des mêmes extraits. Un pays pas lu : ce que la copie précédente a de plus est gardé, comme pour les refuges
+  if (MANQUE.length) for (const k of I.lieux?.cases || []) VUS.push(...lire(`lieux/${k.replace('/', '-')}.json`, []));
+  const V = LIEUX.ranger(VUS), nv = [...V.values()].flat().length, dv = I.lieux?.nombre || 0, bon = nv && nv >= dv / 2 && !VUS.rate;
   if (bon) { rmSync(join(D, 'lieux'), { recursive: true, force: true }); for (const [k, v] of V) ecrire(`lieux/${k.replace('/', '-')}.json`, v); I.lieux = { date: jour, cases: [...V.keys()].sort(), nombre: nv } }
   dire(`Lieux à voir : ${nv}${bon ? '' : `, au lieu de ${dv} : copie précédente gardée`}`);
   I.ski = { date: jour, cases: cases.sort(), trous: [], zone: P.EUROPE, manque: MANQUE, stations: Object.values(T).flat().length, st: jour };
