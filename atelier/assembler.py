@@ -32,6 +32,11 @@ s = s[:i] + "if('serviceWorker'in navigator&&location.protocol==='https:'&&!wind
 # Les commentaires restent dans les sources : ils pèseraient 28 ko sur 450 à l'ouverture (PRODUIT.md)
 # Sauf dans src/partage.js, repris tel quel : outils/robot.py contrôle que la page contient bien celui du robot
 partage = lire(RACINE, 'src', 'partage.js')
-s = partage.join(re.sub(r'^[ \t]*//.*\n', '', x, flags=re.M) for x in s.split(partage))
+# Les commentaires de fin de ligne et les retraits partent aussi (1,5 ko)
+def allege(x):
+    for m, r in ((r'^[ \t]*//.*\n', ''), (r'([;{},)\]])[ \t]+// [^`\n]*$', r'\1'), (r'^[ \t]+', '')):
+        x = re.sub(m, r, x, flags=re.M)
+    return x
+s = partage.join(map(allege, s.split(partage)))
 open(os.path.join(RACINE, 'index.html'), 'w', encoding='utf-8').write(s)
 print('index.html :', len(s), 'caractères')
