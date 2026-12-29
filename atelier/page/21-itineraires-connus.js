@@ -33,12 +33,12 @@ const lieuxT=(z,x,y)=>once(LT,[z,x,y].join('/'),async()=>{const n=2**z;
  return lire(await tuileT(z,x,y)).map(({p,...f})=>({...f,q:[latOf((y+p[1])/n),lngOf((x+p[0])/n)]}))});
 // Distance au tracé admise pour dire qu'il passe par là, et pour dire qu'il part de là (mètres)
 const PAR={col:90,sommet:70,refuge:130,lac:230,village:450,hameau:200},BOUT={refuge:200,parking:150,gare:200,col:130,sommet:130,lac:260,hameau:600,village:1100};
-const lieux=async(p,km,seuls)=>{const C=new Map(),add=(q,z,m)=>{const[u,v]=norm([q[1],q[0]]).map(t=>t*2**z);for(const X of new Set([Math.floor(u-m),Math.floor(u+m)]))for(const Y of new Set([Math.floor(v-m),Math.floor(v+m)]))C.set(z+'/'+X+'/'+Y,[z,X,Y])};
+const lieux=async(p,km,seuls)=>{let rate=0;const C=new Map(),add=(q,z,m)=>{const[u,v]=norm([q[1],q[0]]).map(t=>t*2**z);for(const X of new Set([Math.floor(u-m),Math.floor(u+m)]))for(const Y of new Set([Math.floor(v-m),Math.floor(v+m)]))C.set(z+'/'+X+'/'+Y,[z,X,Y])};
  if(!seuls){for(const q of p)add(q,14,.1);if(C.size>44){C.clear();for(const q of p)add(q,km>250?10:12,.03)}}for(const q of[p[0],p[p.length-1]])add(q,14,.35);
- const F=(await Promise.all([...C.values()].map(c=>lieuxT(...c).catch(()=>[])))).flat(),M=new Map();
+ const F=(await Promise.all([...C.values()].map(c=>lieuxT(...c).catch(()=>{rate++;return[]})))).flat(),M=new Map();
  for(const f of F){const c=Math.cos(f.q[0]*Math.PI/180);let d=1e12,i=0;for(let j=0;j<p.length;j++){const y=(p[j][0]-f.q[0])*111195,x=(p[j][1]-f.q[1])*111195*c,v=x*x+y*y;if(v<d){d=v;i=j}}d=Math.sqrt(d);const k=f.g+f.n,o=M.get(k);if(!o||d<o.d)M.set(k,{...f,d,i})}
  const L=[...M.values()],bout=q=>{let b=null,s=1;for(const f of L){const v=dist(q,f.q)/BOUT[f.g];if(v<=s){s=v;b=f}}if(b)return b;let m=4000;for(const f of L)if(f.g==='village'||f.g==='hameau'){const v=dist(q,f.q);if(v<m){m=v;b=f}}return b&&{...b,loin:m}};
- const o={dep:bout(p[0]),arr:bout(p[p.length-1]),par:[],plus:0};if(seuls||!L.length)return o;
+ const o={rate,dep:bout(p[0]),arr:bout(p[p.length-1]),par:[],plus:0};if(seuls||!L.length)return o;
  if(p[0][2]!=null){let h=0;p.forEach((q,i)=>{if(q[2]>p[h][2])h=i});const f=L.filter(f=>/col|sommet|refuge/.test(f.g)&&f.d<180&&Math.abs(f.i-h)<12).sort((a,b)=>a.d-b.d)[0];o.haut={z:p[h][2],q:p[h],f}}
  const W=km>40?{col:0,village:1,refuge:2,sommet:3,lac:4}:{col:0,refuge:1,sommet:2,lac:3,village:4,hameau:5},seen=new Set([o.dep,o.arr].filter(Boolean).map(f=>flat(f.n))),X=L.filter(f=>f.g in W&&f.d<=PAR[f.g]&&!seen.has(flat(f.n))&&seen.add(flat(f.n))).sort((a,b)=>W[a.g]-W[b.g]||a.d-b.d);
  const reparti=(g,n)=>{const V=X.filter(f=>f.g===g).sort((a,b)=>a.i-b.i);return V.length<=n?V:Array.from({length:n},(_,i)=>V[Math.round((i+.5)*V.length/n-.5)])};o.par=(km>40?[...reparti('village',6),...reparti('col',5)]:X.slice(0,9)).sort((a,b)=>a.i-b.i);o.plus=X.length-o.par.length;return o};
