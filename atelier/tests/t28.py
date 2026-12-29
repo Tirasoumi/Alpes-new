@@ -89,7 +89,7 @@ with sync_playwright() as p:
   print('edition',pg.inner_text('#re').replace(chr(10),' / '),W());M['sale']=(2,)
   pg.mouse.click(80,300);pg.wait_for_timeout(100);print(W());pg.mouse.click(250,350);pg.wait_for_timeout(6000);S('route propre: alternative choisie');print(dict(C),Msg() if 0 else pg.inner_text('#msg'),M['q']['locations'][0]);
   M['sale']=(2,3);pg.mouse.click(300,480);pg.wait_for_timeout(7000);S('repli voiture');print('auto',C['auto'],'msg',pg.inner_text('#msg'),W());shot('c')
-  pg.locator('.wp.step').click();pg.wait_for_timeout(150);print('bulle',pg.inner_text('#bub'));shot('d');pg.mouse.click(60,560);pg.wait_for_timeout(100);print('bulle fermee',pg.is_visible('#bub'),len(W()));pg.locator('.wp.step').click();pg.click('#bub button');pg.wait_for_timeout(5000);print('supprime',W());pg.click('#ru');pg.wait_for_timeout(3000);print('annule',W())
+  pg.locator('.wp.step').click();pg.wait_for_timeout(150);print('bulle',pg.inner_text('#bub'));shot('d');pg.mouse.click(60,500);pg.wait_for_timeout(100);print('bulle fermee',pg.is_visible('#bub'),len(W()));pg.locator('.wp.step').click();pg.click('#bub button');pg.wait_for_timeout(5000);print('supprime',W());pg.click('#ru');pg.wait_for_timeout(3000);print('annule',W())
   pg.locator('.wp.first').click();print(pg.inner_text('#bub'));pg.click('#bub button');pg.wait_for_timeout(1500);print('nouveau depart',W())
   M['sale']=(2,3,5);pg.locator('.wp.last').click();pg.click('#bub button');pg.mouse.click(260,250);pg.wait_for_timeout(7000);print('rien de propre:',pg.inner_text('#msg'))
   pg.reload();pg.wait_for_timeout(1200);print('recharge en edition',pg.is_visible('#route'),W(),pg.inner_text('#re').replace(chr(10),' / '),pg.inner_text('#msg'))
@@ -101,6 +101,6 @@ with sync_playwright() as p:
   print(pg.evaluate("JSON.parse(localStorage['alpes.route']).wps.length"));pg.reload();pg.wait_for_timeout(700);print('brouillon apres recharge',pg.is_visible('#route'),pg.locator('.wp').count())
   new();pg.mouse.click(90,300);pg.click('#rx');pg.wait_for_timeout(100);print('un point: ',pg.is_visible('#msg'))
   pg.click('#rt');pg.click('#mk');pg.wait_for_timeout(200);pg.click('#fo >> text=Tour 2');pg.wait_for_timeout(900);print('fiche',pg.input_value('#sn'));pg.click('#se');pg.wait_for_timeout(900);print('modif',W(),pg.inner_text('#re').replace(chr(10),' / '));pg.locator('.wp.last').click();pg.click('#bub button');pg.wait_for_timeout(400);pg.click('#rx');pg.wait_for_timeout(200);print(pg.inner_text('#msg').replace(chr(10),' | '),Rt())
-  new('rando');pg.click('[data-m=free]');pg.mouse.move(80,300);pg.mouse.down();pg.mouse.move(200,360,steps=8);pg.mouse.move(280,300,steps=8);pg.mouse.up();pg.wait_for_timeout(800);S('main levee');pg.click('[data-m=snap]');pg.click('#td');pg.wait_for_timeout(6000);pg.mouse.click(200,560);pg.wait_for_timeout(5000);shot('g');print('3D',S('3D'))
+  new('rando');pg.click('[data-m=free]');pg.mouse.move(80,300);pg.mouse.down();pg.mouse.move(200,360,steps=8);pg.mouse.move(280,300,steps=8);pg.mouse.up();pg.wait_for_timeout(800);S('main levee');pg.click('[data-m=snap]');pg.click('#td');pg.wait_for_timeout(6000);pg.mouse.click(200,480);pg.wait_for_timeout(5000);shot('g');print('3D',S('3D'))
   w=pg.evaluate("1");pg.click('#ru');pg.wait_for_timeout(300);pg.click('#rs');pg.wait_for_timeout(300);print(Rt());pg.click('#td')
   print('errors',er);b.close()

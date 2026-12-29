@@ -130,8 +130,8 @@ const wild=async(a,b)=>{if(dist(a,b)>12000)throw new NoPath('Points trop éloign
  return L.sort((x,y)=>x.v-y.v)[0].r};
 const CARE='Calculé sur le relief seul, sans tenir compte des barres, des crevasses ni des torrents : à vérifier.';
 const offroad=async(a,b)=>{const t=await wild(a,b);return{p:t.p,off:true,walk:!!ACTS[act||'rando'].velo,av:t.steep>.1?'Il y a des passages très raides hors sentier.':'',note:t.steep>.1?`Hors sentier, avec des passages très raides. ${CARE}`:null}};
-// Ce qu'un tronçon a de particulier, gardé avec lui : ligne droite faute de chemin, mètres hors sentier à ses bouts, remarque
-const reserve=s=>({...(s.miss?{miss:true}:{}),...(s.hs?{hs:s.hs}:{}),...(s.av?{av:s.av}:{})});
+// Ce qu'un tronçon a de particulier, gardé avec lui : ligne droite faute de chemin, mètres hors sentier à chacun de ses bouts, remarque
+const reserve=s=>({...(s.miss?{miss:true}:{}),...(s.hs?.some(Boolean)?{hs:s.hs}:{}),...(s.av?{av:s.av}:{})});
 
 // Meilleur trajet d'un réseau. `far` : écart accepté entre les points posés et le réseau
 const net=async(a,b,A,far)=>{const k=act||'rando',g=goal;let none=null,line=Promise.resolve();const why=[];
@@ -158,11 +158,11 @@ const known=new Map();
 const follow=async(a,b,k=act||'rando')=>{const A=ACTS[k],bike=!!A.velo,D=dist(a,b),near=bike?300:Math.min(300,Math.max(40,24*156543*Math.cos(a[0]*rad)/2**map.getZoom()));
  const id=[k,act,goal,pace(k),pace(act||'rando'),near,...a,...b].join();if(known.has(id))return known.get(id);
  // Au-delà de la précision du doigt, le point ne bouge pas : il est relié au réseau par le terrain
- const join=async p=>{let off=0;const z=p[p.length-1],side=async(u,v)=>{if(dist(u,v)<=near)return[];let q=[u,v];try{q=(await wild(u,v)).p}catch{}off+=long(q);return q};return{p:[...await side(a,p[0]),...p,...await side(z,b)],off}};
+ const join=async p=>{const hs=[0,0],z=p[p.length-1],side=async(u,v,i)=>{if(dist(u,v)<=near)return[];let q=[u,v];try{q=(await wild(u,v)).p}catch{}hs[i]=Math.round(long(q));return q},t=[...await side(a,p[0],0),...p,...await side(z,b,1)],off=hs[0]+hs[1];return{p:t,off,hs:off>150?hs:[0,0]}};
  let lost=null;const N=await net(a,b,A,300).catch(e=>{if(!(e instanceof NoPath)&&k!=='ski')throw e;lost=e;return null});
  const done=async(q,note,alt,sure=true)=>{const base=note,j=q.off?{p:q.p,off:0}:await join(q.p);if(j.off>150)note=(note?note+' ':'')+`${nf.format(Math.round(j.off/10)*10)} m hors sentier. ${CARE}`;
   const dit=q.off?/très raides/.test(note)?'Il y a des passages très raides hors sentier.':/portage/.test(note)?'Portage probable hors sentier.':'':base;
-  const o={p:j.p,off:q.off,walk:bike&&q!==N,note,av:dit||'',hs:j.off>150?Math.round(j.off):0,alt:alt&&{...alt,p:(await join(alt.p)).p}};if(sure){if(known.size>80)known.clear();known.set(id,o)}return o};
+  const o={p:j.p,off:q.off,walk:bike&&q!==N,note,av:dit||'',hs:j.hs,alt:null};if(alt){const x=await join(alt.p);o.alt={...alt,p:x.p,hs:x.hs,text:alt.text+(x.off>150?` Dont ${nf.format(Math.round(x.off/10)*10)} m hors sentier pour le rejoindre.`:'')}}if(sure){if(known.size>80)known.clear();known.set(id,o)}return o};
  const on=N&&dist(a,N.p[0])<=near&&dist(b,N.p[N.p.length-1])<=near;
  if(N&&(k==='ski'?on&&N.d<=1.6*D+300:N.d<=A.detour*D+300))return done(N,N.note||null,null,N.sure);
  const W=await net(a,b,ALL,Math.min(3000,D*.6)).catch(quiet);
@@ -234,7 +234,7 @@ const boucler=()=>mode!=='free'&&segs.length>0&&segs.every(s=>s.pts?.length>1)&&
 $('rar').onclick=()=>{if(!boucler())return;keep();const R=[],W=[];
  // Les tronçons de même nature n'en font qu'un : pas de seconde étape cachée sous chaque étape de l'aller
  for(let i=segs.length-1;i>=0;i--){const{raw,fix,...s}=segs[i],p=[...s.pts].reverse(),l=R[R.length-1],k=v=>[v.snap,v.off,v.walk,v.wild,v.road,v.miss].map(Boolean).join();
-  if(l&&k(l)===k(s)){l.pts=[...l.pts,...p.slice(1)];l.hs=(l.hs||0)+(s.hs||0);if(s.av&&!(l.av||'').includes(s.av))l.av=[l.av,s.av].filter(Boolean).join(' ');W[W.length-1]=wps[i]}else{R.push({...s,pts:p});W.push(wps[i])}}
+  if(l&&k(l)===k(s)){l.pts=[...l.pts,...p.slice(1)];l.hs=[0,1].map(j=>(l.hs?.[j]||0)+(s.hs?.[1-j]||0));if(s.av&&!(l.av||'').includes(s.av))l.av=[l.av,s.av].filter(Boolean).join(' ');W[W.length-1]=[...wps[i]]}else{R.push({...s,...(s.hs?{hs:[s.hs[1],s.hs[0]]}:{}),pts:p});W.push([...wps[i]])}}
  wps=[...wps,...W];segs=[...segs,...R];draw();say(ACTS[act||'rando'].velo?'Retour ajouté par le même chemin. Vérifie les sens interdits.':'Retour ajouté par le même chemin.',4000)};
 const drawn=v=>!v.snap&&!v.miss;
 // Retire un point : ses deux tronçons n'en font plus qu'un ; un dessin à la main garde sa forme
@@ -251,20 +251,20 @@ const surTrace=(ll,px=13)=>{const n=256*2**map.getZoom(),W=a=>norm([a[1],a[0]]).
  if(!o)return null;const a=o.v.pts[o.k-1],b=o.v.pts[o.k];o.q=a.map((z,j)=>z==null||b[j]==null?z:z+(b[j]-z)*o.t);return o};
 // Pose une étape sur le tracé sans rien recalculer : il garde sa forme tant qu'on ne la déplace pas
 const poserSur=o=>{const{i,v,k,q}=o;if(segs[i]!==v)return;keep();const{raw,fix,...r}=v;wps=[...wps.slice(0,i+1),[q[0],q[1]],...wps.slice(i+1)];
- segs=[...segs.slice(0,i),{...r,pts:[...v.pts.slice(0,k),q]},{...r,hs:0,pts:[q,...v.pts.slice(k)]},...segs.slice(i+1)];draw()};
+ segs=[...segs.slice(0,i),{...r,hs:[v.hs?.[0]||0,0],pts:[...v.pts.slice(0,k),q]},{...r,hs:[0,v.hs?.[1]||0],pts:[q,...v.pts.slice(k)]},...segs.slice(i+1)];draw()};
 const suite=q=>{keep();const but=!wps.length&&VOL.arrivee();if(but){wps=[[q.lat,q.lng],but];segs=[{snap:true,pts:null}];draw();return run()}wps=[...wps,[q.lat,q.lng]];if(wps.length>1)segs=[...segs,{snap:true,...voie({wild:mode==='wild',road:mode==='road'}),pts:null}];draw();run()};
 const keep=()=>{past.push([wps,segs,rid,$('gn').value,act,goal,chg,dos]);chg=true;if(past.length>60)past.shift()};
 // Calcule les tronçons en attente un par un, dans l'ordre
 const run=async()=>{if(busy)return;busy=true;let i;
  while((i=segs.findIndex(s=>!s.pts))>=0){const s=segs[i],a=wps[i],b=wps[i+1];let p=s.raw||[a,b];
   let said=null;
-  if(s.snap)try{const w=s.fix?{p:s.fix}:s.wild?await offroad(a,b):await follow(a,b,s.road?'route':undefined),f=w.p;s.off=!!w.off;s.walk=!!w.walk;s.av=w.av||'';s.hs=w.hs||0;if(w.note||w.alt)said=w;
+  if(s.snap)try{const w=s.fix?{p:s.fix,hs:s.hs}:s.wild?await offroad(a,b):await follow(a,b,s.road?'route':undefined),f=w.p;s.off=!!w.off;s.walk=!!w.walk;s.av=w.av||'';s.hs=w.hs;if(w.note||w.alt)said=w;
     // Le tracé commence et finit sur le sentier : les points s'y recalent
     const A=i?a:f[0],B=segs.length===i+1?f[f.length-1]:b;p=[A,...f,B];
     if(segs[i]===s){wps=wps.slice();if(wps[i]===a)wps[i]=A;if(wps[i+1]===b&&segs.length===i+1)wps[i+1]=B;else p[p.length-1]=wps[i+1]}
    }catch(e){s.snap=false;s.miss=true;if(segs[i]===s)say(e instanceof NoPath?(e.message||`Aucun ${ACTS[s.road?'route':act||'rando'].none} connu près de ces points.`).replace('Aucun route cyclable connu','Aucune route cyclable connue')+' Tronçon tracé en ligne droite : tu peux l’annuler et le dessiner à main levée.':'Le calcul du tracé ne répond pas : tronçon tracé en ligne droite. Tu peux l’annuler et le dessiner à main levée. ('+e.message+')',9000)}
   s.pts=await withAlt(p.filter((q,k)=>!k||q[0]!==p[k-1][0]||q[1]!==p[k-1][1]));draw();
-  if(said&&segs[i]===s)say([said.note,said.alt?.text].filter(Boolean).join(' '),said.alt?20000:9000,said.alt&&['Suivre l’itinéraire connu',()=>{if(!segs.includes(s))return;keep();segs=segs.map(v=>v===s?{snap:true,pts:null,fix:said.alt.p}:v);draw();run()}])}
+  if(said&&segs[i]===s)say([said.note,said.alt?.text].filter(Boolean).join(' '),said.alt?20000:9000,said.alt&&['Suivre l’itinéraire connu',()=>{if(!segs.includes(s))return;keep();segs=segs.map(v=>v===s?{snap:true,pts:null,fix:said.alt.p,hs:said.alt.hs}:v);draw();run()}])}
  busy=false;draw()};
 map.on('click',e=>{if(!tracing||shut||Date.now()-freed<400||mode==='free'||step)return;if(bub)return bubble(null);const o=surTrace(e.latlng);if(o){poserSur(o);return say(three?'Étape ajoutée. Repasse en 2D pour la déplacer.':'Étape ajoutée. Maintiens-la pour la déplacer.',5000,['Finir ici plutôt',()=>{if(past.length&&!$('ru').disabled)$('ru').click();suite(e.latlng)}])}suite(e.latlng);if(wps.length===2&&!store.get('astuce')){store.set('astuce','1');say('Maintiens un point pour le déplacer. Garde le doigt dessus sans bouger pour le supprimer. Touche le trait pour ajouter une étape.',9000)}});
 // Main levée : un doigt (ou la souris) dessine, deux doigts déplacent et zooment

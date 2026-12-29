@@ -21,7 +21,7 @@ def rt6(r):
     if 'raquettes/13-91' in u:return r.fulfill(json=RAQ,headers=H)
     return r.fulfill(status=404,body='',headers=H)
   return rt2(r)
-def page(r):r.fulfill(body=open(os.path.join(ICI,'../../index.html')).read().replace('window.retour=','window.PARTAGE=PARTAGE;window.T={openKn,readGpx,DECRIT,lireGpx,ranked,flat,sansArticle,routes:()=>routes,voir:()=>look,long,lineOf,relief:f=>{alts=f},REF};window.retour=',1).replace('const alts=','let alts=',1),content_type='text/html')
+def page(r):r.fulfill(body=open(os.path.join(ICI,'../../index.html')).read().replace('window.retour=','window.PARTAGE=PARTAGE;window.T={openKn,get readGpx(){return readGpx},DECRIT,get lireGpx(){return lireGpx},ranked,flat,sansArticle,routes:()=>routes,voir:()=>look,long,lineOf,relief:f=>{alts=f},REF};window.retour=',1).replace('const alts=','let alts=',1),content_type='text/html')
 def gpx(*S):return '<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Sortie du 27</name>'+''.join('<trkseg>'+''.join(f'<trkpt lat="{a}" lon="{o}"><ele>{z}</ele></trkpt>' for a,o,z in s)+'</trkseg>' for s in S)+'</trk></gpx>'
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     # ----- Échelle et crédits -----
     neuf()
     def ecart():return pg.evaluate("(()=>{const a=document.querySelector('.leaflet-control-attribution').getBoundingClientRect(),b=document.querySelector('#bar').getBoundingClientRect(),v=document.querySelector('#av1').getBoundingClientRect();return[Math.round(a.height),b.bottom<=a.top+1,!v.height||v.bottom<=b.top+1]})()")
-    e0=ecart();pg.evaluate("document.querySelector('.leaflet-control-attribution').append(', © Les contributeurs de Refuges.info (CC BY-SA), Météo-France, SLF, AINEVA (EAWS), Waymarked Trails, Copernicus Sentinel-2')");pg.wait_for_timeout(300);e=ecart();egal('échelle au-dessus des crédits',(e0[1:],e[1:]),([True,True],[True,True]));print('     hauteurs',e0[0],e[0]);egal('crédits vraiment longs',e[0]>31,True);ph('credits')
+    e0=ecart();pg.evaluate("document.querySelector('.leaflet-control-attribution').append(', © Les contributeurs de Refuges.info (CC BY-SA), Météo-France, SLF, AINEVA (EAWS), Waymarked Trails, Copernicus Sentinel-2, © contributeurs de Camptocamp.org (CC BY-SA), Fondation Petzl, Club alpin suisse, ParaglidingEarth, FFVL')");pg.wait_for_timeout(300);e=ecart();egal('échelle au-dessus des crédits',(e0[1:],e[1:]),([True,True],[True,True]));print('     hauteurs',e0[0],e[0]);egal('crédits vraiment longs',e[0]>31,True);ph('credits')
     # ----- Invitation : le pseudo tapé est gardé quand on revient -----
     neuf(False,'#groupe=ABCDEFGH23');pg.click('#ap');pg.fill('#ap','Zoé');pg.check('#ag');pg.wait_for_timeout(200);pg.go_back();pg.wait_for_timeout(500);egal('retour ferme la page',pg.is_visible('#gd'),False);pg.click('#msg button');pg.wait_for_timeout(300);egal('ce qui était rempli',[pg.input_value('#ap'),pg.is_checked('#ag'),pg.is_checked('#ak')],['Zoé',True,False]);ph('pseudo')
     pg.check('#ak');pg.locator('#gdb button',has_text='Créer mon profil').click();pg.wait_for_timeout(900);dit('la suite reprend',gd(),'La Plagne')

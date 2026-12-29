@@ -56,6 +56,8 @@ const PISTER=(()=>{
   for(const s of V){const o=await lireDirect(s);if(o)D.set(s.id,o);else LU.set(s.id,Date.now()-RELIT+6e4)}EV=new WeakMap();STA.etats();
   annoncerPlan(V)};
  const annoncerPlan=(V,n=0)=>{if(annonce||G||tracing||!netOn('piste')||n>9)return;if(!$('msg').hidden)return void setTimeout(annoncerPlan,3000,V,n+1);const vu=map.getBounds(),s=V.find(s=>[...STA.P,...STA.R].some(q=>{const e=etat1(q);return e?.e==='f'&&e.o.S===s&&q.lines.some(l=>l.some(p=>vu.contains([p[0],p[1]])))}));if(s){annonce=true;say(`En pointillé : fermé d’après la station (${s.nom}), relevé de ${heureDe(D.get(s.id).maj)}.`,7000)}};
+ // Une station déjà lue : le message vient quand ses pistes fermées arrivent à l'écran
+ map.on('moveend',()=>{if(!annonce&&D.size)annoncerPlan(STATIONS.filter(s=>D.has(s.id)),9)});
  setInterval(plan,60000);document.addEventListener('visibilitychange',()=>plan());
 
  // Ce qu'on regarde autour du départ et de l'arrivée, en degrés : les pistes comme les bulletins
