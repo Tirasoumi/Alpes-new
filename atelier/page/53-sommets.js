@@ -1,48 +1,73 @@
 // ---------- Reconnaître les sommets : leurs noms posés sur l'image de l'appareil photo, ou sur l'horizon dessiné ----------
 // Le relief dit ce qui se voit d'ici (src/calc.js), la boussole dit où l'on regarde. Une boussole de téléphone se trompe souvent de plusieurs degrés :
 // le trait de l'horizon et le doigt servent à caler les noms. L'image n'est ni gardée ni envoyée.
-const CIM=(()=>{const D=Math.PI/180,LARGE=67*D,PORTEE=12e4; // LARGE : angle du grand côté d'un appareil photo de téléphone (26 mm)
+const CIM=(()=>{const D=Math.PI/180,LARGE=67*D,PORTEE=12e4; // LARGE : angle supposé du grand côté de l'image (26 mm), tant qu'il n'est pas mesuré : certains téléphones ouvrent leur grand-angle, 96° sur un S23 Ultra
  const NOMS=['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'],COURT=['N','NE','E','SE','S','SO','O','NO'],vers=a=>NOMS[Math.round(a/(45*D))%8],au=n=>/^[eo]/.test(n)?'à l’'+n:'au '+n,tour=a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
  const loin=m=>m<950?`${nf.format(Math.round(m/50)*50)} m`:m<9950?`${nk.format(m/1000)} km`:`${nf.format(m/1000)} km`;
  // Écart entre le nord de la boussole et celui de la carte, en degrés. Tiré du modèle mondial WMM 2025 (NOAA) sur la zone de l'appli, à 0,15° près jusqu'en 2030
  const declin=([la,lo])=>{const x=la-46,y=lo-6,d=new Date(),t=d.getFullYear()+d.getMonth()/12-2027;return 3.053+.02683*x+.23394*y-.00199*x*x+.00872*x*y-.00329*y*y+.12917*t-.0032*t*y};
- let vu=false,jeton=0,q=null,centre=false,H=null,P=[],film=null,photo=false,noir='',zoom=1,cap=0,site=0,boussole='',sens=null,decal=null,choisi=null,aide=true,flou=0,sale=false,dernier=0,place=new Map(),verrou=null,garde=0,bas=0,suite=0,trous=false,vague=0,dessous=false,vise=null,ref=null,avantV=null,rel=null,rate=false,doute=false;
+ let vu=false,jeton=0,q=null,centre=false,H=null,P=[],film=null,photo=false,noir='',zoom=1,cap=0,site=0,boussole='',sens=null,decal=null,choisi=null,aide=true,flou=0,sale=false,dernier=0,place=new Map(),verrou=null,garde=0,bas=0,suite=0,trous=false,vague=0,dessous=false,vise=null,ref=null,avantV=null,rel=null,rate=false,doute=false,opt={large:LARGE,site:0,rol:0,connu:false},auto=false,doigt=false,vues=[],brut=null,pose0=null,rates=0,occupe=false,promis=null,mesure0=0,serie=0,avantD=0,pince=false;
  const dessin=()=>store.get('cim.vue')==='dessin';
  // ----- Où regarde le téléphone : trois vecteurs (droite, haut, devant), chacun en est, nord, ciel -----
  const tourne=([e,n,z],a)=>[e*Math.cos(a)+n*Math.sin(a),n*Math.cos(a)-e*Math.sin(a),z],scal=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},croix=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  // Un sommet verrouillé : la boussole ne rattrape la dérive qu'en dix minutes, et pas du tout si elle s'écarte trop
- const tenu=()=>ref||vise&&avantV[2],visable=()=>photo&&sens&&!centre,rattrape=(o,t)=>{const e=ecartA(o,decal);if(Math.abs(e)<15*D)decal+=e*Math.min(1,(t-vieille)/6e5);vieille=t};let vieille=0;
+ const tenu=()=>auto||doigt||ref||vise&&avantV[2],visable=()=>photo&&sens&&!centre,rattrape=(o,t)=>{const e=ecartA(o,decal);if(Math.abs(e)<15*D)decal+=e*Math.min(1,(t-vieille)/6e5);vieille=t};let vieille=0;
  const azimut=v=>Math.atan2(v[0],v[1]),ecartA=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
- const capter=e=>{if(!vu||e.alpha==null||e.beta==null||e.gamma==null)return;const iphone=e.webkitCompassHeading!=null,sur=iphone||e.type==='deviceorientationabsolute'||e.absolute===true;if(ref&&boussole==='relative'&&sur)return;
+ // Position brute du téléphone, et depuis quand il ne bouge presque plus
+ const noter=(f,h,t)=>{brut={f,h,t};if(!pose0||scal(f,pose0.f)<Math.cos(.6*D))pose0={f,t}};
+ const capter=e=>{if(!vu||e.alpha==null||e.beta==null||e.gamma==null)return;const iphone=e.webkitCompassHeading!=null,sur=iphone||e.type==='deviceorientationabsolute'||e.absolute===true;if((ref||doigt)&&boussole==='relative'&&sur)return;
   const a=e.alpha*D,b=e.beta*D,g=e.gamma*D,A=Math.cos(a),B=Math.cos(b),C=Math.cos(g),sa=Math.sin(a),sb=Math.sin(b),sg=Math.sin(g);
   const X=[A*C-sa*sb*sg,sa*C+A*sb*sg,-B*sg],Y=[-B*sa,A*B,sb],Z=[C*sa*sb+A*sg,sa*sg-A*C*sb,B*C],w=(screen.orientation?.angle??window.orientation??0)*D,cw=Math.cos(w),sw=Math.sin(w);
   let h=X.map((v,i)=>sw*v+cw*Y[i]),f=Z.map(v=>-v);
+  if(iphone)noter(f,h,performance.now());
   // iPhone : l'angle « alpha » part de n'importe où, la boussole est donnée à côté. On rapproche doucement l'un de l'autre
   if(iphone){if(e.webkitCompassAccuracy>=0){const v=Math.hypot(Y[0],Y[1])>.5?Y:f,o=e.webkitCompassHeading*D-azimut(v);const t=performance.now();if(decal!=null&&tenu())rattrape(o,t);else{decal=decal==null?o:decal+ecartA(o,decal)*.05;vieille=t}}if(decal==null)return;h=tourne(h,decal);f=tourne(f,decal)}
   // Android donne deux mesures : la boussole, que le métal et l'électronique dévient, et les seuls mouvements du téléphone.
   // Une fois un sommet verrouillé, on suit les mouvements ; la boussole ne rattrape plus que leur lente dérive
-  let suivi=false;if(!iphone&&boussole==='oui'){const t=performance.now();if(!sur){rel={Y,f,t};if(!tenu()||decal==null)return;h=tourne(h,decal);f=tourne(f,decal);suivi=true}
-   else if(tenu()&&decal!=null&&(!rel||t-rel.t>500))return;else if(rel&&t-rel.t<500){const k=Math.hypot(Y[0],Y[1])>.5,o=azimut(k?Y:f)-azimut(k?rel.Y:rel.f);if(tenu()&&decal!=null)return rattrape(o,t);decal=o;vieille=t;if(tenu())return}else decal=null}
+  let suivi=false;const t=performance.now();if(!iphone&&boussole==='oui'){if(!sur){rel={Y,f,t};noter(f,h,t);if(!tenu()||decal==null)return;h=tourne(h,decal);f=tourne(f,decal);suivi=true}
+   else if(tenu()&&decal!=null&&(!rel||t-rel.t>500))return;else if(rel&&t-rel.t<500){const k=Math.hypot(Y[0],Y[1])>.5,o=azimut(k?Y:f)-azimut(k?rel.Y:rel.f);if(tenu()&&decal!=null)return rattrape(o,t);decal=o;vieille=t;if(tenu())return}else{decal=null;noter(f,h,t)}}
   const neuf=sur||suivi?'oui':'relative';if(sens&&boussole===neuf){const k=Math.min(1,.1+4*Math.acos(Math.min(1,Math.max(-1,scal(f,sens.f)))));f=unit(sens.f.map((v,i)=>v+(f[i]-v)*k));h=sens.h.map((v,i)=>v+(h[i]-v)*k)}
   h=unit(h.map((v,i)=>v-scal(h,f)*f[i]));sens={f,h};if(boussole!==neuf){boussole=neuf;cap=site=0;bouge=false;if(neuf==='relative')cap=depart()-Math.atan2(f[0],f[1]);dire()}peindre()};
  // Sans boussole : la direction de la vue 3D, sinon celle du sommet le plus marquant
  const depart=()=>three&&gl?gl.getBearing()*D:P[0]?.a??0;
  const oeil=()=>{if(!sens)return{f:[Math.sin(cap)*Math.cos(site),Math.cos(cap)*Math.cos(site),Math.sin(site)],h:[-Math.sin(cap)*Math.sin(site),-Math.cos(cap)*Math.sin(site),Math.cos(site)]};
-  const a=cap+(boussole==='oui'&&q?declin(q)*D:0);let f=tourne(sens.f,a),h=tourne(sens.h,a);const c=Math.cos(site),s=Math.sin(site);return{f:f.map((v,i)=>v*c+h[i]*s),h:h.map((v,i)=>v*c-f[i]*s)}};
+  return pose(sens.f,sens.h,cap+nord(),site+(photo?opt.site:0),photo?opt.rol:0)},nord=()=>boussole==='oui'&&q?declin(q)*D:0;
  // ----- Un sommet reconnu sert de repère : pendant la visée, l'horizon reste posé avec ce sommet au milieu de l'image ; verrouiller garde ce calage -----
  const caler=p=>{for(let i=0;i<4;i++){const f=oeil().f;cap+=ecartA(p.a,azimut(f));site=Math.max(-50*D,Math.min(50*D,site+p.e-Math.asin(Math.max(-1,Math.min(1,f[2])))))}};
  const viser=p=>{avantV=[cap,site,ref];ref=null;vise=choisi=p;rate=false;dire()},lacher=()=>{if(!vise)return;[cap,site,ref]=avantV;vise=null;dire()};
  // La hauteur donnée par le téléphone est fiable : un grand écart veut dire qu'il ne vise pas ce sommet
  const verrouiller=()=>{caler(vise);if(Math.abs(site)>12*D){rate=true;return dire()}
-  if(rel&&!avantV[2]&&performance.now()-rel.t<500)decal=azimut(sens.f)-azimut(rel.f);ref=vise;doute=false;vise=choisi=null;bouge=true;aide=false;dire()};
+  if(rel&&!avantV[2]&&!auto&&performance.now()-rel.t<500)decal=azimut(sens.f)-azimut(rel.f);ref=vise;doute=false;vise=choisi=null;bouge=true;aide=false;dire()};
  // ----- Appareil photo -----
- const fermerFilm=()=>{film?.getTracks().forEach(t=>t.stop());film=null;photo=false;$('pvi').srcObject=null;$('pvi').hidden=true;lacher()};
+ const fermerFilm=()=>{film?.getTracks().forEach(t=>t.stop());film=null;photo=false;$('pvi').srcObject=null;$('pvi').hidden=true;oublier();lacher()};
  const filmer=async()=>{noir='';if(window.Native&&!Native.photo){noir='appli';return}if(!navigator.mediaDevices?.getUserMedia){noir='absent';return}const moi=jeton;
   try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});if(moi!==jeton||!vu||dessin()||film||document.hidden){s.getTracks().forEach(t=>t.stop());return}
-   film=s;const v=$('pvi');v.srcObject=s;v.hidden=false;s.getVideoTracks()[0]?.addEventListener('ended',()=>{if(film===s){fermerFilm();noir='perdu';dire();peindre()}});await v.play().catch(()=>{});if(film===s)photo=true}
+   film=s;const v=$('pvi');v.srcObject=s;v.hidden=false;s.getVideoTracks()[0]?.addEventListener('ended',()=>{if(film===s){fermerFilm();noir='perdu';dire();peindre()}});await v.play().catch(()=>{});if(film===s){photo=true;objectif()}}
   catch(e){if(moi===jeton)noir=e?.name==='NotAllowedError'?'refus':'absent'}if(moi===jeton&&vu){dire();peindre()}};
+ // ----- Se caler tout seul : les crêtes de l'image sont comparées à l'horizon calculé (src/calc.js), sur l'appareil. Rien n'est gardé ni envoyé -----
+ // On apprend aussi ce que le téléphone ne dit pas : l'angle de vue de son objectif, et de combien il est penché par rapport aux capteurs
+ const cleFilm=()=>`${film?.getVideoTracks()[0]?.label||''} ${$('pvi').videoWidth+'x'+$('pvi').videoHeight}`,toile=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+ // L'image s'arrête, change de forme ou les capteurs repartent d'ailleurs : ce qui était en cours ne vaut plus rien
+ const oublier=()=>{serie++;auto=false;promis=null;vues=[];rates=0},objectif=()=>{oublier();let o=null;try{o=JSON.parse(store.get('cim.optique'))}catch{}opt=o?.[0]===cleFilm()?{large:o[1],site:o[2],rol:o[3],connu:true}:{large:LARGE,site:0,rol:0,connu:false}};
+ const calable=()=>visable()&&!vague&&boussole==='oui'&&pool().length>0;
+ const sur=(r,note,part,net)=>r&&r.note<=note&&r.part>=part&&r.gauche>=.4&&r.droite>=.4&&r.relief>=.3&&r.net>=net;
+ const PERDU=8,manque=()=>{if(++rates===PERDU&&auto)dire()},regler=(r,k)=>{const c=r.cap-(decal??0)-nord();cap+=ecartA(c,cap)*k;site=0;opt.site+=(r.site-opt.site)*k;opt.rol+=(r.rol-opt.rol)*k;opt.large+=(r.large-opt.large)*k;const neuf=!auto;auto=bouge=true;if(neuf||rates>=PERDU){rates=0;dire()}rates=0;peindre()};
+ const observer=async()=>{const t=performance.now(),v=$('pvi');if(!calable()||!H||occupe||ref||vise||doigt||!brut||t-brut.t>300||t-pose0.t<250||t-mesure0<(auto?1500:500)||!v.videoWidth||document.hidden)return;
+  occupe=true;mesure0=t;const moi=serie,horizon=H;try{const k=Math.min(1,960/Math.max(v.videoWidth,v.videoHeight)),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k),f=brut.f,u=brut.h;toile.canvas.width=w;toile.canvas.height=h;toile.drawImage(v,0,0,w,h);const D0=toile.getImageData(0,0,w,h).data;
+   if(H.ciel===undefined){H.ciel=new Float32Array(H.N);for(let a=0;a<H.N;a++){let e=-.2;for(let j=0;j<H.K&&H.cretes[(a*H.K+j)*2+1];j++)e=H.cretes[(a*H.K+j)*2];H.ciel[a]=e}}
+   const total=()=>cap+(decal??0)+nord(),lance=(vues,plus)=>travail('caler',{vues,w,h,ciel:horizon.ciel,cap:total(),site:site+opt.site,rol:opt.rol,large:opt.large,...plus}),ok=()=>moi===serie&&vu&&H===horizon&&photo&&!ref&&!vise&&!doigt;
+   // Rien ne correspond depuis longtemps : l'angle retenu est peut-être celui d'un autre objectif, on essaie aussi sans lui
+   const connu=opt.connu&&(auto||rates<PERDU||rates%3>0),suivi=auto&&connu&&rates<4,r=await lance([{D:D0,f,u}],{connu,suivi});if(!ok())return;
+   if(connu){if(sur(r,.3,.65,suivi?0:1.2)){if(suivi||promis!==null&&Math.abs(ecartA(r.cap,promis))<1.2*D){promis=null;regler(r,suivi?.4:1)}else promis=r.cap}else{promis=null;manque()}return}
+   if(!r||r.note>.32||r.part<.6){promis=null;manque();return}
+   // Angle de vue inconnu : une image très nette suffit pour se caler, il en faut deux, prises en tournant, pour le retenir
+   const vue={B:r.B,f,u};vues=vues.filter(o=>scal(o.f,f)<Math.cos(5*D)).slice(-2);let bon=null;
+   if(vues.length){const R=await lance([...vues,vue],{connu:false});if(!ok())return;if(sur(R,.25,.7,1.2)){bon=R;store.set('cim.optique',JSON.stringify([cleFilm(),R.large,R.site,R.rol]))}}
+   vues.push(vue);if(bon){regler(bon,1);opt.connu=true}else if(sur(r,.22,.8,1.3)){if(promis!==null&&Math.abs(ecartA(r.cap,promis))<1.5*D){regler(r,1);opt.connu=false}promis=r.cap}else{promis=null;manque()}}
+  catch{}finally{occupe=false}};
+ setInterval(()=>{if(vu)observer()},120);
  // ----- Projection -----
- let L=0,T=0,F=1;const taille=()=>{const c=$('pac'),r=devicePixelRatio>2?2:devicePixelRatio||1;L=c.clientWidth;T=c.clientHeight;if(c.width!==Math.round(L*r)||c.height!==Math.round(T*r)){c.width=Math.round(L*r);c.height=Math.round(T*r)}const v=$('pvi'),w=v.videoWidth,h=v.videoHeight;F=zoom*(photo&&w&&h?Math.max(L/w,T/h)*Math.max(w,h):Math.max(L,T))/2/Math.tan(LARGE/2);return r};
+ let L=0,T=0,F=1;const taille=()=>{const c=$('pac'),r=devicePixelRatio>2?2:devicePixelRatio||1;L=c.clientWidth;T=c.clientHeight;if(c.width!==Math.round(L*r)||c.height!==Math.round(T*r)){c.width=Math.round(L*r);c.height=Math.round(T*r)}const v=$('pvi'),w=v.videoWidth,h=v.videoHeight;F=zoom*(photo&&w&&h?Math.max(L/w,T/h)*Math.max(w,h):Math.max(L,T))/2/Math.tan((photo?opt.large:LARGE)/2);return r};
  const plan=o=>{const r=croix(o.f,o.h);return(a,e)=>{const c=Math.cos(e),v=[Math.sin(a)*c,Math.cos(a)*c,Math.sin(e)],z=scal(v,o.f);return z<.15?null:[L/2+F*scal(v,r)/z,T/2-F*scal(v,o.h)/z]}};
  const melange=(a,b,t)=>{const k=[a,b].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));return`rgb(${k[0].map((v,i)=>Math.round(v+(k[1][i]-v)*t)).join()})`};
  const peindre=()=>{if(sale||!vu)return;sale=true;requestAnimationFrame(()=>{sale=false;if(vu)image()})};
@@ -86,10 +111,11 @@ const CIM=(()=>{const D=Math.PI/180,LARGE=67*D,PORTEE=12e4; // LARGE : angle du 
   if(etat==='relief')return bloc(el('p',{},'Le relief n’a pas pu se charger. Vérifie le réseau.'),bt('Réessayer',()=>calculer(),'k'));
   if(etat==='position')return bloc(el('p',{},'Ta position est introuvable, ou hors de la zone couverte. Tu peux regarder l’horizon depuis le milieu de la carte.'),el('div',{className:'row'},bt('Réessayer',()=>situer()),bt('Utiliser la carte',()=>{const c=map.getCenter();centre=true;q=[c.lat,c.lng];calculer()},'k')));
   if(vise)return bloc(el('h2',{},vise.n),el('p',{},(rate?'Le téléphone ne vise pas à la bonne hauteur. ':'')+'Amène ce sommet dans le rond, la ligne posée sur les crêtes, puis verrouille.'),el('div',{className:'row'},bt('Annuler',lacher),bt('Verrouiller',verrouiller,'k')));
-  if(choisi){const p=choisi;return bloc(croixB(()=>choisir(null)),el('h2',{},p.n),el('p',{},`${p.z?alt(p):'Altitude inconnue'}, à ${loin(p.d)} ${au(vers(p.a))}`),el('div',{className:'row'},...(p===ref?[bt('Déverrouiller',()=>{ref=null;dire()})]:visable()?[bt('Viser',()=>viser(p))]:[]),bt('Voir sur la carte',()=>{const s=[p.la,p.lo];partirVers();fermer();panel('');ICI.suivre(false);map.setView(s,Math.max(14,map.getZoom()));say(p.n+(p.z?`, ${alt(p)}`:''),5000)},'k')))}
-  if(ref&&!aide)return bloc(el('p',{},'Calé sur ',el('b',{},ref.n),doute?'. Après la pause, vérifie les noms et recale si besoin.':' : les autres noms suivent.',!photo&&SANS[noir]?' '+SANS[noir]:''),el('div',{className:'row'},bt('Déverrouiller',()=>{ref=null;dire()}),...(visable()&&P.includes(ref)?[bt('Recaler',()=>viser(ref))]:[])));
-  if(aide)return bloc(croixB(()=>{aide=false;dire()}),el('p',{},(centre?'Vu depuis le milieu de la carte. ':'')+(!photo&&noir?SANS[noir]+' ':'')+(etat==='noms'?'Les noms des sommets n’ont pas pu se charger. ':trous?'Une partie des noms n’a pas pu se charger. ':P.length?'':'Aucun sommet nommé en vue d’ici. ')+(vague?`Position approximative, à ${loin(vague)} près : les noms peuvent être faux. `:'')+(boussole==='oui'?`La boussole peut se tromper : fais glisser l’image pour caler le trait sur l’horizon${photo&&!centre?', ou touche un sommet que tu reconnais, vise-le et verrouille-le':''}.`:boussole?'Pas de boussole sur cet appareil : fais glisser l’image pour caler le trait sur l’horizon.':'Fais glisser l’image pour regarder autour.')),
+  if(choisi){const p=choisi;return bloc(croixB(()=>choisir(null)),el('h2',{},p.n),el('p',{},`${p.z?alt(p):'Altitude inconnue'}, à ${loin(p.d)} ${au(vers(p.a))}`),el('div',{className:'row'},...(p===ref?[bt('Déverrouiller',()=>{ref=null;doigt=false;dire()})]:visable()?[bt('Viser',()=>viser(p))]:[]),bt('Voir sur la carte',()=>{const s=[p.la,p.lo];partirVers();fermer();panel('');ICI.suivre(false);map.setView(s,Math.max(14,map.getZoom()));say(p.n+(p.z?`, ${alt(p)}`:''),5000)},'k')))}
+  if(ref&&!aide)return bloc(el('p',{},'Calé sur ',el('b',{},ref.n),doute?'. Après la pause, vérifie les noms et recale si besoin.':' : les autres noms suivent.',!photo&&SANS[noir]?' '+SANS[noir]:''),el('div',{className:'row'},bt('Déverrouiller',()=>{ref=null;doigt=false;dire()}),...(visable()&&P.includes(ref)?[bt('Recaler',()=>viser(ref))]:[])));
+  if(aide)return bloc(croixB(()=>{aide=false;dire()}),el('p',{},(centre?'Vu depuis le milieu de la carte. ':'')+(!photo&&noir?SANS[noir]+' ':'')+(etat==='noms'?'Les noms des sommets n’ont pas pu se charger. ':trous?'Une partie des noms n’a pas pu se charger. ':P.length?'':'Aucun sommet nommé en vue d’ici. ')+(vague?`Position approximative, à ${loin(vague)} près : les noms peuvent être faux. `:'')+(auto?rates>=PERDU?'Les crêtes ne se reconnaissent plus dans l’image : les noms suivent les mouvements du téléphone.':'Les noms sont calés sur les crêtes que voit l’appareil photo.':boussole==='oui'?calable()?'Vise l’horizon sans bouger : les noms se calent sur les crêtes. Sinon, touche un sommet que tu reconnais, puis verrouille-le.':'La boussole peut se tromper : fais glisser l’image pour caler le trait sur l’horizon.':boussole?'Pas de boussole sur cet appareil : fais glisser l’image pour caler le trait sur l’horizon.':'Fais glisser l’image pour regarder autour.')),
    el('small',{},(H?.manque>.05?'Une partie du relief manque. ':'')+'D’après le relief seul, sans les arbres ni les nuages. Sommets © OpenStreetMap, relief Terrain Tiles.'));
+  if(doigt&&calable())return bloc(el('p',{},'Calé au doigt.'),bt('Caler sur les crêtes',()=>{doigt=false;aide=true;promis=null;cap=avantD;site=0;dire();peindre()}));
   bloc()};
  const choisir=p=>{choisi=p;dire();peindre()};
  // ----- Sommets nommés : la copie du robot, OpenFreeMap pour l'Espagne (hors de la copie) ou si elle manque -----
@@ -111,18 +137,18 @@ const CIM=(()=>{const D=Math.PI/180,LARGE=67*D,PORTEE=12e4; // LARGE : angle du 
  setInterval(()=>{if(vu&&H&&!centre&&q&&ICI.q&&!ICI.vieux&&!document.hidden&&ICI.prec<=500&&dist(q,ICI.q)>200){q=ICI.q;vague=0;calculer()}},4000);
  const veiller=async()=>{try{const w=await navigator.wakeLock?.request('screen');if(!vu)w?.release();else verrou=w}catch{}};
  const ecouter=on=>{for(const t of['deviceorientationabsolute','deviceorientation'])window[on?'addEventListener':'removeEventListener'](t,capter)};
- const ouvrir=()=>{MESURE.vu('cim');jeton++;vu=true;H=null;P=[];q=null;choisi=null;aide=true;zoom=1;cap=site=0;boussole='';sens=decal=vise=ref=rel=null;bouge=false;flou=0;place=new Map();noir='';say('');panel('');$('pano').hidden=false;$('pax').focus({preventScroll:true});
+ const ouvrir=()=>{MESURE.vu('cim');jeton++;vu=true;H=null;P=[];q=null;choisi=null;aide=true;zoom=1;cap=site=0;boussole='';sens=decal=vise=ref=rel=brut=null;doigt=false;oublier();bouge=false;flou=0;place=new Map();noir='';say('');panel('');$('pano').hidden=false;$('pax').focus({preventScroll:true});
   // L'iPhone n'accepte ces deux demandes que pendant le toucher
   ecouter(true);try{window.DeviceOrientationEvent?.requestPermission?.()?.then(r=>{if(r==='granted'&&vu){ecouter(false);ecouter(true)}},()=>{})}catch{}if(!dessin())filmer();veiller();situer()};
  const fermer=()=>{if(!vu)return;vu=false;jeton++;garde++;ecouter(false);fermerFilm();verrou?.release().catch(()=>{});verrou=null;$('pano').hidden=true;$('pan').replaceChildren();P=[];H=choisi=vise=ref=null;$('cim').focus({preventScroll:true})};
  $('cim').onclick=ouvrir;$('pax').onclick=fermer;$('paf').onclick=()=>{aide=!ref;if(photo){store.set('cim.vue','dessin');fermerFilm();noir=''}else{store.set('cim.vue','');filmer()}dire()};
  document.addEventListener('visibilitychange',()=>{if(!vu)return;// En veille, les capteurs repartent de n'importe où : la boussole remet le repère en place, sans elle il est perdu
-  if(document.hidden){fermerFilm();decal=null;doute=true;if(boussole==='relative')ref=null;dire()}else{if(!dessin()&&!film)filmer();veiller()}});
- for(const t of['resize','theme'])addEventListener(t,()=>{if(vu){bas=$('pab').offsetHeight;peindre()}});$('pvi').addEventListener('resize',peindre);
+  if(document.hidden){fermerFilm();decal=null;doute=true;if(boussole==='relative'){ref=null;doigt=false}dire()}else{if(!dessin()&&!film)filmer();veiller()}});
+ for(const t of['resize','theme'])addEventListener(t,()=>{if(vu){bas=$('pab').offsetHeight;peindre()}});$('pvi').addEventListener('resize',()=>{if(photo)objectif();peindre()});
  // ----- Le doigt : glisser cale l'image ou la fait tourner, écarter deux doigts agrandit -----
- const c=$('pac'),B=new Map();let ecart=0,chemin=0;const bouger=(x,y)=>{if(vise||ref)return;bouge=true;cap-=x/F;site=Math.max(-50*D,Math.min(50*D,site+y/F));peindre()},grossir=k=>{zoom=Math.max(1,Math.min(6,zoom*k));peindre()};
- c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch{}B.set(e.pointerId,[e.clientX,e.clientY]);ecart=0;if(B.size===1)chemin=0});
- c.addEventListener('pointermove',e=>{const p=B.get(e.pointerId);if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];B.set(e.pointerId,[e.clientX,e.clientY]);chemin+=Math.abs(x)+Math.abs(y);if(B.size===1)return bouger(x,y);const[a,b]=[...B.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ecart)grossir(d/ecart);ecart=d});
+ const c=$('pac'),B=new Map();let ecart=0,chemin=0;const bouger=(x,y)=>{if(vise||ref)return;bouge=true;if(photo&&!doigt){avantD=auto?cap:0;doigt=true;auto=aide=false;dire()}cap-=x/F;site=Math.max(-50*D,Math.min(50*D,site+y/F));peindre()},grossir=k=>{zoom=Math.max(1,Math.min(6,zoom*k));peindre()};
+ c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch{}B.set(e.pointerId,[e.clientX,e.clientY]);ecart=0;if(B.size===1){chemin=0;pince=false}});
+ c.addEventListener('pointermove',e=>{const p=B.get(e.pointerId);if(!p)return;const x=e.clientX-p[0],y=e.clientY-p[1];B.set(e.pointerId,[e.clientX,e.clientY]);chemin+=Math.abs(x)+Math.abs(y);if(B.size===1)return chemin<10||pince?0:bouger(x,y);pince=true;const[a,b]=[...B.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ecart)grossir(d/ecart);ecart=d});
  const lache=e=>{if(B.delete(e.pointerId)&&!B.size&&chemin<8&&e.type==='pointerup'&&choisi&&!vise)choisir(null);ecart=0};for(const t of['pointerup','pointercancel'])c.addEventListener(t,lache);
  c.addEventListener('wheel',e=>{e.preventDefault();grossir(Math.exp(-e.deltaY*.0015))},{passive:false});
  $('pano').addEventListener('keydown',e=>{const k={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];if(k){e.preventDefault();bouger(...k)}else if(e.key==='Escape')CIM.reculer()});
