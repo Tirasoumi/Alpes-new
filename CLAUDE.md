@@ -30,7 +30,7 @@ Thibault n'est pas développeur : lui répondre en français, en le tutoyant, co
 | `src/calc.js` | calculs partagés, y compris en arrière-plan |
 | `src/partage.js` | code commun à l'appli et au robot |
 | `src/filtre-photos.js` | examen des photos sur l'appareil, donne `filtre-photos.js` |
-| `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs`, `groupes.mjs` et `mesures.mjs` |
+| `regles/firestore.rules` | droits de la base, à recopier dans Firebase avec son accord ; essayés par `atelier/tests/regles.mjs`, `groupes.mjs`, `sites.mjs` et `mesures.mjs` |
 | `src/cloud.js`, `src/native.js` | comptes (Firebase) ; fonctions propres à Android |
 | `notifications/` | script Google qui envoie les notifications ; à recopier dans le compte de Thibault après chaque changement ; essayé par `atelier/tests/notifications.mjs` |
 | `robot/`, `.github/workflows/robot.yml` | copie mensuelle des pistes, refuges et courses |
@@ -49,6 +49,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `20`, `21` | tracer un itinéraire ; itinéraires connus |
 | `30`, `31` | copie du robot ; ski, pistes, remontées |
 | `32`, `34` | refuges (`SAISONS` lit les dates de garde, essayé par `atelier/tests/saisons.mjs`) ; onglet Communauté (passages publiés, règlement, filtres, modération) |
+| `34-sites` | refuges ajoutés par les utilisateurs (`SIT`) : preuve d’être sur place, doublons, retours « Je l’ai vu » et « Introuvable », niveaux ; clé `u<identifiant>` dans `REF` ; droits essayés par `atelier/tests/sites.mjs` |
 | `33` | calques et activités |
 | `35` | groupes d'amis : créer (temporaire ou permanent), personnaliser (photo, description, activités), archiver, inviter, rejoindre, gérer, quitter |
 | `36` | position partagée avec un groupe, membres sur la carte |
