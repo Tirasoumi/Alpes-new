@@ -320,6 +320,8 @@ body:not(:is(.enr,.grc,.trace)) :is(#bar,#av1,#cc){translate:0 calc(-1*var(--cr,
 body:has(:is(#kl,#sv).plein:not([hidden])):not(:has(:is(#gd,#vis):not([hidden]))) #msg#msg#msg{top:auto;right:12px;bottom:calc(16px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
 /* Appareils et applications, envoi vers Garmin */
 #sv #sga{width:100%;font-size:14px}#gdb .st .bt{margin-top:10px}#gdb .st .bt:last-child,#gdb p:last-child>.bt{margin-bottom:0}#gdb .apl b{font-size:17px}#gdb .apl small{color:var(--soft);font-size:14px;font-weight:400}#gdb .apa{margin:4px 2px 12px}
+/* Quatre lignes dans « Par-dessus » : sur un petit téléphone, elles se serrent pour rester visibles sans défiler */
+@media(max-height:760px){#fx{gap:0}#fx button{min-height:44px}}
 /* Lieux à voir : ronds, sans filet, pour ne pas les confondre avec les refuges et les courses. Pendant un tracé, le doigt passe au travers */
 .lvu i{border:0!important;border-radius:50%!important}.lvu svg{width:20px!important;height:20px!important}.lvu b{pointer-events:none}.crs.lvu:after{inset:-7px}body.trace .lvu{pointer-events:none}
 #kl .lph{display:block;margin:6px 4px;color:var(--soft);text-decoration:none}#kl .lph img{display:block;width:100%;height:200px;object-fit:cover;border-radius:12px;background:var(--case)}#kl .lph small{display:flex;align-items:center;min-height:44px;font-size:12px}
