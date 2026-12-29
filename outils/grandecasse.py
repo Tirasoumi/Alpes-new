@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refait l'image de l'accueil du profil : la Grande Casse vue du nord-est, et le tracé de sa crête à l'écran.
 
-  python3 outils/grandecasse.py     écrit atelier/lib/grande-casse.webp et atelier/lib/grande-casse-crete.json
+  python3 outils/grandecasse.py     écrit grande-casse.webp et atelier/lib/grande-casse-crete.json
 
 La crête : une hauteur dans l'image (390 sur 844) tous les 3 points, du bord gauche jusqu'au sommet compris.
 La page y fait avancer le trait de la saison (atelier/page/41-saison.js). Ce qui est derrière la crête est bleui pour qu'elle ressorte.

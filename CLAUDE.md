@@ -70,6 +70,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `43-garmin` | Profil, « Appareils et applications » ; envoyer un tracé vers Garmin Connect par fichier (« Ouvrir avec » sur le nouvel APK, téléchargements avant, partage sur iPhone, site sur ordinateur) |
 | `43-preparer` | préparer depuis la fiche d'un itinéraire : remarques gardées du tracé (`PREP.reserves`), météo du point haut, avalanche, horaire, sortie de groupe |
 | `46` | « Mes pays » : pays affichés ; contours dans `europe.json`, lu quand un de ces pays est choisi, refaits par `outils/europe.py` |
+| `43-fiche` | fiche d’un itinéraire (`FT`) : onglets Détails, Passages, Photos ; repères du profil ; revêtement et types de voies, couleur sur la carte ; gardé dans `alpes.fiches` ; essayé par `t135.py` |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp ; avalanche : bulletin d’un massif, calque des massifs (`BER`) |
