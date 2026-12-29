@@ -7,6 +7,7 @@ import { createReadStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statSyn
 import { createInterface } from 'node:readline';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as LIEUX from './lieux.mjs';
 const P = createRequire(import.meta.url)('../src/partage.js');
 
 const D = process.argv[2] || 'donnees', sauf = process.argv[3] === '--sauf' ? process.argv[4].split(',') : [];
@@ -30,7 +31,7 @@ async function demander(url, o = {}, ms = 60000) {
 }
 
 // ----- OpenStreetMap : les extraits de Geofabrik, un par pays, triés par osmium l'un après l'autre puis réunis, sans charger le serveur Overpass. Trois pays au plus peuvent manquer : leur copie précédente reste -----
-const MANQUE = [];
+const MANQUE = [], VUS = []; // VUS : lieux à voir, lus au passage dans chaque extrait
 const net = v => v.replace(/%([0-9a-f]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
 async function osm(pbf) {
   const tmp = mkdtempSync(join(tmpdir(), 'osm-')), run = (c, a) => execFileSync(c, a, { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -38,7 +39,11 @@ async function osm(pbf) {
     const F = [];
     for (const [i, u] of (pbf ? pbf.split(',') : EXTRAITS).entries()) {
       let f = u; if (!pbf) { f = join(tmp, 'extrait.osm.pbf'); let e; for (let t = 0; t < 6; t++) { if (t && t % 2 === 0) await attendre(6e4); try { run('curl', ['-fsSL', '--connect-timeout', '30', '-A', AGENT, '-o', f, u[t % 2]]); e = null; break } catch (x) { e = x; dire(`  ${u[t % 2]} : curl ${x.status}`) } } const nom = u[0].split('/').pop().replace('-latest.osm.pbf', ''); if (e) { MANQUE.push(nom); if (MANQUE.length > 3) throw new Error('extraits introuvables ou serveur injoignable'); continue } dire(`  ${nom} : ${Math.round(statSync(f).size / 1e6)} Mo`) }
-      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', f, ...P.FILTRE, '--no-progress', '-o', F.at(-1)]); if (!pbf) rmSync(f) // la place manque pour garder les deux
+      // L'extrait entier n'est lu qu'une fois : tout ce qui sert est mis de côté, puis trié
+      const u1 = join(tmp, 'utile.osm.pbf'); run('osmium', ['tags-filter', f, ...P.FILTRE, ...LIEUX.FILTRE, '--no-progress', '--overwrite', '-o', u1]); if (!pbf) rmSync(f); // la place manque pour garder les deux
+      F.push(join(tmp, `f${i}.osm.pbf`)); run('osmium', ['tags-filter', u1, ...P.FILTRE, '--no-progress', '-o', F.at(-1)]);
+      // Un souci avec les lieux à voir ne doit pas faire perdre les pistes
+      if (VUS.rate) continue; try { for (const o of await LIEUX.lire(u1, tmp)) VUS.push(o) } catch (x) { VUS.rate = true; dire(`  lieux à voir : ${x.message}`) }
     }
     run('osmium', ['merge', ...F, '--no-progress', '-o', join(tmp, 'f.osm.pbf')]);
     run('osmium', ['cat', join(tmp, 'f.osm.pbf'), '--no-progress', '-f', 'opl,add_metadata=false', '-o', join(tmp, 'f.opl')]);
@@ -70,6 +75,10 @@ async function ski(I) {
   const C = P.cimes(E.filter(P.estCime)), nc = [...C.values()].flat().length, dc = I.cimes?.nombre || 0;
   if (nc && nc >= dc / 2 && !MANQUE.length) { rmSync(join(D, 'cimes'), { recursive: true, force: true }); for (const [k, v] of C) ecrire(`cimes/${k.replace('/', '-')}.json`, v); I.cimes = { date: jour, cases: [...C.keys()].sort(), nombre: nc } }
   dire(`Sommets : ${nc} nommés${nc && nc >= dc / 2 && !MANQUE.length ? '' : `, au lieu de ${dc} : copie précédente gardée`}`);
+  // Lieux à voir, tirés des mêmes extraits. Même prudence que pour les sommets
+  const V = LIEUX.ranger(VUS), nv = [...V.values()].flat().length, dv = I.lieux?.nombre || 0, bon = nv && nv >= dv / 2 && !MANQUE.length && !VUS.rate;
+  if (bon) { rmSync(join(D, 'lieux'), { recursive: true, force: true }); for (const [k, v] of V) ecrire(`lieux/${k.replace('/', '-')}.json`, v); I.lieux = { date: jour, cases: [...V.keys()].sort(), nombre: nv } }
+  dire(`Lieux à voir : ${nv}${bon ? '' : `, au lieu de ${dv} : copie précédente gardée`}`);
   I.ski = { date: jour, cases: cases.sort(), trous: [], zone: P.EUROPE, manque: MANQUE, stations: Object.values(T).flat().length, st: jour };
   dire(`Ski : ${cases.length} carreaux, ${np.size} pistes, ${nr.size} remontées, ${I.ski.stations} stations${MANQUE.length ? `. Pas lus, copie précédente gardée : ${MANQUE.join(', ')}` : ''}`);
   const A = P.abris(E.filter(P.estAbri)), deja = new Set([...A.values()].flat().map(a => a.i)); if (MANQUE.length) for (const k of I.abris?.cases || []) { const v = lire(`abris/${k.replace('/', '-')}.json`, []).filter(a => !deja.has(a.i)); if (v.length) A.set(k, [...(A.get(k) || []), ...v]) }
@@ -268,10 +277,10 @@ async function vol(I) {
 }
 
 mkdirSync(D, { recursive: true });
-let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'abris', 'cimes', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies', 'vol']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
+let I = lire('index.json', {}), rate = 0; if (I.format !== P.FORMAT) { if (I.format) dire(`Format ${I.format} remplacé par ${P.FORMAT} : on repart de zéro`); for (const d of ['ski', 'abris', 'cimes', 'lieux', 'c2c', 'vtt', 'raquettes', 'courses', 'sommets', 'topos', 'cascades', 'glace', 'grimpe', 'voies', 'vol']) rmSync(join(D, d), { recursive: true, force: true }); I = {} }
 for (const [k, f] of [['ski', ski], ['c2c', camptocamp], ['vtt', vtt], ['raquettes', raquettes], ['courses', courses], ['topos', topos], ['cascades', cascades], ['vol', vol], ['escalade', escalade]]) { if (seul ? k !== seul : sauf.includes(k) || k === 'escalade') continue; try { await f(I) } catch (e) { rate++; dire(`ÉCHEC ${k} : ${e.message}`) } }
 I = { format: P.FORMAT, date: jour, ...I, format: P.FORMAT, date: jour };
 ecrire('index.json', I);
-writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\`, \`abris/\`, \`stations.json\` et \`cimes/\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n- \`vol/\` et \`vol-sources.json\` : décollages et atterrissages de parapente. « s » dit la source de chaque lieu : « f » Fédération française de vol libre (« Terrains de pratique de la FFVL », Licence Ouverte 2.0, https://www.data.gouv.fr), « c » Camptocamp.org (CC BY-SA 3.0), « p » ParaglidingEarth (CC BY-SA 3.0, https://www.paragliding.earth)\n`);
+writeFileSync(join(D, 'README.md'), `# Copie mensuelle pour GrosseCarte\n\nÉcrite par un robot le ${jour}. Ne pas modifier à la main : tout est remplacé au passage suivant.\n\n- \`ski/\`, \`abris/\`, \`stations.json\`, \`cimes/\` et \`lieux/\` : © les contributeurs d'OpenStreetMap, licence ODbL 1.0, https://www.openstreetmap.org/copyright (extrait préparé par Geofabrik)\n- \`c2c/\`, \`sommets/\`, \`courses/\`, \`cascades/\`, \`glace/\`, \`grimpe/\` et \`voies/\` : refuges, courses, cascades de glace, sites et voies d'escalade, et descriptions de Camptocamp.org (textes sans images ni liens), licence CC BY-SA 3.0. L'auteur et l'historique de chaque fiche sont sur https://www.camptocamp.org/routes/history/NUMERO/fr ou /waypoints/history/NUMERO/fr\n- \`vtt/\` et \`raquettes/\` : itinéraires à VTT et à raquettes de Camptocamp.org (textes remis en forme, tracés allégés), licence CC BY-SA 3.0, même adresse pour l'auteur et l'historique\n- \`topos/\` : références des topos papier (titre, auteur, éditeur, ISBN) et courses qu'ils décrivent, de Camptocamp.org, licence CC BY-SA 3.0, https://www.camptocamp.org/books/history/NUMERO/fr. Ni couverture ni contenu des livres\n- \`vol/\` et \`vol-sources.json\` : décollages et atterrissages de parapente. « s » dit la source de chaque lieu : « f » Fédération française de vol libre (« Terrains de pratique de la FFVL », Licence Ouverte 2.0, https://www.data.gouv.fr), « c » Camptocamp.org (CC BY-SA 3.0), « p » ParaglidingEarth (CC BY-SA 3.0, https://www.paragliding.earth)\n`);
 writeFileSync(join(D, 'journal.txt'), journal.join('\n') + '\n');
 process.exit(rate ? 1 : 0);
