@@ -138,6 +138,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n)
  [...(AVIS.modo?[['Modération','',AVIS.aRelire==null?'':AVIS.aRelire?N(AVIS.aRelire,'passage')+' à relire':'Rien à relire',()=>AVIS.moderation(),'refuge']]:[]),
   ...(cloud?.donnerAvis?[['Donner mon avis','',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
   ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli','',SUI.aLire?SUI.aLire+' avis à lire':'',()=>SUI.resume(),'suivi']]:[]),
+  ['Appareils et applications','',MONTRE.reliee?'Santé Connect':'Garmin et autres montres',()=>GARMIN.liste(),'montre'],
   ['pay',compte(mesPays.length),'',()=>rub('pay'),'carte'],
   ['reg','','',()=>rub('reg'),'reglages']]];
  const ligne=([k,n,t,go,d])=>{const b=el('button',{type:'button',onclick:go},el('span',{},el('b',{},RUB[k]?.[1]||k),...(t?[el('small',{},t)]:[])),el('i',{className:'nb'},n));if(RUB[k])b.dataset.r=k;b.insertAdjacentHTML('afterbegin',`<i class="tu">${AD(d,'t')}</i>`);return b};
