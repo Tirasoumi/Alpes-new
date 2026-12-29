@@ -218,27 +218,40 @@ const pose=(f,h,cap,site,rol)=>{const t=([e,n,z])=>[e*Math.cos(cap)+n*Math.sin(c
 const bords=({D,w,h})=>{const O=[],L=new Float32Array(h*3),d=new Float32Array(h);let bruit=[];const col=x=>{for(let y=0;y<h;y++)for(let k=0;k<3;k++){let v=0;for(let i=-1;i<2;i++)v+=D[(y*w+x+i)*4+k];L[y*3+k]=v/3}for(let y=0;y<h-2;y++){let m=0;for(let k=0;k<3;k++)m=Math.max(m,Math.abs(L[(y+2)*3+k]-L[y*3+k]));d[y]=m}};
  for(let x=4;x<w-4;x+=9){col(x);for(let y=2;y<h*.12;y+=3)bruit.push(d[y])}bruit.sort((a,b)=>a-b);const seuil=Math.max(9,Math.min(24,bruit[bruit.length>>1]*5));
  for(let x=2;x<w-2;x+=Math.max(2,Math.round(w/150))){col(x);const C=[];for(let y=2;y<h-3&&C.length<3;y++)if(d[y]>seuil){let m=y;for(let j=y+1;j<=y+(h>>7)&&j<h-3;j++)if(d[j]>d[m])m=j;C.push(m+1);y=m+(h>>8)+1}if(C.length)O.push([x,C[0],C[1]??-1,C[2]??-1])}return O};
-// « ciel » : hauteur de l'horizon tout autour. « large » : angle du grand côté de l'image. « connu » : cet angle est déjà mesuré. « suivi » : on est déjà calé, on cherche tout près
+// « ciel » : hauteur de l'horizon tout autour. « large » : angle du grand côté de l'image. « connu » : cet angle est déjà mesuré. « doute » : la position de l'objectif par rapport aux capteurs n'est connue qu'à peu près. « suivi » : on est déjà calé, on cherche tout près
 // « vues » : une ou plusieurs images prises en tournant, chacune avec ses bords et la position du téléphone dans un même repère. À plusieurs, l'angle de vue se mesure mieux
-const caler=({vues,w,h,ciel,cap,site,rol,large,connu,suivi})=>{for(const v of vues)v.B||=bords({D:v.D,w,h});const B=vues.flatMap(v=>v.B),I=vues.flatMap((v,i)=>v.B.map(()=>i)),n=B.length,N=ciel.length,R=Math.PI/180,G=Math.max(w,h)/2,tour=2*Math.PI;if(n<30)return null;
+const caler=({vues,w,h,ciel,cap,site,rol,large,connu,doute,suivi})=>{for(const v of vues)v.B||=bords({D:v.D,w,h});const B=vues.flatMap(v=>v.B),I=vues.flatMap((v,i)=>v.B.map(()=>i)),n=B.length,N=ciel.length,R=Math.PI/180,G=Math.max(w,h)/2,tour=2*Math.PI;if(n<30)return null;
  const X=B.map(b=>b[0]+.5-w/2),Y=[1,2,3].map(k=>B.map(b=>b[k]<0?NaN:h/2-b[k]-.5)),E=new Float64Array(n),Z=new Float64Array(n),MAX=1.1*R;
  // Écart de chaque colonne, en part de demi-image (en angle, un grand angle serait toujours moins bien noté) : un bord plus bas que le premier compte un peu moins bien
  const ecarts=(c,s,r,l)=>{const P=vues.map(v=>pose(v.f,v.u,c,s,r)),F=G/Math.tan(l/2);for(let i=0;i<n;i++){const o=P[I[i]];let m=9;for(let k=0;k<3;k++){const y=Y[k][i];if(y!==y)break;const a=X[i]/F,b=y/F,e=o.f[0]+o.r[0]*a+o.h[0]*b,p=o.f[1]+o.r[1]*a+o.h[1]*b,z=o.f[2]+o.r[2]*a+o.h[2]*b;let t=Math.atan2(e,p)/tour*N;if(t<0)t+=N;const j=t|0,q=t-j,c=ciel[j%N]*(1-q)+ciel[(j+1)%N]*q,v=Math.atan2(z,Math.hypot(e,p))-c;if(Math.abs(v)+k*.12*R<Math.abs(m))m=v+(v<0?-k:k)*.12*R,Z[i]=c}E[i]=m*F/G}return E};
- const note=p=>{let t=0;const e=ecarts(...p);for(let i=0;i<n;i++)t+=Math.min(MAX,Math.abs(e[i]));return t/n+(connu?.12*Math.abs(p[1]-site)+.06*Math.abs(p[2]-rol):0)};
+ const note=p=>{let t=0;const e=ecarts(...p);for(let i=0;i<n;i++)t+=Math.min(MAX,Math.abs(e[i]));return t/n+(connu?(doute?.25:1)*(.12*Math.abs(p[1]-site)+.06*Math.abs(p[2]-rol)):0)};
  const affine=(p,pas,tours)=>{let v=note(p);p=[...p];pas=[...pas];for(let t=0;t<tours;t++){let mieux=false;for(let k=0;k<4;k++){if(!pas[k])continue;for(const s of[1,-1]){const q=[...p];q[k]+=s*pas[k];if(q[3]<50*R||q[3]>115*R)continue;
     // Changer l'angle de vue déplace aussi la hauteur : les deux bougent ensemble
     if(k===3){const e=ecarts(...q).slice().sort(),m=e[n>>1]*Math.tan(q[3]/2);if(Math.abs(m)<4*R)q[1]-=m}const x=note(q);if(x<v){v=x;p=q;mieux=true;break}}}if(!mieux)pas=pas.map(x=>x/2)}return[v,p]};
  let best=null,autre=9;
  if(suivi)best=affine([cap,site,rol,large],[.8*R,.4*R,.4*R,connu?0:.5*R],16);
  else{const L=connu?[large]:[60,66,72,78,85,92,99,106].map(a=>a*R),C=[];
-  for(const l of L)for(let a=-30;a<=30;a+=.75){let s=site,m;for(let t=0;t<3;t++){const e=ecarts(cap+a*R,s,rol,l).slice().sort();m=e[n>>1]*Math.tan(l/2);s-=Math.max(-6*R,Math.min(6*R,m))}if(Math.abs(s-site)>(connu?4:12)*R)continue;C.push([note([cap+a*R,s,rol,l]),[cap+a*R,s,rol,l]])}
+  for(const l of L)for(let a=-30;a<=30;a+=.75){let s=site,m;for(let t=0;t<3;t++){const e=ecarts(cap+a*R,s,rol,l).slice().sort();m=e[n>>1]*Math.tan(l/2);s-=Math.max(-6*R,Math.min(6*R,m))}if(Math.abs(s-site)>(connu&&!doute?4:12)*R)continue;C.push([note([cap+a*R,s,rol,l]),[cap+a*R,s,rol,l]])}
   C.sort((a,b)=>a[0]-b[0]);const vus=[];for(const c of C){if(vus.length>=16)break;if(vus.filter(v=>Math.abs(v[1][0]-c[1][0])<2.5*R).length>=3||vus.some(v=>Math.abs(v[1][0]-c[1][0])<1.6*R&&Math.abs(v[1][3]-c[1][3])<4*R))continue;vus.push(c)}
   const fins=vus.map(c=>affine(c[1],[.5*R,.5*R,.8*R,connu?0:2.5*R],22)).sort((a,b)=>a[0]-b[0]);if(!fins.length)return null;best=fins[0];for(const b of fins)if(Math.abs(b[1][0]-best[1][0])>2.5*R)autre=Math.min(autre,b[0])}
  const[v,p]=best,e=ecarts(...p),bon=[];let g=0,dr=0;for(let i=0;i<n;i++)if(Math.abs(e[i])<.35*R){bon.push(i);X[i]<0?g++:dr++}
  // Un horizon plat s'ajuste partout : il faut du relief pour s'y fier
  const mo=t=>t.reduce((a,b)=>a+b,0)/(t.length||1);let reste=0;vues.forEach((_,k)=>{const b=bon.filter(i=>I[i]===k),mx=mo(b.map(i=>X[i])),my=mo(b.map(i=>Z[i]));let sxx=0,sxy=0,syy=0;for(const i of b){sxx+=(X[i]-mx)**2;sxy+=(X[i]-mx)*(Z[i]-my);syy+=(Z[i]-my)**2}reste+=Math.max(0,syy-sxy*sxy/(sxx||1))});const relief=Math.sqrt(reste/(bon.length||1))/R;
  return{cap:p[0],site:p[1],rol:p[2],large:p[3],note:v/R,part:bon.length/n,gauche:g/(n/2),droite:dr/(n/2),relief,net:autre===9?1:autre/v,B:vues[vues.length-1].B}};
-const TRAVAUX={hors,horizon,enVue,caler:async o=>caler(o)};
+// Angle de vue de l'appareil photo, sans connaître le paysage : entre deux images prises en tournant, le décor doit glisser d'autant que le téléphone a tourné
+// « gris » : image réduite (w sur h) dont il ne reste que les détails. Rend l'angle du grand côté, la ressemblance des deux images à cet angle, et ce qu'elle vaut à un angle voisin
+const gris=({D,w,h,k})=>{const W=Math.floor(w/k),H=Math.floor(h/k),L=new Float32Array(W*H),G=new Float32Array(W*H),r=4;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let t=0;for(let b=0;b<k;b++)for(let a=0;a<k;a++){const o=((y*k+b)*w+x*k+a)*4;t+=D[o]+D[o+1]+D[o+2]}L[y*W+x]=t/(3*k*k)}
+ const S=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let t=0;for(let x=0;x<W;x++){t+=L[y*W+x];S[(y+1)*(W+1)+x+1]=S[y*(W+1)+x+1]+t}}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=Math.max(0,x-r),b=Math.min(W,x+r+1),c=Math.max(0,y-r),d=Math.min(H,y+r+1);G[y*W+x]=L[y*W+x]-(S[d*(W+1)+b]-S[c*(W+1)+b]-S[d*(W+1)+a]+S[c*(W+1)+a])/((b-a)*(d-c))}return{G,w:W,h:H}};
+const angle=({a,b})=>{const{w,h,G}=a,Q=b.G,R=Math.PI/180,g=Math.max(w,h)/2,pts=[],V=[];for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2)V.push([Math.abs(G[y*w+x]),x,y]);V.sort((p,q)=>q[0]-p[0]);for(const v of V.slice(0,1800))if(v[0]>3)pts.push(v);if(pts.length<300)return null;
+ const essai=(l,s,r)=>{const A=pose(a.f,a.u,0,s,r),B=pose(b.f,b.u,0,s,r),F=g/Math.tan(l/2),d=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],M=[B.r,B.h,B.f].map(p=>[d(p,A.r),d(p,A.h),d(p,A.f)]);let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;
+  for(const[,x,y]of pts){const X=x+.5-w/2,Y=h/2-y-.5,z=M[2][0]*X+M[2][1]*Y+M[2][2]*F;if(z<=0)continue;const u=F*(M[0][0]*X+M[0][1]*Y+M[0][2]*F)/z+w/2-.5,v=h/2-.5-F*(M[1][0]*X+M[1][1]*Y+M[1][2]*F)/z;if(u<0||v<0||u>=w-1||v>=h-1)continue;
+   const i=u|0,j=v|0,p=u-i,q=v-j,o=j*w+i,c=(Q[o]*(1-p)+Q[o+1]*p)*(1-q)+(Q[o+w]*(1-p)+Q[o+w+1]*p)*q,e=G[y*w+x];n++;sa+=e;sb+=c;aa+=e*e;bb+=c*c;ab+=e*c}
+  if(n<150)return -1;return(ab-sa*sb/n)/Math.sqrt((aa-sa*sa/n)*(bb-sb*sb/n)||1)};
+ const C=[];for(let l=52;l<=114;l++){let m=[-1];for(let s=-8;s<=8;s+=2){const v=essai(l*R,s*R,0);if(v>m[0])m=[v,l*R,s*R,0]}C.push(m)}let best=C.reduce((p,q)=>q[0]>p[0]?q:p);if(best[0]<=0)return null;
+ let pas=[.5*R,1*R,1*R];for(let t=0;t<14;t++){let mieux=false;for(let k=0;k<3;k++)for(const s of[1,-1]){const q=best.slice(1);q[k]+=s*pas[k];const v=essai(...q);if(v>best[0]){best=[v,...q];mieux=true;break}}if(!mieux)pas=pas.map(x=>x/2)}
+ let autre=0;for(const c of C)if(Math.abs(c[1]-best[1])>7*R)autre=Math.max(autre,c[0]);return{large:best[1],site:best[2],rol:best[3],net:best[0],autre}};
+const TRAVAUX={hors,horizon,enVue,caler:async o=>caler(o),angle:async o=>angle(o)};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
 const HAUT=new Map(),haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,x,y}))};

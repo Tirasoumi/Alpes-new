@@ -8,11 +8,11 @@ def horizon():
   A=np.arange(0,360,.1)*D;d=np.arange(100,14000,20.);X=np.sin(A)[:,None]*d;Y=np.cos(A)[:,None]*d;h=np.full(X.shape,1000.)
   for _,a,o,s in PICS:h=np.maximum(h,s-np.hypot(Y-(a-LA)*111195,X-(o-LO)*k)*.9)
   return np.arctan((h-1002)/d-d*.87/(2*6371008)).max(1)
-HZ=horizon()
+HZ=horizon();TX=G.normal(0,22,(400,720))
 def photo(cap,penche,roulis,large=92,faux=0,W=540,H=960):
   F=H/2/math.tan(large*D/2);x,y=np.meshgrid(np.arange(W)+.5-W/2,H/2-np.arange(H)-.5);c,s=math.cos(roulis*D),math.sin(roulis*D);u=(x*c-y*s)/F;v=(x*s+y*c)/F;ce,se=math.cos(penche*D),math.sin(penche*D);f=ce-v*se;z=se+v*ce
   az=(np.arctan2(u,f)/D+cap)%360;el=np.arctan2(z,np.hypot(u,f));sol=el<(np.zeros_like(el) if faux else np.interp(az,np.arange(0,360,.1),HZ,period=360))
-  I=np.dstack([110+60*(1-y/H),170+30*(1-y/H),np.full_like(y,240)]);n=G.normal(0,22,(H//4,W//4)).repeat(4,0).repeat(4,1);I[sol]=np.clip(120+n[sol],0,255)[:,None];q=io.BytesIO();Image.fromarray(np.clip(I+G.normal(0,2,I.shape),0,255).astype('uint8')).save(q,'JPEG',quality=88);return'data:image/jpeg;base64,'+base64.b64encode(q.getvalue()).decode()
+  I=np.dstack([110+60*(1-y/H),170+30*(1-y/H),np.full_like(y,240)]);n=TX[((el+90)/.5).astype(int)%400,(az/.5).astype(int)%720];I[sol]=np.clip(120+n[sol],0,255)[:,None];q=io.BytesIO();Image.fromarray(np.clip(I+G.normal(0,2,I.shape),0,255).astype('uint8')).save(q,'JPEG',quality=88);return'data:image/jpeg;base64,'+base64.b64encode(q.getvalue()).decode()
 CAMERA="""navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=540;c.height=960;const g=c.getContext('2d',{alpha:false});setInterval(()=>{if(window.IMG)g.drawImage(IMG,0,0)},50);return c.captureStream(20)}"""
 # cap vrai, erreur de la boussole ; l'autre capteur part de n'importe où
 CAPTEURS="""()=>{window.S={v:0,e:0,on:true};setInterval(()=>{if(S.on)for(const[t,c]of[['deviceorientation',S.v-77],['deviceorientationabsolute',S.v-3.27+S.e]])dispatchEvent(Object.assign(new Event(t),{alpha:(720-c)%360,beta:90,gamma:0}))},16)}"""
@@ -37,6 +37,10 @@ with sync_playwright() as p:
     pg.locator('#pab button',has_text='Caler sur les crêtes').click();egal('recalé à la demande',cale(62),True)
     # Rouvert : l'angle de vue est retenu, une seule direction suffit
     pg.click('#pax');voir(200,-12);pg.click('#cim');egal('rouvert, calé sans tourner',cale(200),True);c.close()
+    # Le doigt avant tout calage : l'appli continue de chercher, mesure l'angle de vue, et finit le travail
+    neuf();pg.click('#cim');voir(40,14,faux=1);pg.wait_for_function("document.querySelectorAll('#pan button').length>0",timeout=30000);pg.mouse.move(60,HA*.3);pg.mouse.down();pg.mouse.move(130,HA*.3,steps=3);pg.mouse.up();pg.wait_for_timeout(1500);dit('le doigt ne coupe pas la recherche',pab(),'finiront de se caler')
+    pg.screenshot(path=f'{OUT}/t136-{TH}-cherche.png');z=cap();pg.locator('#pab button',has_text='Annuler mon réglage').click();pg.wait_for_timeout(400);egal('glissement annulé',(abs(cap()-54)<=1,z!=cap(),'Calé au doigt' in pab()),(True,True,False));pg.mouse.move(60,HA*.3);pg.mouse.down();pg.mouse.move(130,HA*.3,steps=3);pg.mouse.up();voir(52,14,faux=1);pg.wait_for_function("localStorage['alpes.cim.optique']",timeout=15000);egal('angle de vue mesuré sans crêtes',abs(pg.evaluate("JSON.parse(localStorage['alpes.cim.optique'])[1]")/D-92)<3,True)
+    voir(62,9);egal('calé après le doigt',cale(62),True);c.close()
     # Une image sans ces crêtes (mer de nuages) : on ne prétend pas être calé
     neuf();pg.click('#cim');voir(40,14,faux=1);pg.wait_for_function("document.querySelectorAll('#pan button').length>0",timeout=30000);pg.wait_for_timeout(5000);voir(70,14,faux=1);pg.wait_for_timeout(4000);egal('horizon plat : pas calé',('calés sur' in pab(),abs(cap()-84)<=1),(False,True));c.close()
   b.close()
