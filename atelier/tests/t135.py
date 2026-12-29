@@ -26,7 +26,7 @@ def tuile(r,z,x,y):
   return r.fulfill(body=mv.encode([{'name':k,'features':v} for k,v in L.items()]),content_type='application/x-protobuf',headers=H)
 def geo(i,n,la,lo):return {'pageid':i,'ns':6,'title':f'File:{n}','lat':la,'lon':lo,'dist':1}
 GEO=[geo(1,'Le Village vu du pont.jpg',45.8906,6.8607),geo(2,'Refuge_du_Milieu.JPG',45.9004,6.8803),geo(3,'Trop loin.jpg',45.95,6.95),geo(4,'Plan.svg',45.9004,6.8803),geo(5,'Sans licence.jpg',45.905,6.8901)]
-def info(i,n,lic='CC BY-SA 4.0'):return {'pageid':i,'title':f'File:{n}','imageinfo':[{'thumburl':f'https://upload.wikimedia.org/x/330px-{i}.jpg','descriptionurl':f'https://commons.wikimedia.org/wiki/File:{i}','extmetadata':{'Artist':{'value':'<a href="//x" onclick="alert(1)">Zoé <img src=x onerror="window.__xss=1"></a>'},'ImageDescription':{'value':'Le <b>refuge</b> au printemps'},'DateTimeOriginal':{'value':'2019-06-02 10:00'},**({'LicenseShortName':{'value':lic},'LicenseUrl':{'value':'http://creativecommons.org/licenses/by-sa/4.0'}} if lic else {})}}]}
+def info(i,n,lic='CC BY-SA 4.0'):return {'pageid':i,'title':f'File:{n}','imageinfo':[{'thumburl':f'https://{"thumb" if i%2 else "upload"}.wikimedia.org/x/330px-{i}.jpg?utm_source=commons','descriptionurl':f'https://commons.wikimedia.org/wiki/File:{i}','extmetadata':{'Artist':{'value':'<a href="//x" onclick="alert(1)">Zoé <img src=x onerror="window.__xss=1"></a>'},'ImageDescription':{'value':'Le <b>refuge</b> au printemps'},'DateTimeOriginal':{'value':'2019-06-02 10:00'},**({'LicenseShortName':{'value':lic},'LicenseUrl':{'value':'http://creativecommons.org/licenses/by-sa/4.0'}} if lic else {})}}]}
 ETAT_={'tuiles':True,'photos':True};D_=[]
 def rt7(r):
   u=unquote(r.request.url);D_.append(u)
@@ -37,7 +37,9 @@ def rt7(r):
     if not ETAT_['photos']:return r.abort()
     if 'geosearch' in u:return r.fulfill(json={'query':{'geosearch':ETAT_.get('geo',GEO)}},headers=H)
     return r.fulfill(json={'query':{'pages':{'1':info(1,'Le Village vu du pont.jpg'),'2':info(2,'Refuge du Milieu.JPG'),'5':info(5,'Sans licence.jpg','')}}},headers=H)
-  if 'upload.wikimedia' in u:return r.fulfill(body=sol(u,(120,160,190)),content_type='image/png',headers=H)
+  if re.match(r'https://(upload|thumb)\.wikimedia',u):
+    if '?' in u:er.append('marque de suivi envoyée')
+    return r.fulfill(body=sol(u,(120,160,190)),content_type='image/png',headers=H)
   return rt(r)
 def route(id,act,pts,**k):return {'id':id,'name':'Essai '+act,'act':act,'but':'temps','dossier':'','km':4.1,'maj':1,'data':json.dumps({'wps':[pts[0][:2],pts[-1][:2]],'segs':[{'snap':False,'pts':pts}]}),**k}
 with sync_playwright() as p:
@@ -62,7 +64,7 @@ with sync_playwright() as p:
     # Revêtement et voies : longueurs attendues à 60 m près
     pg.evaluate("sv.scrollTop=9999");pg.wait_for_selector('#fsol .fba');s=txt('#fsol');print('     ',s.replace('\n',' | '));dit('voies',s,'Revêtu','Non revêtu','Non précisé','Rue ou petite route','Chemin carrossable','Sentier','Hors des chemins connus','370 m');egal('ni voie ferrée ni chemin croisé',['Piste cyclable' in s,'Chemin piéton' in s],[False,False])
     pc=[int(x) for x in re.findall(r'(\d+) %',s)];egal('totaux proches de 100 %',abs(sum(pc)-200)<=4,True);ph('revetement');egal('zones à toucher',pg.evaluate("[...document.querySelectorAll('#sv button')].filter(e=>e.offsetParent&&!e.matches('.lk')&&e.offsetHeight<44).map(e=>e.id+e.className)"),[])
-    pg.locator('#fsol .fvo').nth(1).click();pg.wait_for_timeout(500);T=traits();egal('voies sur la carte',[x in T for x in('#6f8f9e','#8a5a2b','#c27a12','#a83279')],[True]*4);egal('fiche à moitié : la carte se voit',pg.evaluate(f"sv.offsetHeight<={W[1]}*.56"),True);dit('légende au-dessus du profil',txt('#ftl'),'Sentier','Retirer');egal('plus la légende de la pente',pg.is_visible('#ptq'),False);ph('voies-carte')
+    egal('sol surtout inconnu : types de voies d’abord',[t.strip() for t in pg.locator('#fsol h3').all_inner_texts()],['Types de voies','Revêtement']);pg.locator('#fsol .fvo[aria-label$="Types de voies"]').click();pg.wait_for_timeout(500);T=traits();egal('voies sur la carte',[x in T for x in('#6f8f9e','#8a5a2b','#c27a12','#a83279')],[True]*4);egal('fiche à moitié : la carte se voit',pg.evaluate(f"sv.offsetHeight<={W[1]}*.56"),True);dit('légende au-dessus du profil',txt('#ftl'),'Sentier','Retirer');egal('plus la légende de la pente',pg.is_visible('#ptq'),False);ph('voies-carte')
     pg.click('#ftl button');pg.wait_for_timeout(200);egal('couleurs retirées','#8a5a2b' in traits(),False)
     # Passages
     pg.evaluate("document.getElementById('so-p').click()");pg.wait_for_timeout(300);s=txt('#sop');print('     ',s.replace('\n',' | ')[:330]);egal('dans l’ordre',[s.index(x) for x in('Le Village','Refuge du Milieu','Col de l')]==sorted(s.index(x) for x in('Le Village','Refuge du Milieu','Col de l')),True)
@@ -81,7 +83,7 @@ with sync_playwright() as p:
     # Long : seulement si on le demande
     k=len([u for u in D_ if '/14/' in u]);ouvre('gravel');dit('long : on demande',txt('#fsol'),'Lire le revêtement');egal('peu de tuiles',len([u for u in D_ if '/14/' in u])-k<12,True)
     # Réseau muet
-    ETAT_.update(tuiles=False,photos=False);pg.evaluate("LT.clear();delete localStorage['alpes.fiches']");ouvre('rando');dit('panne dite',txt('#fsol'),'n’ont pas pu être lus','Réessayer');pg.evaluate("document.getElementById('so-p').click()");dit('lieux en panne : dit, et rien de faux gardé',txt('#sop'),'pas pu être lus','Réessayer');egal('rien gardé','pas' in (pg.evaluate("localStorage['alpes.fiches']") or ''),False);ph('panne-lieux');pg.evaluate("document.getElementById('so-f').click()");pg.wait_for_timeout(400);dit('photos en panne',txt('#sof'),'pas pu être lues','Réessayer');ph('panne')
+    ETAT_.update(tuiles=False,photos=False);pg.evaluate("delete localStorage['alpes.fiches']");pg.reload();pg.wait_for_timeout(1300);ouvre('rando');dit('panne dite',txt('#fsol'),'n’ont pas pu être lus','Réessayer');pg.evaluate("document.getElementById('so-p').click()");dit('lieux en panne : dit, et rien de faux gardé',txt('#sop'),'pas pu être lus','Réessayer');egal('rien gardé','pas' in (pg.evaluate("localStorage['alpes.fiches']") or ''),False);ph('panne-lieux');pg.evaluate("document.getElementById('so-f').click()");pg.wait_for_timeout(400);dit('photos en panne',txt('#sof'),'pas pu être lues','Réessayer');ph('panne')
     ETAT_.update(tuiles=True,photos=True,geo=[]);pg.evaluate("document.querySelector('#sof .fbt').click()");pg.wait_for_timeout(500);dit('aucune photo',txt('#sof'),'Aucune photo libre');pg.evaluate("document.getElementById('so-d').click();document.querySelector('#fsol .fbt').click()");pg.wait_for_selector('#fsol .fba')
     c.close()
 print('errors',er)
