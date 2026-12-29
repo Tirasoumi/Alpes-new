@@ -117,6 +117,7 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
+| `api.open-meteo.com` (page d'accueil `open-meteo.com`) | météo sur quatre jours au point haut d'un itinéraire ou d'une course | direct : change à chaque heure, et seulement quand on ouvre la page ; gardée trente minutes sur l'appareil |
 | `www.ign.es`, `cache.kartverket.no`, `ags.cuzk.gov.cz`, `gis.lmi.is` | cartes d'Espagne, Norvège, Tchéquie, Islande (et photos d'Espagne et de Tchéquie) | direct : images affichées à la demande ; licences ouvertes, source citée sur la carte |
 | `mapsneu.wien.gv.at`, `mapy.geoportal.gov.pl`, `service.pdok.nl`, `wmts.geoportail.lu` | photos aériennes d'Autriche, Pologne, Pays-Bas, Luxembourg | direct, comme ci-dessus ; Pologne et Luxembourg refusent nos machines d'essai, pas vues en vrai (Sentinel-2 prend la place si ça échoue) |
 | `sgx.geodatenzentrum.de` | TopPlusOpen, carte de secours de toute l'Europe (agence allemande BKG) | direct, seulement si OpenTopoMap ne répond pas |

@@ -28,7 +28,7 @@ const lireGpx=async f=>{let g;
 // Fichier touché dans une autre appli du téléphone (WhatsApp, mail, téléchargements), appli Android seulement
 const gpxRecu=f=>{CIM.fermer();if(!f)return say('Fichier illisible. Enregistre-le sur le téléphone, puis rouvre-le.',7000);
  if(tracing)return say('Tu as un tracé en cours. Termine-le, puis ouvre à nouveau le fichier.',7000);if(full('routes'))return gate('routes',()=>lireGpx(f));
- menu(false);seek(false);if(!$('pano').hidden)CIM.fermer();if(!$('gd').hidden)close();lireGpx(f)};
+ menu(false);seek(false);if(!$('gd').hidden)close();lireGpx(f)};
 $('ix').onclick=()=>importer(false);
 $('ig').onsubmit=async e=>{e.preventDefault();const g=gpxIn;if(!g||$('io').disabled)return;const again=()=>$('ig').requestSubmit(),wp=$('ic').checked&&!$('iw').hidden?g.marks.length:0;
  if(full('routes',g.ways.length))return gate('routes',again,`Ce fichier contient ${g.ways.length} tracé${g.ways.length>1?'s':''} : il dépasserait la limite.`);

@@ -1,6 +1,6 @@
 // ---------- Tirer vers le bas, en haut d'une page, pour la relire ----------
 // Seulement dans les pages qui lisent des données en ligne, jamais pendant qu'on écrit. Une page de plus : sa clé (celle de page()) va dans OUI.
-const RAF=(()=>{const OUI=/^(suivi|avis|moderation|groupes|groupes-archives|bera)$|^groupe [^ ]+( sorties passees| sortie (?!activite$|ecrire$)[^ ]+| classement.*)?$/,z=$('gd'),r=el('div',{id:'raf',hidden:true});r.setAttribute('aria-hidden','true');
+const RAF=(()=>{const OUI=/^(suivi|avis|moderation|groupes|groupes-archives|bera|meteo)$|^groupe [^ ]+( sorties passees| sortie (?!activite$|ecrire$)[^ ]+| classement.*)?$/,z=$('gd'),r=el('div',{id:'raf',hidden:true});r.setAttribute('aria-hidden','true');
  r.innerHTML='<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/></svg></div>';z.after(r);
  const SEUIL=56;let D=null,en=false;
  // Le rond sort de dessous le titre de la page : la bande qui le contient coupe ce qui dépasse. t : sa course, en pixels

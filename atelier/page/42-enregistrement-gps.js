@@ -112,7 +112,7 @@ const ENR=(()=>{
   const B=A.map(a=>{const b=el('button',{type:'button','aria-pressed':String(a===k),onclick:()=>{k=a;B.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}},a==='autre'?'':ICO(a),nomAct(a));return b});
   vue('Enregistrer une trace',el('section',{},el('h2',{},'Quelle activité ?'),el('p',{className:'so'},window.Native?'Le GPS suit ta sortie, même téléphone verrouillé. Ne ferme pas l’appli depuis la liste des applis récentes.':'Dans un navigateur, garde la page ouverte et l’écran allumé. L’appli Android, elle, enregistre écran éteint.')),el('div',{className:'ga',role:'group','aria-label':'Activité'},...B),el('button',{type:'button',className:'bt',onclick:()=>demarrer(k)},'Démarrer'))};
  // Depuis la fiche d'un itinéraire : même activité, et l'avancement se lit sur son profil
- const partir=p=>{if(E)return say('Un enregistrement est déjà en cours.',4000);if(full('routes'))return gate('routes',()=>partir(p));mask(p.id,false);mask(keyOf(p),false);demarrer(ACT.includes(p.act)?p.act:'autre',p.id);pins()};
+ const partir=p=>{if(E)return say('Un enregistrement est déjà en cours.',4000);if(full('routes'))return gate('routes',()=>partir(p));if(p.id){mask(p.id,false);mask(keyOf(p),false)}demarrer(ACT.includes(p.act)?p.act:'autre',p.id);pins()};
  $('mg').onclick=$('eb').onclick=()=>{menu(false);choisir()};// Les boutons changent sous le doigt : « Pause » remplace « Démarrer », « Terminer » remplace « Pause ». Un double appui ne doit rien arrêter
  $('ep').onclick=()=>Date.now()<fige?0:E?.etat==='cours'?pause():reprendre();$('ef').onclick=()=>{if(Date.now()>=fige)finir()};
  // Enregistrement interrompu (appli fermée, page rechargée) : on le retrouve

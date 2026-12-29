@@ -12,6 +12,7 @@ Carte topographique de toute la France (Corse comprise) et des Alpes suisses et 
 - Vue satellite et vue 3D (MapLibre GL JS, licence BSD) avec noms des sommets et des refuges. Images : IGN, swisstopo, Sentinel-2 cloudless par EOX (CC BY-NC-SA) en Italie. Noms : OpenFreeMap, OpenMapTiles, OpenStreetMap.
 - Relief 3D d'après le LiDAR HD de l'IGN en France.
 - Fond « Satellite hiver » : la vraie image Sentinel-2 (10 m par point), en plein hiver (février à avril) ou la plus dégagée de ces 45 derniers jours, ombres éclaircies, sans neige calculée ni photo d'été. De près et en France seulement, les formes du terrain mesurées au laser (IGN LiDAR HD) précisent arêtes et couloirs : elles montrent le sol, pas l'enneigement. La date affichée est celle du centre de l'écran. Il ne couvre que les Alpes : ailleurs, ce fond montre les photos aériennes d'été.
+- Préparer une sortie depuis la fiche d'un itinéraire : météo sur quatre jours au point haut (Open-Meteo), bulletin d'avalanche, horaire, sortie proposée à un groupe. Ce que le calcul du tracé a signalé (hors sentier, ligne droite, sentiers d'été en raquettes) reste écrit dans la fiche. « Aller-retour » ajoute le retour par le même chemin.
 - Itinéraires connus tracés sur la carte et en 3D à partir du zoom 12 : les toucher ouvre leur fiche (départ, arrivée, lieux traversés, point haut, profil, temps estimé, difficulté, balisage ; orientation et raideur pour le ski ; présentation Wikipédia quand elle existe) et permet de les ajouter à ses itinéraires.
 - Les calculs lourds (satellite hiver, relief 3D, hors sentier) sont dans `src/calc.js`, exécutés en arrière-plan ; les tuiles calculées sont gardées sur l'appareil (1 500 au plus).
 - Journal de bord : pour chaque itinéraire enregistré, noter une sortie (date, état général, conditions du terrain, altitude de la neige, une remarque). Gardé avec l'itinéraire.
@@ -60,7 +61,7 @@ Tout le code de l'appli est dans `index.html`. `firebase.js` regroupe la bibliot
 
 La configuration Firebase dans `index.html` est publique par nature : l'accès aux données est limité par les règles Firestore (`regles/firestore.rules` : chacun ne lit et n'écrit que sous `users/{uid}`, sauf les passages publiés sur les refuges, lisibles par tous, et les groupes, lisibles par leurs membres). Le QR code des invitations est dessiné sur l'appareil par qrcode-generator (licence MIT).
 
-Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Contours des pays : IGN, swisstopo, Natural Earth. Carte affichée avec Leaflet.
+Sources : © IGN, © swisstopo, © OpenTopoMap (CC-BY-SA), © contributeurs OpenStreetMap. Recherche : IGN, swisstopo, Open-Meteo, Photon. Météo : Open-Meteo (CC BY 4.0). Sentiers : IGN, BRouter, Valhalla et OSRM (FOSSGIS). Ski de rando : IGN et Fondation Petzl, swisstopo et Club alpin suisse, OpenStreetMap. Relief : Terrain Tiles. Contours des pays : IGN, swisstopo, Natural Earth. Carte affichée avec Leaflet.
 
 ## Appli Android
 

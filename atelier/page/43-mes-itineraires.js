@@ -5,7 +5,7 @@ let sureS=0;
 const sheet=(p,close=false,zoom=false)=>{const was=look;look=close?null:p;sureS=0;$('sv').hidden=close;document.body.classList.toggle('pin',!close&&!tracing||!!cur);if(close){TIV.range();spotAt(null);PR=null;if(was)trails();return}
  if(p){if(p.known)MESURE.vu('con');panel('');if(cur)card(null);document.body.classList.add('pin')}
  const w=p.known;$('sd').textContent='Supprimer';$('sn').value=p.name;pickF(keyOf(p),'sf','sz');$('sy').hidden=!w;$('sy').textContent=w?'Ajouter à mes itinéraires':'Enregistrer les changements';$('se').hidden=$('sd').hidden=!!w;$('sp').hidden=!!w||!user||!cloud?.publierTrace||lineOf(p).length<2;
- fiche(p);$('sg').disabled=enLecture.has(p);
+ fiche(p);PREP.fiche(p);$('sg').disabled=enLecture.has(p);
  carnetFiche(p);const k=ACTS[p.act]?p.act:'rando';let e=null;try{e=estim(JSON.parse(p.data).segs,k)}catch{}
  const gros=(...L)=>$('si').replaceChildren(...L.map(([v,t])=>el('span',{},el('b',{},v),' ',el('small',{},t))));
  gros([nk.format(p.km||0),'km'],...(e?[[nf.format(e.u),'m de montée'],[clock(e.h),'estimées']]:[]));$('sj').textContent=ACTS[k].name+(e?` · D− ${nf.format(e.n)} m`:'')+(w?'':` · ${folderOf(p)?.name||'Sans dossier'}`);$('sgo').hidden=!!w;
@@ -48,7 +48,7 @@ $('sv').onsubmit=e=>{e.preventDefault();const{known:w,...o}=look,p=w?{...o,id:ui
 // Enregistre le tracé avec le nom et le dossier choisis au départ, puis quitte l'édition
 $('rs').onclick=()=>{if(segs.some(v=>!v.pts)||!segs.length)return;if(full('routes')&&!local.routes.some(x=>x.id===rid))return gate('routes',$('rs').onclick);const t=track(),[up,dn]=t.every(v=>v[2]!=null)?climb(t):[null,null],d=folders.some(f=>f.id===dos)?dos:'',name=$('gn').value.trim()||`${ACTS[act].name} du ${new Date().toLocaleDateString('fr-FR')}`;
  // En texte : la base n'accepte pas les listes de listes
- const data=JSON.stringify({wps:wps.map(v=>v.map(r6)),segs:segs.map(v=>({snap:v.snap,...voie(v),...(v.off?{off:true}:{}),...(v.walk?{walk:true}:{}),pts:v.pts.map(w=>w[2]==null?[r6(w[0]),r6(w[1])]:[r6(w[0]),r6(w[1]),w[2]])}))});
+ const data=JSON.stringify({wps:wps.map(v=>v.map(r6)),segs:segs.map(v=>({snap:v.snap,...voie(v),...(v.off?{off:true}:{}),...(v.walk?{walk:true}:{}),...reserve(v),pts:v.pts.map(w=>w[2]==null?[r6(w[0]),r6(w[1])]:[r6(w[0]),r6(w[1]),w[2]])})),...PREP.recues(trajet(rid))});
  if(!saveItem('routes',{id:rid||uid(),name,dossier:d,act,but:goal,km:Math.round(long(t)/10)/100,up:up&&Math.round(up),dn:dn&&Math.round(dn),maj:Date.now(),data,...(trajet(rid)?.log?{log:trajet(rid).log}:{})}))return;
  navigator.storage?.persist?.().catch(()=>{});if(masked.has(d))mask(d,false);blank();trace(false);lists();const f=folders.find(x=>x.id===d);say(`« ${name} » enregistré ${f?`dans « ${f.name} »`:where()}.`,4000)};
 const load=p=>{if(three)view3D(false);try{const o=JSON.parse(p.data);if(!(o.wps.length>1)||o.segs.length!==o.wps.length-1)throw 0;blank();wps=o.wps;segs=o.segs;rid=p.id;dos=keyOf(p);act=ACTS[p.act]?p.act:'rando';goal=GOALS[p.but]?p.but:'temps';chg=false;$('gn').value=p.name;step=0;if(!tracing)trace(true);setMode('snap');lists();kind();draw();run();say('Maintiens un point pour le déplacer, plus longtemps sans bouger pour le supprimer. Touche le tracé pour ajouter une étape.',7000);

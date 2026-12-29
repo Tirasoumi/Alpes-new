@@ -311,3 +311,10 @@ body.iso .leaflet-bera-pane{display:none}
 /* Petit écran : textes du panneau d'enregistrement à la ligne plutôt que « Pause » coupé ; crédits de la carte sur trois lignes ou plus, tout remonte d'autant (--cr) */
 #enr:not(.gr){padding-top:13px;padding-bottom:7px}#enr:not(.gr) small{white-space:normal;line-height:1.25}@media(max-width:340px){#enr:not(.gr){column-gap:6px}#enr:not(.gr) b{font-size:17px}#enr:not(.gr) small{font-size:12px}#enr:not(.gr) button:not(#eg){padding:0 10px}}
 body:not(:is(.enr,.grc,.trace)) :is(#bar,#av1,#cc){translate:0 calc(-1*var(--cr,0px))}
+/* Troisième essai : préparer une sortie depuis une fiche, remarques gardées, message sous une fiche en plein écran */
+#sva{margin:4px 0;padding:10px 12px;border-radius:12px;background:var(--avis);color:var(--suravis);font-size:14px;line-height:1.35}#sva p{margin:0}#sva p+p{margin-top:6px}#sva[hidden],#svp[hidden],#rar[hidden]{display:none}
+#svp{display:grid;gap:6px;margin:6px 0}#svp button{--iN:var(--case);display:flex;align-items:center;gap:10px;min-height:44px;height:auto;border:0;border-radius:14px;padding:6px 12px;background:var(--case);text-align:left;font-weight:600;font-size:14px}#svp small{display:block;font-size:12px;font-weight:400;color:var(--soft)}#svp svg{flex:none;width:30px;height:30px}
+#route #hy{flex:1;min-width:0}#route #rar{flex:none;display:flex;align-items:center;gap:7px;font-size:14px;color:var(--lien)}#route #rar[hidden]{display:none}#rar svg{width:20px;height:20px}
+#kl .act2>:only-child{grid-column:1/-1}#gdb .mto h3{margin:10px 0 2px;font-size:16px}#gdb .mto h2+h3{margin-top:4px}
+#msg:not([hidden]):has(button){flex-wrap:wrap}#msg button{margin-left:auto}#gdb .ga button{height:auto;min-height:92px;padding:8px 4px;overflow-wrap:anywhere}#sv #sn{max-height:max(96px,4.9em)}
+body:has(:is(#kl,#sv).plein:not([hidden])):not(:has(:is(#gd,#vis):not([hidden]))) #msg#msg#msg{top:auto;right:12px;bottom:calc(16px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))}
