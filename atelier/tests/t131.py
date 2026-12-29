@@ -6,7 +6,7 @@ P0=(45.905,6.884)
 LI=[{'i':'n1','g':'c','n':'Cascade <b>du Test</b>','m':[45.905,6.884],'r':3,'a':1540,'h':35,'q':'Q1','w':'fr:Cascade du Test'},
     {'i':'w2','g':'l','n':'lac Bleu','m':[45.925,6.92],'r':2,'q':'Q2'},
     {'i':'n3','g':'v','n':'Belvédère','m':[45.89,6.86],'r':1,'d':45,'a':1900},
-    {'i':'n4','g':'v','m':[45.9075,6.8875],'d':360},
+    {'i':'n4','g':'v','m':[45.9092,6.8890],'d':360},
     {'i':'n5','g':'v','n':'Collé à la cascade','m':[45.90505,6.88405]},
     {'i':'n7','g':'n','n':'Grotte Renommée','m':[45.9,6.879],'q':'Q2','w':'fr:Disparu'},
     {'i':'n6','g':'z','n':'Genre inconnu','m':[45.90,6.89],'r':3}]
@@ -73,7 +73,7 @@ with sync_playwright() as p:
     # Copie sans lieux : silence à l'ouverture, message si on les demande
     neuf(cas='sans');egal('rien, sans message',[noms(),'lieux' in (pg.inner_text('#msg') if pg.is_visible('#msg') else '')],[[],False]);pg.click('#op');pg.click('#lv');pg.click('#lv');pg.wait_for_timeout(800);dit('dit pourquoi',pg.inner_text('#msg'),'pas encore dans l’appli')
     # Pour la fiche d'un itinéraire : les lieux au bord d'un tracé, dans son ordre, calque éteint compris
-    neuf(plus={'alpes.lieux':'0'});A=pg.evaluate("__LX.autour([[45.89,6.8605,1900],[45.898,6.8790,1700],[45.9052,6.8835,1540],[45.92,6.90,1600]]).then(L=>L.map(o=>[o.n,o.k,o.d<=150,o.icone]))");egal('au bord du tracé',[[a[0],a[1]] for a in A][:2],[['Belvédère',0],['Cascade <b>du Test</b>',2]]);egal('tous proches',all(a[2] for a in A),True);egal('tracé vide',pg.evaluate('__LX.autour([])'),[])
+    neuf(plus={'alpes.lieux':'0'});A=pg.evaluate("__LX.autour([[45.89,6.8605,1900],[45.898,6.8790,1700],[45.9052,6.8835,1540],[45.92,6.90,1600]]).then(L=>L.map(o=>[o.n,o.k,o.d<=150,o.icone]))");egal('au bord du tracé',[[a[0],a[1]] for a in A][:3],[['Belvédère',0],['Grotte Renommée',1],['Cascade <b>du Test</b>',2]]);egal('tous proches',all(a[2] for a in A),True);egal('tracé vide',pg.evaluate('__LX.autour([])'),[])
     pg.evaluate("__LX.autour([[45.89,6.8605],[45.8901,6.861]]).then(L=>L[0].ouvrir())");pg.wait_for_timeout(500);dit('ouvre la fiche',kl(),'Belvédère')
     # 3D
     neuf();pg.click('#td');pg.wait_for_timeout(8000);egal('3D',pg.locator('#gl .lvu').count()>=1,True);ph('3d');pg.click('#td');pg.wait_for_timeout(1500);egal('retour à plat',[pg.locator('#gl .lvu').count(),len(noms())>1],[0,True])
