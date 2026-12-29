@@ -67,11 +67,13 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `41-montre` | sorties de la montre lues dans Santé Connect (`Sante.java`, Android 14 et plus) : à ajouter une par une dans « Mes sorties », jamais dans un classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
+| `46` | « Mes pays » : pays affichés ; contours dans `europe.json`, lu quand un de ces pays est choisi, refaits par `outils/europe.py` |
 | `44` | mise à jour de l’appli Android depuis le site |
 | `46` | suivi de l’appli (administrateur), avis des utilisateurs et réponses, page « Compter mon utilisation » |
 | `50`, `51` | guides Camptocamp ; avalanche : bulletin d’un massif, calque des massifs (`BER`) |
 | `52` | tirer vers le bas pour relire une page qui lit des données en ligne : sa clé va dans `OUI` |
 | `53` | reconnaître les sommets : appareil photo ou horizon dessiné, boussole, calage au doigt. Ce qui se voit est calculé dans `src/calc.js` (`horizon`, `enVue`) ; noms dans `cimes/` (robot) |
+| `54-retour` | bouton retour : `RETOUR` tient le chemin des écrans. Une fiche nouvelle dans `#kl` : `FICHE=[clé, de quoi la rouvrir]` juste après `panel('')`. Une carte qui part ailleurs : `partirVers()` avant. Une page ou un panneau nouveau : l’ajouter aux couches de ce fichier. Essayé par `t123.py` |
 | `60`, `61` | import GPX, compte |
 
 ## Fabriquer, tester, publier

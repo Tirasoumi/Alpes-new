@@ -1,6 +1,7 @@
 // ---------- Copie mensuelle faite par le robot (robot/CONNAISSANCES.md) : pistes, refuges et courses. Absente ou d'un autre format, l'appli lit les sources en direct ----------
 const COPIE=(()=>{let I=null;const boite=()=>window.caches?caches.open('grossecarte-copie-1').catch(()=>null):null,K=f=>'https://tuiles.local/copie/'+f;
- const brut=async(f,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(PARTAGE.DONNEES+f,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(t)}};
+ const SOURCE='/*DONNEES*/'||PARTAGE.DONNEES; // rempli seulement pour un essai, voir atelier/assembler.py
+ const brut=async(f,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(SOURCE+f,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.text()}finally{clearTimeout(t)}};
  const pris=async(b,f)=>await b?.match(K(f)).catch(()=>null)||null,pose=(b,f,t,d)=>b?.put(K(f),new Response(t,{headers:{'x-copie':d||''}})).catch(()=>{});
  // APK d'essai : ce que le robot n'a pas encore mis en ligne est lu dans l'appli elle-même (app/www.sh). Dès que la copie en ligne l'a, elle passe devant
  const E=new Set(),dedans=async f=>{const r=await fetch('essai/'+f);if(!r.ok)throw new Error(r.status);return r.json()},essai=async v=>{if(!v||!window.Native)return v;try{const e=await dedans('index.json');if(e.format===v.format)for(const k of['vol'])if(e[k]&&!v[k]){v[k]=e[k];E.add(k)}}catch{}return v};

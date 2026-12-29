@@ -63,6 +63,7 @@ const STA=(()=>{
  const maj=()=>{if(credite!==netOn('piste')){credite=!credite;map.attributionControl[credite?'addAttribution':'removeAttribution'](OSM)}clearTimeout(att);att=setTimeout(async()=>{const id=++me,on=netOn('piste');if(!on){if(P.length||R.length||S.length){P=[];R=[];S=[];sig='';v++;trait();mirror()}noms();return}
   const z=map.getZoom();noms();if(z<12&&$('msg').textContent===ATP)say('');
   if(z<9){if($('msg').hidden)say('Zoome sur un massif pour voir ses stations.',4000);return}
+  if(!ditSki&&horsCopie()){ditSki=true;say('Les pistes et les remontées de ce coin ne sont pas encore dans l’appli.',6000)}
   if(z<13){const dire=()=>{if(enSta&&netOn('piste')&&map.getZoom()<12&&$('msg').hidden)say(ATT)};setTimeout(dire,500);setTimeout(dire,5300);chercher().then(()=>{if(z<12)essai=0},()=>{if(map.getZoom()<12)rate()})}if(z<12)return;
   // Les quatre carreaux les plus proches du centre suffisent à couvrir un écran de téléphone
   const p=map.getCenter(),c=norm([p.lng,p.lat]).map(q=>q*2048),N=[];for(let x=Math.floor(c[0]-.5);x<=Math.floor(c[0]+.5);x++)for(let y=Math.floor(c[1]-.5);y<=Math.floor(c[1]+.5);y++)N.push([x,y]);
@@ -71,10 +72,12 @@ const STA=(()=>{
   if(enDom){encore=true;clearTimeout(attente);return pose()}enDom=true;
   try{await domaine(N,pose);essai=0;if($('msg').textContent===ATP)say('')}catch{if(id===me)rate()}finally{clearTimeout(attente);enDom=false;if(encore){encore=false;maj()}}},250)};
  // Serveur saturé : trois nouveaux essais de plus en plus espacés, puis on attend que la carte bouge
+ // Le robot a copié la France et les Alpes : ailleurs, l'absence de piste ne veut rien dire
+ let ditSki=false;let zoneSki=null;COPIE.sommaire().then(I=>{zoneSki=I?.ski?.zone||null});const horsCopie=()=>{const c=map.getCenter(),p=paysDe();if(zoneSki)return c.lat<zoneSki[0]||c.lat>zoneSki[2]||c.lng<zoneSki[1]||c.lng>zoneSki[3];const[s,o,n,e]=PARTAGE.ZONE;return p==='es'||c.lat<s||c.lat>n||c.lng<o||c.lng>e||p==='it'&&c.lat<43.5||p==='eu'&&(c.lat>48||c.lat<45.4)};
  let essai=0;const rate=()=>{clearTimeout(rat);const t=[10,25,60][essai++];if($('msg').textContent===ATP||$('msg').textContent===ATT||$('msg').hidden)say(navigator.onLine===false?'Pas de réseau : les pistes ne peuvent pas se charger.':t?`Le serveur des pistes est saturé. Nouvel essai dans ${t} s.`:'Le serveur des pistes reste saturé. Réessaie un peu plus tard.',6000);if(t)rat=setTimeout(()=>netOn('piste')&&maj(),t*1000)};
  const site=u=>/^https?:\/\//.test(u)?u:u?'https://'+u:'';
- const carte1=(...c)=>{panel('');$('kl').replaceChildren(croix(),...c);$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};
- const ouvrir=e=>{MESURE.vu('sta');const b=L.latLngBounds([e.b[0],e.b[1]],[e.b[2],e.b[3]]),z=Math.max(13,Math.min(14,map.getBoundsZoom(b))),u=site(e.u);if(three)gl.easeTo({center:[e.m[1],e.m[0]],zoom:12.6,duration:900});else map.setView(e.m,z);carte1(el('h2',{},e.n),...(u?[el('a',{href:u,target:'_blank',rel:'noopener',className:'lk'},'Site de la station ↗')]:[]),el('small',{},'Touche une piste ou une remontée pour le détail.'))};
+ const carte1=(f,...c)=>{panel('');FICHE=f;$('kl').replaceChildren(croix(),...c);$('kl').hidden=false;$('kl').scrollTop=0;document.body.classList.add('pin')};
+ const ouvrir=e=>{MESURE.vu('sta');const b=L.latLngBounds([e.b[0],e.b[1]],[e.b[2],e.b[3]]),z=Math.max(13,Math.min(14,map.getBoundsZoom(b))),u=site(e.u);if(three)gl.easeTo({center:[e.m[1],e.m[0]],zoom:12.6,duration:900});else map.setView(e.m,z);carte1(['station '+e.n,()=>ouvrir(e)],el('h2',{},e.n),...(u?[el('a',{href:u,target:'_blank',rel:'noopener',className:'lk'},'Site de la station ↗')]:[]),el('small',{},'Touche une piste ou une remontée pour le détail.'))};
  // Met la piste en avant sans changer le zoom : on reste là où l'on a touché. La carte ne glisse que si la fiche cache cet endroit
  // En 3D, la hauteur du sol change en glissant : on mesure de nouveau après chaque geste
  const rester=(ou,n=4)=>{if(!ou||!sel||!n)return;const W=innerWidth,H=innerHeight,p=three?gl.project([ou[1],ou[0]]):map.latLngToContainerPoint(ou),large=W>=800,x0=large?500:40,x1=W-(large?100:80),y0=150,y1=large?H-90:H-Math.max($('kl').offsetHeight,H*.5)-70,dx=p.x-Math.max(x0,Math.min(x1,p.x)),dy=p.y-Math.max(y0,Math.min(y1,p.y));if(Math.hypot(dx,dy)<2)return;if(!three)return void map.panBy([dx,dy]);const q=sel;gl.once('moveend',()=>{if(three&&sel===q)rester(ou,n-1)});gl.panBy([dx,dy],{duration:n>3?500:250})};
@@ -96,7 +99,7 @@ const STA=(()=>{
   box.onpointerdown=e=>{if(e.button)return;bas=true;try{box.setPointerCapture(e.pointerId)}catch{}doigt(e)};box.onpointermove=e=>{if(bas||e.pointerType==='mouse')doigt(e)};box.onpointerup=box.onpointercancel=()=>{bas=false};
   box.onkeydown=e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();va(at+k*Math.max(1,Math.round(t.length/60)))};return{box,dit,trace,T,max}};
  const detail1=async(q,ou)=>{const l=q.lines[0],km=q.d<950?`${nf.format(Math.round(q.d/10)*10)} m`:`${nk.format(q.d/1000)} km`,i=el('i',{className:q.x==='r'?'srm':'spi'}),h=el('div',{className:'sd'},i,el('div',{},el('h2',{},q.n||(q.x==='r'?MONTE[q.k][0]:'Piste sans nom')),el('small',{},''))),D=h.querySelector('small'),dl=el('dl',{});if(q.x==='r')i.innerHTML=`<i>${AD(MONTE[q.k][1])}</i>`;else i.style.setProperty('--c',q.c?.[1]||'#5e7a90');
-  D.textContent=q.x==='r'?MONTE[q.k][0]+(q.s?` à ${q.s}`:'')+(q.o>1&&!/drag|rope|magic/.test(q.k)?`, ${q.o} places`:''):q.a?'Zone skiable':`Piste ${q.c?.[0]||'de couleur inconnue'}`;carte1(h,dl);
+  D.textContent=q.x==='r'?MONTE[q.k][0]+(q.s?` à ${q.s}`:'')+(q.o>1&&!/drag|rope|magic/.test(q.k)?`, ${q.o} places`:''):q.a?'Zone skiable':`Piste ${q.c?.[0]||'de couleur inconnue'}`;carte1([cle(q),()=>detail1(q,ou)],h,dl);
   // L'état du jour tient sa place dès l'ouverture : la fiche ne saute pas quand la réponse arrive
   if(!q.a){const e=el('p',{className:'ouv',role:'status'},'Lecture des ouvertures…');h.after(e);PISTER.ouverture(q).then(r=>{e.dataset.e=r.e;e.replaceChildren(el('b',{},r.t),...(r.d?[' '+r.d]:[]))})}
   choisir(q);rester(ou);

@@ -10,26 +10,32 @@ const presse=(url,signal)=>new Promise((ok,ko)=>{let n=1,t=setTimeout(()=>{n++;a
 const fetchTile=(url,signal,o)=>(url.startsWith('https://data.geopf.fr/')?presse:aller)(url,signal).then(b=>createImageBitmap(b,o||{}));
 // ---------- Découpe de chaque carte nationale à sa frontière ----------
 const norm=([lon,lat])=>{const s=Math.sin(lat*Math.PI/180);return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
-const SHAPES=Object.fromEntries(Object.entries(BORDERS).map(([n,rs])=>[n,rs.map(r=>r.map(norm))]));
-const inside=(rs,x,y)=>{let k=false;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
+// Contours écrits en écarts d'un point au suivant, deux fois plus légers. u : unités par degré (dix-millièmes ici, millièmes dans europe.json)
+const deplie=(l,u=1e3)=>{const r=[];for(let i=0,x=0,y=0;i<l.length;i+=2)r.push(norm([(x+=l[i])/u,(y+=l[i+1])/u]));return r};
+const SHAPES=Object.fromEntries(Object.entries(BORDERS).map(([n,rs])=>[n,rs.map(r=>deplie(r,1e4))]));
+// Les contours tournent dans un sens et les trous dans l'autre (outils/europe.py) : deux pays peuvent se chevaucher
+const inside=(rs,x,y)=>{let k=0;for(const r of rs)for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[c,d]=r[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k+=b>y?1:-1}return k!==0};
 const COV=new Map();
 const cover=(rs,c)=>{let m=COV.get(rs);if(!m)COV.set(rs,m=new Map());const k=c.z+'/'+c.x+'/'+c.y;let v=m.get(k);if(v)return v;const n=2**c.z,x0=c.x/n,x1=(c.x+1)/n,y0=c.y/n,y1=(c.y+1)/n;
  look:{for(const r of rs)for(let i=1;i<r.length;i++){const[a,b]=r[i-1],[p,q]=r[i];if(Math.max(a,p)>=x0&&Math.min(a,p)<=x1&&Math.max(b,q)>=y0&&Math.min(b,q)<=y1){v='edge';break look}}
  v=inside(rs,(x0+x1)/2,(y0+y1)/2)?'full':'none'}
  if(m.size>4000)m.clear();m.set(k,v);return v};
-const clip=(g,rs,c)=>{const n=2**c.z;g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip('evenodd')};
+const clip=(g,rs,c)=>{const n=2**c.z;g.beginPath();for(const r of rs)r.forEach(([x,y],j)=>g[j?'lineTo':'moveTo']((x*n-c.x)*256,(y*n-c.y)*256));g.clip()};
 const up=(c,max)=>{const d=Math.max(0,c.z-max);return[{z:c.z-d,x:c.x>>d,y:c.y>>d},256/2**d,c.x-(c.x>>d<<d),c.y-(c.y>>d<<d)]};
 const lngOf=u=>u*360-180,latOf=w=>Math.atan(Math.sinh(Math.PI*(1-2*w)))*180/Math.PI;
 // Le satellite d'hiver ne couvre que les Alpes (choix de Thibault) : sud, ouest, nord, est
 const ALPES=[43.45,4.9,47.65,14],[AX0,AY1]=norm([ALPES[1],ALPES[0]]),[AX1,AY0]=norm([ALPES[3],ALPES[2]]),auxAlpes=(x,y)=>x>=AX0&&x<=AX1&&y>=AY0&&y<=AY1;
 const wide=(z,y)=>40075016.7*Math.cos(latOf((y+.5)/2**z)*Math.PI/180)/256/2**z;
 // Assemble une tuile à partir des cartes nationales, chacune découpée à sa frontière
-const assemble=async(list,c,signal,Z=256)=>{const T=list.map(v=>({v,rs:SHAPES[v[0]]})).map(o=>({...o,how:o.rs?cover(o.rs,c):'full'})).filter(o=>o.how!=='none');
- if(T.length===1&&T[0].how==='full'&&c.z<=T[0].v[2]&&Z===256){const[,url,,paint]=T[0].v;try{return await(paint?paint(c,signal):fetchTile(url(c),signal))}catch(e){if(signal?.aborted)throw e;const t=cvs(256);ctx(t);t.miss=true;return t}}
+// Chaque carte : [contour, adresse, zoom le plus fin, calcul, cartes de secours, zoom le plus large]
+const assemble=async(list,c,signal,Z=256)=>{let T=list.filter(v=>c.z>=(v[5]||0)).map(v=>({v,rs:SHAPES[v[0]]})).map(o=>({...o,how:o.rs?cover(o.rs,c):'full'})).filter(o=>o.how!=='none');
+ T=T.filter((o,i)=>!T.slice(i+1).some(q=>q.how==='full')); // inutile de demander ce qu'une carte entière recouvre
+ const image=async(url,max,secours=[])=>{for(const s of[{url,max},...secours]){const u=up(c,s.max);try{return[await fetchTile(s.url(u[0]),signal),u]}catch(e){if(signal?.aborted)throw e;if(s===secours.at(-1)||!secours.length)throw e}}};
+ if(T.length===1&&T[0].how==='full'&&c.z<=T[0].v[2]&&Z===256){const[,url,max,paint,secours]=T[0].v;try{if(paint)return await paint(c,signal);const[im,u]=await image(url,max,secours);if(u[1]===256)return im;const t=cvs(256);ctx(t).drawImage(im,u[2]*im.width*u[1]/256,u[3]*im.width*u[1]/256,im.width*u[1]/256,im.width*u[1]/256,0,0,256,256);im.close?.();return t}catch(e){if(signal?.aborted)throw e;const t=cvs(256);ctx(t);t.miss=true;return t}}
  const t=cvs(Z),g=ctx(t);g.scale(Z/256,Z/256);
- await Promise.all(T.map(async({v:[,url,max,paint],rs,how})=>{const[q,,i,j]=up(c,max);let im;
-  try{im=paint?await paint(q,signal):await fetchTile(url(q),signal)}catch(e){if(signal?.aborted)throw e;t.miss=true;return}
-  g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore();im.close?.()}));
+ await Promise.all(T.map(async({v:[,url,max,paint,secours],rs,how})=>{let[q,,i,j]=up(c,max),im;
+  try{if(paint)im=await paint(q,signal);else[im,[q,,i,j]]=await image(url,max,secours)}catch(e){if(signal?.aborted)throw e;t.miss=true;return}
+  return()=>{g.save();if(how==='edge')clip(g,rs,c);const f=im.width*2**(q.z-c.z);g.drawImage(im,i*f,j*f,f,f,0,0,256,256);g.restore();im.close?.()}})).then(D=>D.forEach(d=>d?.())); // dessinées dans l'ordre de la liste, quel que soit l'ordre d'arrivée
  return t};
 // Photos aériennes nationales
 const PHOTO=[['fr',c=>`https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX=${c.z}&TILEROW=${c.y}&TILECOL=${c.x}`,18],['ch',c=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${c.z}/${c.x}/${c.y}.jpeg`,18]];
@@ -207,10 +213,18 @@ const enVue=async({q,L})=>{const A=await autour(q),oeil=A.sol+2,R=Math.PI/180,s0
 const TRAVAUX={hors,horizon,enVue};
 
 // Une tuile calculée est gardée sur l'appareil : la deuxième fois, elle s'affiche tout de suite et sans réseau
+const HAUT=new Map(),haut=(z,x,y)=>{garde(HAUT,30);return once(HAUT,z+'/'+x+'/'+y,()=>terra({z,x,y}))};
+// ---------- Pentes raides calculées, là où aucune carte officielle n'est libre ----------
+// Relief libre à 30 m environ, lu au plus au zoom 13 : plus fin, il n'apprend rien de plus. Comparé à la carte de l'IGN dans les Alpes, il voit à peu près trois pentes de plus de 30° sur quatre
+const RAIDES=[[45,'#cb87ba'],[40,'#f80000'],[35,'#f86f21'],[30,'#f1e70b']].map(([a,h])=>[a,...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]); // couleurs de la carte des pentes de l'IGN
+const pente=async c=>{const zt=Math.max(12,Math.min(13,c.z)),k=2**Math.max(0,zt-c.z),N=256*k,m=2**Math.min(4,Math.max(0,c.z-zt)),H=await nappe(haut,zt,c,N,m),W=N+2*m,pas=2*m*wide(c.z,c.y)/k,S=RAIDES.map(([a,...q])=>[Math.tan(a*Math.PI/180)**2,...q]);
+ let[t,g]=sheet256(N);const I=g.createImageData(N,N),D=I.data;
+ for(let y=0,o=0;y<N;y++)for(let x=0;x<N;x++,o+=4){const i=(y+m)*W+x+m,dx=(H[i+m]-H[i-m])/pas,dy=(H[i+m*W]-H[i-m*W])/pas,p=dx*dx+dy*dy;for(const[s,r,v,b]of S)if(p>=s){D[o]=r;D[o+1]=v;D[o+2]=b;D[o+3]=255;break}}
+ g.putImageData(I,0,0);if(k>1){const[u,h]=sheet256();h.drawImage(t,0,0,256,256);t=u}return t};
 const TUILES='grossecarte-tuiles-12',MAXT=1500;
-const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
+const tuile=async(kind,c,o,signal)=>{const dem=kind==='dem'||kind==='pente',u='https://tuiles.invalid/'+[kind,dem?'':o.fresh?new Date().toISOString().slice(0,10):'hiver',dem?'':o.n+(o.d3?'r':''),c.z,c.x,c.y].join('/'),raw=dem?{colorSpaceConversion:'none',premultiplyAlpha:'none'}:{};let box=null;
  try{box=await caches.open(TUILES);const r=await box.match(u);if(r)return{bmp:await createImageBitmap(await r.blob(),raw),day:r.headers.get('x-day')||''}}catch{}
- const t=dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
+ const t=kind==='pente'?await pente(c):dem?await relief3(c,signal):await neige(c,o,signal);if(!t.getContext)return{bmp:t,day:''};const bmp=await createImageBitmap(t,raw),day=t.day||'';
  if(box&&!t.miss)(async()=>{const type=dem?'image/png':'image/webp',b=t.convertToBlob?await t.convertToBlob({type,quality:.86}):await new Promise(ok=>t.toBlob(ok,type,.86));await box.put(u,new Response(b,{headers:{'content-type':b.type,'x-day':day}}))})().catch(()=>{});
  return{bmp,day}};
 const menage=async()=>{const b=await caches.open(TUILES),k=await b.keys();if(k.length>MAXT)for(const q of k.slice(0,k.length-MAXT*.75))await b.delete(q);const d=new Date().toISOString().slice(0,10);for(const q of k){const p=new URL(q.url).pathname.split('/');if(p[1]==='neige'&&p[2]!=='hiver'&&p[2]!==d)await b.delete(q)}};
