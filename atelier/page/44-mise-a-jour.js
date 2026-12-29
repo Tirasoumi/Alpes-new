@@ -47,7 +47,8 @@ const MAJ=(()=>{const SITE='https://tirasoumi.github.io/Alpes-new/',N=window.Nat
  // Juste après une installation, par le bouton ou par un APK : ce qui a changé. « maj.lu » est la dernière version dont les nouveautés ont été fermées
  let apres=0;const raconter=()=>{if(!apres)return false;if(!calme()){clearTimeout(plus);plus=setTimeout(suite,60000);return true}
   lister(ici,apres,true);$('mjh').textContent='Mise à jour installée !';dire(`Tu as maintenant la version ${ici.version}.`);$('mjp').classList.add('lu');$('mjo').hidden=true;$('mjn').textContent='Continuer';
-  $('mjn').onclick=()=>{store.set('maj.lu',String(ici.version));apres=0;$('mjp').hidden=true;dire(`Version ${ici.version}.`)};$('mjp').hidden=false;$('mjp').focus({preventScroll:true});return true},suite=()=>raconter()||annoncer();
+  $('mjn').onclick=()=>{store.set('maj.lu',String(ici.version));apres=0;$('mjp').hidden=true;dire(`Version ${ici.version}.`);setTimeout(annoncer,800)}; // une nouvelle APK est proposée tout de suite après
+  $('mjp').hidden=false;$('mjp').focus({preventScroll:true});return true},suite=()=>raconter()||annoncer();
  const annoncer=async()=>{if(!N||!ici||occupe||Date.now()-vue<36e5)return;let la;try{la=await(await lire(SITE+'version.json',15000)).json()}catch{return}
   // La page d'abord ; l'APK ensuite, ou tout de suite si la nouvelle page en a besoin
   const page=la.version>ici.version&&!(+store.get('maj.passe')>=la.version),neuf=nouvelAPK(la)&&(la.natif>Native.niveau||!page)&&rappelAPK(la);
