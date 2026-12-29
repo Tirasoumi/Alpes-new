@@ -68,7 +68,7 @@ Les fichiers de `atelier/page/` sont mis bout à bout dans l'ordre de leurs noms
 | `41-montre` | sorties de la montre lues dans Santé Connect (`Sante.java`, Android 14 et plus) : à ajouter une par une dans « Mes sorties », jamais dans un classement |
 | `41-saison` | accueil du profil : la montée de la saison avance sur la crête de la Grande Casse ; portrait, chiffres, dernières sorties. Image refaite par `outils/grandecasse.py` |
 | `40` à `43` | points, journal, enregistrement GPS, itinéraires enregistrés, profil |
-| `43-garmin` | Profil, « Appareils et applications » ; envoyer un tracé vers Garmin Connect par fichier (« Ouvrir avec » sur le nouvel APK, téléchargements avant, partage sur iPhone, site sur ordinateur) |
+| `43-garmin` | `EXPORT.ouvrir` : écran « Exporter » par lequel passe tout GPX de l’appli (`gpx()`), choix selon l’appareil (« Ouvrir avec » sur le nouvel APK, partage, téléchargements, étapes pour une montre Garmin) ; un seul choix possible : le fichier est téléchargé aussitôt. Profil, « Appareils et applications ». Heures d’une sortie enregistrée : `h` dans `data`, une par point |
 | `43-preparer` | préparer depuis la fiche d'un itinéraire : remarques gardées du tracé (`PREP.reserves`), météo du point haut, avalanche, horaire, sortie de groupe |
 | `46` | « Mes pays » : pays affichés ; contours dans `europe.json`, lu quand un de ces pays est choisi, refaits par `outils/europe.py` |
 | `44` | mise à jour de l’appli Android depuis le site |

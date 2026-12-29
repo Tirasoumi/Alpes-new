@@ -62,7 +62,7 @@ const court=(t,n)=>{t=String(t).replace(/\s+/g,' ').trim();if(t.length<=n)return
 const nfo=p=>{if(p.known)return p.known.nfo;try{const o=JSON.parse(p.info||'null');return o&&Array.isArray(o.a)&&Array.isArray(o.b)&&Array.isArray(o.l)?o:null}catch{return null}};
 const lignes=R=>el('dl',{},...R.filter(v=>v[1]).flatMap(([a,b])=>[el('dt',{},a),el('dd',{},b)]));
 const fiche=p=>{const o=nfo(p),part=p.known?p.known.part:o?.part,X=o?suites(p):[];$('kd').hidden=$('sq').hidden=!o;if(!o)return;$('kd').replaceChildren(el('small',{},o.t),lignes(o.a),...(o.wait?[el('small',{},'Recherche des lieux traversés…')]:[]));
- const lien=([t,u])=>/^https?:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener'},t+' ↗'):'';$('sq').replaceChildren(lignes(o.b),...(o.x||[]).map(pli),...(/^(ski|raq)$/.test(p.act)?[el('button',{type:'button',className:'lk',onclick:()=>bera(()=>pointHaut(p))},'Voir le risque d’avalanche ici')]:[]),el('p',{className:'ln'},...o.l.map(lien)),el('p',{},`Source : ${o.s}.`+(X.length?` Tracé interrompu : seule la plus longue partie est affichée${part?` (${part})`:''}. Le fichier à télécharger contient toutes les parties.`:part?` Seule la plus longue partie est gardée (${part}).`:'')+(troue(p)?' Le tracé complet n’a pas pu être lu : il peut manquer des morceaux.':'')))};
+ const lien=([t,u])=>/^https?:\/\//.test(u)?el('a',{href:u,target:'_blank',rel:'noopener'},t+' ↗'):'';$('sq').replaceChildren(lignes(o.b),...(o.x||[]).map(pli),...(/^(ski|raq)$/.test(p.act)?[el('button',{type:'button',className:'lk',onclick:()=>bera(()=>pointHaut(p))},'Voir le risque d’avalanche ici')]:[]),el('p',{className:'ln'},...o.l.map(lien)),el('p',{},`Source : ${o.s}.`+(X.length?` Tracé interrompu : seule la plus longue partie est affichée${part?` (${part})`:''}. Le fichier exporté contient toutes les parties.`:part?` Seule la plus longue partie est gardée (${part}).`:'')+(troue(p)?' Le tracé complet n’a pas pu être lu : il peut manquer des morceaux.':'')))};
 // Remplit la fiche : ce que dit la source tout de suite, puis les lieux dès qu'ils sont lus
 const enrichir=async(P,r,d,p)=>{const g=d?.tags||{},km=P.km,o=P.known.nfo,boucle=km>1&&dist(p[0],p[p.length-1])<200,seul=!!P.known.part,moi=()=>{if(look===P)fiche(P)};
  const[Z,V,w]=await Promise.all([lieux(p,km).catch(()=>null),/^(ski|raq)$/.test(r.k)&&p[0][2]!=null?versants(p).catch(()=>null):null,wiki(g).catch(()=>null)]);o.wait=false;const a=p[0],b=p[p.length-1],R=[];
@@ -86,13 +86,18 @@ const complet=async r=>{let l=[],d=null,manque='vide';if(!r.ign&&!r.rel)return{l
 // Télécharger : toutes les parties d'un tracé interrompu, jamais un morceau présenté comme l'itinéraire entier
 const morceaux=C=>C.filter(([d],i)=>!i||d>=100).map(c=>c[1]);
 // « faits » : nombre de parties à écrire telles quelles, sans chercher d'altitudes. Mêmes règles pour toutes : celles d'openKn pour la plus longue
-const enGpx=async(nom,act,src,P,faits=0)=>{if(!(P[0]?.length>1))return say('Cet itinéraire est illisible.',5000);const haut=long(P[0])<8e4,T=[];
- for(const[i,l]of P.entries()){let pts=l;if(i>=faits&&haut){pts=await withAlt(l,act);if(act==='ski'&&pts[0][2]>pts[pts.length-1][2])pts=pts.slice().reverse()}T.push({name:nom+(P.length>1?`, partie ${i+1}`:''),act,src,pts})}return gpx(nom,[],T)};
+const INC='Tracé peut-être incomplet : la source ne l’a pas donné en entier.',ecran=()=>[look,NOW,FICHE].map(x=>x||0);
+const enGpx=async(nom,act,src,P,faits=0,h=null,E=ecran())=>{if(!(P[0]?.length>1))return say('Cet itinéraire est illisible.',5000);const haut=long(P[0])<8e4,T=[];
+ for(const[i,l]of P.entries()){let pts=l;if(i>=faits&&haut){pts=await withAlt(l,act);if(act==='ski'&&pts[0][2]>pts[pts.length-1][2])pts=pts.slice().reverse()}T.push({name:nom+(P.length>1?`, partie ${i+1}`:''),act,src,pts,h:i?null:h})}
+ // Passé à autre chose pendant la lecture : aucun écran ne s'ouvre par-dessus
+ if(ecran().every((x,i)=>x===E[i]))gpx(nom,[],T,T.length)};
 // Parties en plus et manques : dans la fiche ouverte, ou gardés avec un itinéraire enregistré
 const suites=p=>{if(p.known)return p.known.autres||[];try{return JSON.parse(p.data).autres||[]}catch{return[]}},troue=p=>p.known?p.known.manque:nfo(p)?.manque;
-const enLecture=new Set(),telecharger=async p=>{const w=p.known,s=nfo(p)?.s,INC='Tracé peut-être incomplet : la source ne l’a pas donné en entier.',src=m=>[s,m&&INC].filter(Boolean).join('. ');if(enLecture.has(p))return;enLecture.add(p);$('sg').disabled=true;try{
- if(w?.manque==='panne'){say('Lecture du tracé complet…');const c=await complet(w);if(c.manque==='panne')return look===p&&say('Le tracé complet n’a pas pu être lu. Réessaie dans un instant.',5000);say('');if(!c.manque)return await enGpx(p.name,p.act,s,morceaux(chain(c.l.map(l=>l.slice()))))}
- await enGpx(p.name,p.act,src(troue(p)),[lineOf(p),...suites(p)],1)}finally{enLecture.delete(p);if(look===p)$('sg').disabled=false}};
+const sourceDe=(p,manque)=>[nfo(p)?.s,manque&&INC].filter(Boolean).join('. ');
+// Le nom affiché sur la fiche, même pas encore enregistré
+const enLecture=new Set(),telecharger=async p=>{const w=p.known,E=ecran(),nom=look===p&&$('sn').value.trim()||p.name;if(enLecture.has(p))return;enLecture.add(p);$('sg').disabled=true;try{
+ if(w?.manque==='panne'){say('Lecture du tracé complet…');const c=await complet(w);if(c.manque==='panne')return look===p&&say('Le tracé complet n’a pas pu être lu. Réessaie dans un instant.',5000);say('');if(!c.manque)return await enGpx(nom,p.act,sourceDe(p),morceaux(chain(c.l.map(l=>l.slice()))),0,null,E)}
+ await enGpx(nom,p.act,sourceDe(p,troue(p)),[lineOf(p),...suites(p)],1,heures(p),E)}finally{enLecture.delete(p);if(look===p)$('sg').disabled=false}};
 // LECTURE : itinéraire en cours de lecture. « Retour » l'abandonne ; s'il ne s'ouvre pas, on revient où l'on était
 let LECTURE=0;const openKn=async r=>{const n=LECTURE=(openKn.n||0)+1;try{await lireKn(r)}finally{if(LECTURE===n){const vu=!!look||tracing;if(vu)LECTURE=0;RETOUR.lu(vu)}}};
 const lireKn=async r=>{auPanneau?.();$('kl').hidden=true;document.body.classList.remove('pin');say('Chargement de l’itinéraire…');const me=openKn.n=(openKn.n||0)+1;const{l:L,d,manque}=await complet(r);if(d){const u=d.url||d.tags?.website||'';r.link=/^https?:/.test(u)?u:''}

@@ -16,7 +16,7 @@ const gate=(k,go,why)=>{after=go||null;$('gtp').textContent=`Sans compte, tu peu
 $('gtl').onclick=()=>{after=null;$('gt').hidden=true};
 $('gto').onclick=()=>{const no=t=>{$('gte').textContent=t;$('gte').hidden=!t;$('gto').disabled=false};if(!cloud)return no('Connexion impossible pour l’instant. Vérifie le réseau, puis réessaie.');no('');$('gto').disabled=true;cloud.login().then(()=>$('gto').disabled=false,e=>no(authText(e)))};
 const saveItem=(k,p)=>{if(full(k)&&!local[k].some(x=>x.id===p.id))return gate(k);if((k==='routes'?!p.gps:k==='points')&&!(user?remote:local)[k].some(x=>x.id===p.id))MESURE.plus(k==='routes'?'iti':'pts');if(!user)return writeLocal(k,[...local[k].filter(x=>x.id!==p.id),p])&&(lists(),true);
- if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré.',12000,k==='routes'&&['Télécharger',()=>gpx(p.name,[],[tk(p)])]);return false}
+ if(JSON.stringify(p).length>900000){say('Itinéraire trop long pour être enregistré.',12000,k==='routes'&&['Exporter',()=>gpx(p.name,[],tk(p),1)]);return false}
  remote[k]=[...remote[k].filter(x=>x.id!==p.id),p];cloud.put(k,p).catch(cloudFail);lists();return true};
 const dropItem=(k,id)=>{if(local[k].some(x=>x.id===id)&&!writeLocal(k,local[k].filter(x=>x.id!==id)))return false;
  if(user){remote[k]=remote[k].filter(x=>x.id!==id);cloud.del(k,id).catch(cloudFail)}lists();return true};
@@ -62,7 +62,10 @@ let dn=0;const dater=async()=>{const ici=paysDe(),on=(ici?hiverDe(ici):unis())&&
  const p=map.getCenter(),z=Math.min(17,Math.round(map.getZoom())),[u,v]=norm([p.lng,p.lat]);const c={z,x:Math.floor(u*2**z),y:Math.floor(v*2**z)},k=dayKey(c,fresh);let t='Sentinel-2',d=DAYS.get(k);if(d===undefined)$('info').textContent='Chargement de la neige…';if(d===undefined)try{for(let i=0;i<12&&DAYS.get(k)===undefined&&!three;i++){await new Promise(r=>setTimeout(r,250));if(me!==dn)return}if(DAYS.get(k)===undefined)(await neigeT(c,undefined,fresh)).close?.();d=DAYS.get(k)}catch{}t=d?'Image '+d.split('-').reverse().join('/'):d===''?'Image d’hiver indisponible':t;
  if(me===dn)$('info').textContent=t};
 for(const[i,f]of[['n1',false],['n2',true]])$(i).onclick=()=>{const k=f?'recente':'neige';if(!Object.keys(PAYS).some(c=>hiverDe(c)&&choix[c]!==k))return;for(const c in PAYS)if(hiverDe(c))choix[c]=k;fond('date');say(f?'Vraie image satellite, la plus dégagée de ces dernières semaines.':'Vraie image satellite, prise entre février et avril. Ce n’est pas l’enneigement du jour.',5000)};
-const tk=p=>({name:p.name,act:p.act,pts:lineOf(p)});
+// Heures d'une sortie enregistrée, un point après l'autre : Strava et d'autres les demandent. Un tracé modifié depuis n'en a plus
+const heures=p=>{try{const t0=gpsDe(p)?.t0,h=t0&&JSON.parse(p.data).h;return h?.length===lineOf(p).length?h.map(s=>t0+s*1000):null}catch{return null}};
+// Toutes les parties d'un itinéraire, avec sa source : un dossier exporté sert de copie de secours
+const tk=p=>[lineOf(p),...suites(p)].filter(l=>l.length>1).map((pts,i,A)=>({name:p.name+(A.length>1?`, partie ${i+1}`:''),act:p.act,src:sourceDe(p,troue(p)),pts,h:i?null:heures(p)}));
 // Petite photo aérienne avec le tracé, faite des mêmes images que la carte
 const vignette=(p,W,H,marge=10)=>{const b=el('span',{className:'vgn','aria-hidden':'true'}),l=lineOf(p);b.style.width=typeof W==='number'?W+'px':'100%';b.style.height=H+'px';const w=typeof W==='number'?W:Math.min(innerWidth,560);if(l.length<2)return b;const N=l.map(q=>norm([q[1],q[0]])),X=N.map(q=>q[0]),Y=N.map(q=>q[1]);let x0=1,x1=0,y0=1,y1=0;for(let i=0;i<X.length;i++){x0=Math.min(x0,X[i]);x1=Math.max(x1,X[i]);y0=Math.min(y0,Y[i]);y1=Math.max(y1,Y[i])}const cx=(x0+x1)/2,cy=(y0+y1)/2,c=Object.keys(PAYS).find(k=>inside(SHAPES[k],cx,cy))||'it',S=PAYS[c].o.sat,z=Math.max(7,Math.min(S.max,15,Math.floor(Math.log2(Math.min((w-2*marge)/Math.max(x1-x0,1e-7),(H-2*marge)/Math.max(y1-y0,1e-7))/256)))),n=256*2**z,ox=cx*n-w/2,oy=cy*n-H/2;
  for(let x=Math.floor(ox/256);x*256<ox+w;x++)for(let y=Math.floor(oy/256);y*256<oy+H;y++){const i=el('img',{alt:'',loading:'lazy',decoding:'async'});i.style.left=x*256-ox+'px';i.style.top=y*256-oy+'px';i.onerror=()=>i.remove();i.src=S.url({z,x,y});b.append(i)}
@@ -88,7 +91,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
      el('button',{type:'button','aria-label':'Ouvrir '+f.name,onclick:()=>{openF=f.id;$('prof').scrollTop=0;shelf()}},'›')))),
    el('div',{className:'row'},el('button',{type:'button',style:'flex:1',onclick:()=>all(false)},'Tout afficher'),el('button',{type:'button',style:'flex:1',onclick:()=>all(true)},'Tout masquer')),
    el('form',{className:'row',style:'margin-top:8px',onsubmit:e=>{e.preventDefault();const v=inp.value;inp.value='';inp.blur();const n=folders.length,f=newFolder(v);if(f){if(folders.length===n)say('Ce dossier existe déjà.',3000);shelf()}}},inp,el('button',{className:'go'},'Créer')),
-   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes sauvegardes GROSSECARTE',pts,routes.map(tk))},'Tout télécharger (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
+   ...(pts.length||routes.length?[el('button',{type:'button',className:'wide',onclick:()=>gpx('Mes sauvegardes GROSSECARTE',pts,routes.flatMap(tk),0,routes.length)},'Tout exporter (GPX)')]:[el('p',{},'Maintiens le doigt sur la carte pour créer un point.')]))}
  else{const f=folders.find(x=>x.id===openF),list=inF(openF).sort((a,b)=>a.name.localeCompare(b.name,'fr')),ways=inR(openF),some=list.length+ways.length,name=f?f.name:'Sans dossier';
   const edit=o=>saveItem('folders',{...f,...o,maj:Date.now()});let sure=0;
   const inp=f&&el('input',{type:'text',value:f.name,'aria-label':'Nom du dossier',maxLength:40,autocomplete:'off',onkeydown:e=>{if(e.key==='Enter')inp.blur()},onblur:()=>{const v=inp.value.trim();if(!v||v===f.name){inp.value=f.name;return}
@@ -98,7 +101,7 @@ const shelf=()=>{const B=$('fo'),act=document.activeElement;if(B.contains(act)&&
    el('button',{type:'button',className:'wide go',onclick:()=>{for(const x of[...folders,{id:''}])mask(x.id,x.id!==openF);ways.forEach(p=>mask(p.id,false));pins();
      if(some)map.fitBounds(L.latLngBounds([...list.map(p=>[p.lat,p.lon]),...ways.flatMap(p=>lineOf(p).map(q=>[q[0],q[1]]))]),{padding:[60,60],maxZoom:14});partirVers();panel('');say(`Seul « ${name} » est affiché.`,3000)}},'Afficher uniquement ce dossier'),
    some?el('ul',{},...ways.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);sheet(p,false,true)}},p.name,el('small',{},stats(p))))),...list.map(p=>el('li',{},el('button',{type:'button',className:'pt1',onclick:()=>{mask(openF,false);map.setView([p.lat,p.lon],Math.max(15,map.getZoom()));card(p)}},p.name+(p.alt!=null?` · ${nf.format(p.alt)} m`:''))))):el('p',{},'Dossier vide. Choisis-le en enregistrant un itinéraire ou un point.'),
-   ...(some?[el('button',{type:'button',className:'wide',onclick:()=>gpx(name,list,ways.map(tk))},'Télécharger ce dossier (GPX)')]:[]),
+   ...(some?[el('button',{type:'button',className:'wide',onclick:()=>gpx(name,list,ways.flatMap(tk),0,ways.length)},'Exporter ce dossier (GPX)')]:[]),
    ...(f?[el('button',{type:'button',className:'wide warn',onclick:e=>{if(Date.now()-sure>4000){sure=Date.now();const b=e.target;b.textContent='Confirmer ? Le contenu est conservé';armer(()=>{sure=0;b.textContent='Supprimer le dossier'},4000);return}ARME?.();
      openF=null;if(some&&!masked.has(f.id))mask('',false);mask(f.id,false);dropItem('folders',f.id);if(some)say('Dossier supprimé. Son contenu est dans « Sans dossier ».',4000)}},'Supprimer le dossier')]:[]))}
  $('prof').scrollTop=top};
