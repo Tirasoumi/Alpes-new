@@ -21,7 +21,7 @@ open(D + '/native.js', 'wb').write(zipfile.ZipFile('/tmp/a.apk').read('assets/pu
 sh(f'am force-stop {P}'); S.run(['adb', 'push', D, '/data/local/tmp/page'], check=True, capture_output=True)
 dit(sh(f'u=$(stat -c %u:%g /data/data/{P}/files); mkdir -p {F} && cp -r /data/local/tmp/page/. {F}/ && chown -R $u /data/data/{P}/files/maj && restorecon -R /data/data/{P}/files; sed -i \'s#<string name="serverBasePath"></string>#<string name="serverBasePath">/data/user/0/{P}/files/maj/essai</string>#\' {X}; chown $u {X}; restorecon {X}'))
 sh('logcat -c'); ouvre(); photo('page-posee'); dit([t for t, _ in noeuds() if t][:30])
-touche('Continuer', 1); time.sleep(4); photo('annonce'); vus = [t for t, _ in noeuds() if t]; dit(vus[:30])
+touche('J’ai compris', 1); time.sleep(3); photo('apres-averti'); touche('Continuer', 1); time.sleep(4); photo('annonce'); vus = [t for t, _ in noeuds() if t]; dit(vus[:30])
 ok = any('Nouvelle APK' in t for t in vus) and touche('Télécharger'); time.sleep(15); photo('navigateur')
 devant = sh('dumpsys activity activities | grep -m3 -i ResumedActivity'); dit('devant :', devant)
 lien = sh("logcat -d | grep -a 'START u0' | grep -a 'GrosseCarte.apk'"); dit('demande :', lien)
