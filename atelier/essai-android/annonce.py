@@ -32,11 +32,11 @@ sh('logcat -c'); ouvre(); photo('page-posee'); dit([t for t, _ in noeuds() if t]
 attendre(); touche('J’ai compris', 1); time.sleep(3); photo('apres-averti'); touche('Continuer', 1); time.sleep(75); photo('annonce'); vus = [t for t, _ in noeuds() if t]; dit(vus[:30])
 ok = any('Nouvelle APK' in t for t in vus) and touche('Télécharger'); time.sleep(15); photo('navigateur')
 devant = sh('dumpsys activity activities | grep -m3 -i ResumedActivity'); dit('devant :', devant)
-lien = sh("logcat -d | grep -a 'START u0' | grep -a 'GrosseCarte.apk'"); dit('demande :', lien)
-for _ in range(4):
+lien = 'chrome' in devant.lower() and devant
+for _ in range(5):
     if 'chrome' not in sh('dumpsys activity activities | grep -m1 -i ResumedActivity').lower() or 'GrosseCarte' in sh('ls /sdcard/Download'): break
-    touche('Download', 1) or touche('Télécharger', 1) or touche('Allow', 1); time.sleep(8); photo('telechargement')
+    touche('No thanks', 1) or touche('Download', 1) or touche('Télécharger', 1) or touche('Allow', 1); time.sleep(8); photo('telechargement')
 time.sleep(20); fichier = sh('ls -l /sdcard/Download'); dit('téléchargé :', fichier); photo('fin')
 open('/tmp/r/logcat.txt', 'w').write(sh('logcat -d | tail -1500'))
-dit('RÉSULTAT', 'annonce', ok, '| navigateur ouvert', bool(lien.strip()), '| fichier reçu', 'GrosseCarte' in fichier)
-assert ok and lien.strip()
+dit('RÉSULTAT', 'annonce', ok, '| navigateur ouvert', bool(lien), '| fichier reçu', 'GrosseCarte' in fichier)
+assert ok and lien and 'GrosseCarte' in fichier
