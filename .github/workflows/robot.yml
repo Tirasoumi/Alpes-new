@@ -1,5 +1,5 @@
 name: Robot des données
-# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges, courses, cascades, itinéraires à VTT et à raquettes et topos papier (Camptocamp).
+# Copie mensuelle des pistes de ski (OpenStreetMap) et des refuges, courses, cascades, itinéraires à VTT et à raquettes et topos papier (Camptocamp), décollages de parapente (FFVL, Camptocamp, ParaglidingEarth).
 # Pour l'arrêter : onglet Actions, « Robot des données », menu « … », « Disable workflow ». L'appli relit alors les sources en direct.
 on:
   schedule:
@@ -9,19 +9,31 @@ on:
       partie:
         description: Ce qu'il faut copier
         type: choice
-        options: [tout, ski, c2c, vtt, raquettes, courses, topos, cascades, escalade]
+        options: [tout, ski, c2c, vtt, raquettes, courses, topos, cascades, vol, escalade]
         default: tout
+      copie:
+        description: Hors de main seulement, écrire dans la branche « donnees-europe » (sinon, un fichier joint au passage)
+        type: boolean
+        default: false
+      depuis:
+        description: Hors de main seulement, numéro d'un passage terminé dont le résultat joint devient « donnees-europe »
+        type: string
   push:
     branches: [main]
     paths: ['src/partage.js', 'robot/collecte.mjs']
 permissions:
   contents: write
+  actions: read
+# Lancé depuis une autre branche que main, le robot écrit à part (« donnees-europe ») : la copie que l'appli en ligne lit ne bouge pas
+env:
+  DEST: ${{ github.ref == 'refs/heads/main' && 'donnees' || 'donnees-europe' }}
+  NODE_OPTIONS: --max-old-space-size=8192
 concurrency:
-  group: robot
+  group: robot-${{ github.ref == 'refs/heads/main' && 'main' || 'essai' }}
   cancel-in-progress: true
 jobs:
   collecte:
-    if: inputs.partie != 'escalade'
+    if: inputs.partie != 'escalade' && !inputs.depuis
     runs-on: ubuntu-24.04-arm # Geofabrik refuse parfois les autres machines de GitHub
     timeout-minutes: 330
     steps:
@@ -31,28 +43,46 @@ jobs:
       - name: Osmium (tri des données OpenStreetMap)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
       - name: Copie précédente
-        run: git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
+        run: |
+          U="https://github.com/${{ github.repository }}"; git clone -q --depth 1 --branch donnees "$U" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
+          # À part : tout vient de la copie en ligne, à jour, sauf ce que la copie en ligne n'a pas : toute l'Europe, et les parties encore à l'essai
+          if [ "$DEST" != donnees ] && git clone -q --depth 1 --branch "$DEST" "$U" "$RUNNER_TEMP/e"; then
+            cd "$RUNNER_TEMP" && rm -rf e/.git && for x in ski abris cimes stations.json $(ls e); do if [ -e "e/$x" ] && { [ ! -e "d/$x" ] || [ $x = ski ] || [ $x = abris ] || [ $x = cimes ] || [ $x = stations.json ]; }; then rm -rf "d/$x" && cp -r "e/$x" "d/$x"; fi; done
+            node -e 'const f=require("fs"),l=p=>JSON.parse(f.readFileSync(p)),d=l("d/index.json"),e=l("e/index.json");for(const k in e)if(!d[k]||["ski","abris","cimes"].includes(k))d[k]=e[k];f.writeFileSync("d/index.json",JSON.stringify(d))'
+          fi
       - name: Pistes de ski, puis refuges et courses, puis descriptions des courses
         env:
           GH_TOKEN: ${{ github.token }}
           PARTIE: ${{ inputs.partie || 'tout' }}
+          COPIE: ${{ inputs.copie }}
         run: |
           publier() {
-            # Une seule version sur la branche « donnees » : l'historique du dépôt ne grossit pas
+            # Une seule version sur la branche des données : l'historique du dépôt ne grossit pas
+            if [ "$DEST" != donnees ] && [ "$COPIE" != true ]; then return 0; fi
             rm -rf "$RUNNER_TEMP/p" && cp -r "$RUNNER_TEMP/d" "$RUNNER_TEMP/p" && rm -rf "$RUNNER_TEMP/p/.git" && cd "$RUNNER_TEMP/p"
-            git init -q -b donnees && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
-            git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
+            git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+            git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
             cd "$GITHUB_WORKSPACE"
           }
           # « s » est ce qui est laissé de côté à chaque passage
-          case "$PARTIE" in ski) suite=c2c,vtt,raquettes,courses,topos,cascades ;; c2c) suite='ski,courses,topos,cascades ski,c2c,vtt,raquettes,topos,cascades' ;; vtt) suite=ski,c2c,raquettes,courses,topos,cascades ;; raquettes) suite=ski,c2c,vtt,courses,topos,cascades ;; courses) suite=ski,c2c,vtt,raquettes,topos,cascades ;; topos) suite=ski,c2c,vtt,raquettes,courses,cascades ;; cascades) suite=ski,c2c,vtt,raquettes,courses,topos ;; *) suite='c2c,vtt,raquettes,courses,topos,cascades ski,vtt,raquettes,courses,topos,cascades ski,c2c,raquettes,courses,topos,cascades ski,c2c,vtt,courses,topos,cascades ski,c2c,vtt,raquettes,topos,cascades ski,c2c,vtt,raquettes,courses,cascades ski,c2c,vtt,raquettes,courses,topos' ;; esac
+          case "$PARTIE" in ski) suite=c2c,vtt,raquettes,courses,topos,cascades,vol ;; c2c) suite='ski,courses,topos,cascades,vol ski,c2c,vtt,raquettes,topos,cascades,vol' ;; vtt) suite=ski,c2c,raquettes,courses,topos,cascades,vol ;; raquettes) suite=ski,c2c,vtt,courses,topos,cascades,vol ;; courses) suite=ski,c2c,vtt,raquettes,topos,cascades,vol ;; topos) suite=ski,c2c,vtt,raquettes,courses,cascades,vol ;; cascades) suite=ski,c2c,vtt,raquettes,courses,topos,vol ;; vol) suite=ski,c2c,vtt,raquettes,courses,topos,cascades ;; *) suite='c2c,vtt,raquettes,courses,topos,cascades,vol ski,vtt,raquettes,courses,topos,cascades,vol ski,c2c,raquettes,courses,topos,cascades,vol ski,c2c,vtt,courses,topos,cascades,vol ski,c2c,vtt,raquettes,topos,cascades,vol ski,c2c,vtt,raquettes,courses,cascades,vol ski,c2c,vtt,raquettes,courses,topos,vol ski,c2c,vtt,raquettes,courses,topos,cascades' ;; esac
           rate=0; n=0
           for s in $suite; do n=$((n+1)); node robot/collecte.mjs "$RUNNER_TEMP/d" --sauf $s || rate=$((rate+1)); cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/j-$s.txt"; cat "$RUNNER_TEMP"/j-*.txt > "$RUNNER_TEMP/d/journal.txt"; publier; done
           test $rate -lt $n
+      - name: Résultat joint au passage
+        if: github.ref != 'refs/heads/main' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with: { name: donnees-europe, path: '${{ runner.temp }}/d', retention-days: 14 }
+      - name: Ce qui a été copié
+        if: github.ref != 'refs/heads/main' && !cancelled()
+        run: |
+          cd "$RUNNER_TEMP/d" && cat journal.txt; du -sh . ski abris; ls ski | wc -l; ls -S ski abris | head -4
+          node -e 'const f=require("fs"),n={};let r=0,s=0,p=0;for(const x of f.readdirSync("abris"))for(const a of JSON.parse(f.readFileSync("abris/"+x))){n[a.k]=(n[a.k]||0)+1;if(!a.n)s++;if(a.p)p++}console.log("abris",n,"sans nom",s,"avec places",p)'
+          node -e 'const f=require("fs"),A=JSON.parse(f.readFileSync("index.json"));const P=require(process.env.GITHUB_WORKSPACE+"/src/partage.js");const Z={Tirol:[46.9,10,47.7,12.7],Aragon:[42.5,-1,42.9,.8],Andorre:[42.4,1.4,42.7,1.8],Norvege:[58,4,71,31],Suede:[60,11.5,69,20],Finlande:[60,20.6,70,31],Ecosse:[56,-6,58,-3],Tatras:[49,19,49.4,20.5],Slovenie:[45.5,13.4,46.6,16.2],Bulgarie:[41.4,22.4,43,25],Roumanie:[45,22.5,47.7,26.2],Grece:[36,20,41.5,26],Bosnie:[43.4,17.5,44,18.8],SierraNevada:[37,-3.5,37.2,-3.2],Islande:[63.3,-24.5,66.5,-13.5]};const V={};for(const k of A.ski.cases){const[x,y]=k.split("/").map(Number),la=P.latOf((y+.5)/P.N),lo=P.lngOf((x+.5)/P.N);for(const z in Z){const b=Z[z];if(la>b[0]&&la<b[2]&&lo>b[1]&&lo<b[3]){const c=JSON.parse(f.readFileSync("ski/"+k.replace("/","-")+".json"));const v=V[z]||={p:new Set,r:new Set};c.p.forEach(w=>v.p.add(w.id));c.r.forEach(w=>v.r.add(w.id))}}}for(const z in V)console.log(z,V[z].p.size,"pistes",V[z].r.size,"remontees")'
   # À part, après le reste : la première lecture des voies d'escalade dure plusieurs heures
   escalade:
     needs: collecte
-    if: ${{ !cancelled() && (!inputs.partie || inputs.partie == 'tout' || inputs.partie == 'escalade') }}
+    if: ${{ !cancelled() && !inputs.depuis && (!inputs.partie || inputs.partie == 'tout' || inputs.partie == 'escalade') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 340
     steps:
@@ -60,7 +90,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Copie précédente
-        run: git clone -q --depth 1 --branch donnees "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d"
+        run: git clone -q --depth 1 --branch "$DEST" "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/d"
       - name: Sites et voies d'escalade
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,6 +99,18 @@ jobs:
           cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/avant.txt" || true
           rate=0; node robot/collecte.mjs "$RUNNER_TEMP/d" --seul escalade || rate=1
           cat "$RUNNER_TEMP/d/journal.txt" >> "$RUNNER_TEMP/avant.txt"; cp "$RUNNER_TEMP/avant.txt" "$RUNNER_TEMP/d/journal.txt"
-          cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b donnees && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
-          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees
+          cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
           test $rate -eq 0
+  # Copie à part, d'après un passage déjà fait : rien n'est relu
+  a-part:
+    if: inputs.depuis && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: donnees-europe, path: d, run-id: '${{ inputs.depuis }}', github-token: '${{ github.token }}' }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd d && test -s index.json && rm -rf .git && git init -q -b donnees-europe && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
+          git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" donnees-europe

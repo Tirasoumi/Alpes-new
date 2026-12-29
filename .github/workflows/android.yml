@@ -22,6 +22,8 @@ jobs:
       # Les branches n'envoient pas la page fabriquée : on la refait ici. Sur main, on contrôle celle qui est en ligne
       - name: Page web d'une branche
         if: github.ref != 'refs/heads/main'
+        # Un APK d'essai lit la copie à part, avec toute l'Europe ; le site garde « donnees »
+        env: { DONNEES: donnees-europe }
         run: atelier/fabriquer.sh
       - name: Charte graphique et accord avec le robot
         run: python3 outils/charte.py && python3 outils/robot.py
@@ -29,6 +31,14 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      # Le robot n'a pas encore copié les décollages en ligne : l'APK d'essai emporte les siens. Un échec n'arrête pas la fabrication
+      - name: Décollages pour l'essai
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          node robot/collecte.mjs "$RUNNER_TEMP/essai" --seul vol
+          mkdir -p app/essai && cp -r "$RUNNER_TEMP/essai/index.json" "$RUNNER_TEMP/essai/vol" app/essai/
       - name: Fichiers web
         working-directory: app
         run: |

@@ -37,7 +37,7 @@ with sync_playwright() as p:
       t=T()['0'];egal('ce qui part',[sorted(t),t['nom'],t['act'],t['km'],t['up'],t['dn'],'secret' in json.dumps(t)],[['T','act','dn','g','km','le','nom','u','up'],'Tour du lac','rando',12.4,640,80,False]);egal('le tracé seul',sorted(json.loads(t['T'])),['segs','wps'])
       dit('dans le groupe',gd(),'Tour du lac','12,4 km, D+ 640 m','Partagé par toi');ph('groupe')
       # Refus de la base, puis tracé interrompu avec sa source, puis très long tracé allégé
-      bt('Partager un itinéraire').click();pg.select_option('#trir','it2');pg.evaluate("localStorage.zNon=1");bt('Partager avec le groupe').click();pg.wait_for_timeout(200);dit('refusé',gd(),'plus administrateur');pg.evaluate("delete localStorage.zNon");bt('Partager avec le groupe').click();pg.wait_for_timeout(400)
+      bt('Partager un itinéraire').click();pg.select_option('#trir','it2');pg.evaluate("localStorage.zNon=1");bt('Partager avec le groupe').click();pg.wait_for_timeout(200);dit('refusé au créateur : on ne lui dit pas qu’il n’est plus administrateur',gd(),'n’a pas été accepté','pas encore ouvert');egal('rien de faux','plus administrateur' in gd(),False);pg.evaluate("delete localStorage.zNon");bt('Partager avec le groupe').click();pg.wait_for_timeout(400)
       g2=json.loads(T()['1']['T']);egal('parties, source, manque',[len(g2['autres']),g2['src'][:10],g2['manque']],[1,'Camptocamp',True])
       bt('Partager un itinéraire').click();pg.select_option('#trir','it4');bt('Partager avec le groupe').click();pg.wait_for_timeout(600);x=T()['2']['T'];egal('allégé',len(json.loads(x)['segs'][0]['pts'])<=3000 and len(x)<2e5,True)
       # Ski de piste : ni marche ni temps de marche. Seule partie gardée, et plus de quarante morceaux : c'est dit

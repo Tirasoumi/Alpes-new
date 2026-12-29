@@ -15,8 +15,10 @@ const ICI=(()=>{
  const etat=()=>$('me').setAttribute('aria-pressed',String(suit));
  const suivre=on=>{suit=on;etat()};
  const recadrer=()=>{const p=map.latLngToContainerPoint(q),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.22||Math.abs(p.y-s.y/2)>s.y*.18)map.panTo(q)};
- const recu=p=>{relance=Date.now();const c=p.coords,n=[c.latitude,c.longitude];store.set('pos.ok','1');
-  if(!ZONE.contains(n)){if(attend){attend=false;suivre(false);say('Ta position est hors de la zone couverte : France, Alpes suisses et italiennes.',5000)}return}
+ const recu=(p,su)=>{relance=Date.now();const c=p.coords,n=[c.latitude,c.longitude];store.set('pos.ok','1');
+  // Hors des pays choisis, ou en mer juste à côté ? Il faut les contours des autres pays pour le savoir
+  if(attend&&su!==true&&!chezNous(n)&&ZONE.contains(n))return void lireContours().catch(()=>{}).then(()=>recu(p,true));
+  if(!ZONE.contains(n)||nonChoisi(n)){if(attend){attend=false;suivre(false);say('Ta position est hors des pays que tu as choisis.',7000,['Choisir mes pays',()=>$('fcp').onclick()])}return}
   poser(n,c.accuracy);
   // Position « approximative » accordée au lieu de « précise » : à un ou deux kilomètres près, rien ne peut suivre
   if(c.accuracy>900){if(++flou>2&&!dit&&(attend||suit)){dit=true;attend=false;say('Le téléphone ne donne qu’une position approximative. Autorise la position précise dans ses réglages.',9000,natif());return}}else flou=0;

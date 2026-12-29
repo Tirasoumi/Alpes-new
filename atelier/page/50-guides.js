@@ -67,5 +67,5 @@ const guide=(k,act)=>{page('guide '+k,()=>guide(k,act));const c=k==='c2c',G=GUID
  $('gdn').replaceChildren(...(c?[]:Object.entries(GUIDE).map(([n,v])=>el('button',{type:'button','aria-pressed':String(n===k),onclick:()=>guide(n)},v[0]))));
  $('gdb').replaceChildren(...(c?tuto(act):k==='lire'?reader():G[1].map(v=>typeof v==='string'?FIG[v]():scaleBox(v))),el('p',{className:'so',style:'padding:4px'},c?'Rédigé d’après l’aide de Camptocamp.':'Résumé d’après les pages d’aide de Camptocamp, partagé sous la même licence ',c?'':out('https://creativecommons.org/licenses/by-sa/3.0/deed.fr','CC BY-SA 3.0')));
  $('gd').hidden=false;$('gd').scrollTop=0;$('gdn').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'});if(c)store.set('tutoc2c','1')};
-$('gdx').onclick=reculer;addEventListener('keydown',e=>{if(e.key==='Escape')reculer()});
+$('gdx').onclick=()=>retour();addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gd').hidden)retour()});
 
