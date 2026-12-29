@@ -181,7 +181,7 @@ const PENTE=(()=>{const E=['#0c1a28','#5f7f9c','#f0b9cb','#d0386f','#6d0428'],vu
  // Une pente par point ; rien si une altitude manque
  const pentes=t=>{if(!vus.has(t)){let o=null;if(t.length>1&&t.every(q=>q[2]!=null)){const D=[0];for(let i=1;i<t.length;i++)D.push(D[i-1]+dist(t[i-1],t[i]));const T=D[D.length-1],z=(d,k)=>{while(k<t.length-1&&D[k]<d)k++;const e=D[k]-D[k-1];return[t[k][2]-(e?(D[k]-d)/e*(t[k][2]-t[k-1][2]):0),k]};let a=1,b=1;o=t.map((q,i)=>{const u=Math.max(0,D[i]-100),v=Math.min(T,D[i]+100);let x,y;[x,a]=z(u,a);[y,b]=z(v,b);return v>u?(y-x)/(v-u):0})}vus.set(t,o)}return vus.get(t)},teintes=(t,a)=>pentes(t)?.map(s=>couleur(s,fin(a)));
  // Suites de points de même couleur, prêtes à dessiner ; rien si l'option est éteinte
- const morceaux=(t,a)=>{const C=on&&teintes(t,a);if(!C)return null;const o=[];for(let i=1;i<t.length;i++){const l=o[o.length-1];if(l&&l[0]===C[i])l[1].push([t[i][0],t[i][1]]);else o.push([C[i],[[t[i-1][0],t[i-1][1]],[t[i][0],t[i][1]]]])}return o};
+ const morceaux=(t,a)=>{const C=FT.teintes(t)||on&&teintes(t,a);if(!C)return null;const o=[];for(let i=1;i<t.length;i++){const l=o[o.length-1];if(l&&l[0]===C[i])l[1].push([t[i][0],t[i][1]]);else o.push([C[i],[[t[i-1][0],t[i-1][1]],[t[i][0],t[i][1]]]])}return o};
  return{get on(){return on},fin,teintes,morceaux,fond:`linear-gradient(90deg,${E})`,poser(v){on=v;store.set('pente',v?'1':'')}}})();
 const gRoute=L.layerGroup().addTo(map),gPts=L.layerGroup().addTo(map);
 const track=()=>{const o=[];segs.forEach((s,i)=>{for(const p of s.pts||s.raw||[wps[i],wps[i+1]]){const l=o[o.length-1];if(!l||l[0]!==p[0]||l[1]!==p[1])o.push(p)}});return o};

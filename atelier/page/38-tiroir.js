@@ -20,5 +20,5 @@ const tiroir=(k,tete,prise)=>{
  // Molette, clavier ou lecteur d'écran : lire plus bas agrandit aussi
  k.addEventListener('scroll',()=>{if(etat&&etat!=='plein'&&!D&&k.scrollTop>4)va('plein')},{passive:true});
  addEventListener('resize',()=>{if(!etat)return;if(innerWidth>=800)range();else va(etat,false)});
- return{mettre,range,suivre:f=>{suivi=f},get etat(){return etat}}};
+ return{mettre,range,va:e=>{if(etat){k.scrollTop=0;va(e)}},suivre:f=>{suivi=f},get etat(){return etat}}};
 const TIR=tiroir($('kl'),':scope>.sd,:scope>.tbr,:scope>.vts','.tpo,.sd'),TIV=tiroir($('sv'),':scope>.row:first-of-type,#si,#sgr','.tpo,#si,#sj');

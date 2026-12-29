@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Assemble index.html à partir de atelier/page/, dans l'ordre des noms de fichiers."""
-import base64, glob, hashlib, json, os, re
+import glob, hashlib, json, os, re
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(ICI)
 lire = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
-image = lambda n: base64.b64encode(open(os.path.join(ICI, 'lib', n), 'rb').read()).decode()
 
 def ecarts(r):
     """Contour en écarts d'un point au suivant, en dix-millièmes de degré : sans perte, voir « deplie » dans src/calc.js."""
@@ -19,7 +18,7 @@ for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/
              ('/*LEAFLET_CSS*/', css), ('/*LEAFLET_JS*/', js), ('/*BORDERS*/', json.dumps({c: [ecarts(r) for r in R] for c, R in json.loads(lire(ICI, 'lib', 'frontieres.json')).items()}, separators=(',', ':'))), ('/*EUROPE*/', json.dumps({'v': hashlib.sha256(CONTOURS.encode()).hexdigest()[:8], 'noms': {c: x[0] for c, x in json.loads(CONTOURS).items()}}, ensure_ascii=False, separators=(',', ':'))),
              # Essai seulement : une autre branche de données que celle du site (DONNEES=donnees-europe atelier/fabriquer.sh)
              ('/*DONNEES*/', f"https://raw.githubusercontent.com/Tirasoumi/Alpes-new/{os.environ['DONNEES']}/" if os.environ.get('DONNEES') else ''),
-             ('/*GRANDE_CASSE*/', image('grande-casse.webp')), ('/*CRETE*/', lire(ICI, 'lib', 'grande-casse-crete.json'))):
+             ('/*CRETE*/', lire(ICI, 'lib', 'grande-casse-crete.json'))):
     s = s.replace(a, b)
 
 # Ce qui n'existe qu'en ligne : installation, icône, couleur de la barre, hors connexion

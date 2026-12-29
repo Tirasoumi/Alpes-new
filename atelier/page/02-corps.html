@@ -60,15 +60,17 @@
 <div class="row" id="sgr"><button id="sgo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>Démarrer</button><button id="sg" type="button" aria-label="Télécharger le tracé (GPX)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Télécharger</button></div>
 <div id="sva" role="note" hidden></div>
 <div id="pr" role="slider" tabindex="0" aria-label="Profil altimétrique" aria-valuemin="0"></div><small id="pl" aria-live="off"></small>
-<label id="svm" hidden><input type="checkbox" id="svc"><span>Garder cette sortie sur la carte</span></label>
-<div id="ptq"><label><input type="checkbox" id="ptc"><span>Montrer la pente sur le tracé</span></label><div id="ptl" hidden><i></i><span>descente 20 %</span><span>plat</span><span>montée 20 %</span><small>Moyenne sur 200 m : un ressaut court n’apparaît pas.</small></div></div>
+<div id="ptq"><label><input type="checkbox" id="ptc"><span>Montrer la pente sur le tracé</span></label><div id="ptl"><i></i><span>descente 20 %</span><span>plat</span><span>montée 20 %</span><small>Moyenne sur 200 m : un ressaut court n’apparaît pas.</small></div></div>
+<div id="sot" role="tablist" aria-label="Rubriques de l’itinéraire"><button type="button" role="tab" id="so-d" aria-controls="sod" aria-selected="true">Détails</button><button type="button" role="tab" id="so-p" aria-controls="sop" aria-selected="false">Passages</button><button type="button" role="tab" id="so-f" aria-controls="sof" aria-selected="false">Photos</button></div>
+<div id="sod" role="tabpanel" aria-labelledby="so-d"><label id="svm" hidden><input type="checkbox" id="svc"><span>Garder cette sortie sur la carte</span></label>
+<div id="fsol"></div>
 <div id="svp" hidden></div>
 <div id="jb" hidden></div><div id="kd" hidden></div>
 <select id="sf" aria-label="Dossier"></select><input id="sz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>
 <small id="sk" class="sk"></small><div id="sq" hidden></div>
 <button id="sp" type="button" hidden>Partager avec un groupe</button>
 <div class="row"><button id="se" type="button" class="k">Modifier le tracé</button><button id="sd" type="button">Supprimer</button></div>
-<button id="sga" type="button">Envoyer vers Garmin</button></form>
+<button id="sga" type="button">Envoyer vers Garmin</button></div><div id="sop" role="tabpanel" aria-labelledby="so-p" hidden></div><div id="sof" role="tabpanel" aria-labelledby="so-f" hidden></div></form>
 <input id="gi" type="file" aria-label="Fichier GPX" hidden>
 <form id="ig" class="card" hidden><h2>Importer un tracé</h2><small id="ii"></small><input id="ia" aria-label="Nom de l’itinéraire" placeholder="Nom de l’itinéraire" autocomplete="off" maxlength="80">
 <select id="ik" aria-label="Activité"></select><select id="if" aria-label="Dossier"></select><input id="iz" aria-label="Nom du nouveau dossier" placeholder="Nom du nouveau dossier" autocomplete="off" maxlength="40" hidden>

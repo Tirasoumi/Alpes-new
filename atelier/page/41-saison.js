@@ -1,7 +1,7 @@
 // ---------- Accueil du profil : un sport à la fois, son grand chiffre depuis le 1er septembre, un trait qui avance sur la crête de la Grande Casse, puis le profil glisse par-dessus ----------
 // Image et crête : outils/grandecasse.py. Les remontées mécaniques ne comptent pas : en ski de piste, seule la descente est comptée.
 const SAISON=(()=>{
- const HAUT=3855,W=390,H=844,PAS=3,VUE='data:image/webp;base64,/*GRANDE_CASSE*/',CRETE=/*CRETE*/,calme=matchMedia('(prefers-reduced-motion:reduce)');
+ const HAUT=3855,W=390,H=844,PAS=3,VUE='grande-casse.webp',CRETE=/*CRETE*/,calme=matchMedia('(prefers-reduced-motion:reduce)');
  let part=null,tour=0;
  // ----- Les chiffres, sport par sport -----
  // Pour chaque sport : comment on le dit, puis les chiffres qui ont un sens, le premier étant le grand chiffre par défaut

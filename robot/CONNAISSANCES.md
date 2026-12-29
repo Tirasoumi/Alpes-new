@@ -114,7 +114,8 @@ Il ne copie que ces données publiques. Il n'a accès ni aux comptes, ni aux sor
 | `tiles.maps.eox.at` | satellite Sentinel-2 | direct : trop lourd |
 | `sentinel-cogs.s3.us-west-2.amazonaws.com`, `earth-search.aws.element84.com` | images satellite récentes | direct : change tous les jours |
 | `s3.amazonaws.com` | relief hors LiDAR | direct : trop lourd |
-| `tiles.openfreemap.org` | noms et lieux OpenStreetMap ; sommets en Espagne, ou si la copie `cimes/` manque | direct |
+| `commons.wikimedia.org`, `upload.wikimedia.org` | photos libres autour d'un itinéraire, quand on ouvre l'onglet « Photos » : trop nombreuses et trop changeantes pour une copie | direct |
+| `tiles.openfreemap.org` | noms et lieux OpenStreetMap ; revêtement et types de voies sous un itinéraire ouvert ; sommets en Espagne, ou si la copie `cimes/` manque | direct |
 | `tile.waymarkedtrails.org`, `hiking.waymarkedtrails.org` | itinéraires balisés | direct |
 | `brouter.de`, `valhalla1.openstreetmap.de`, `routing.openstreetmap.de` | calcul d'itinéraire | direct : dépend du tracé |
 | `photon.komoot.io`, `geocoding-api.open-meteo.com` | recherche de lieux | direct : dépend du texte |
