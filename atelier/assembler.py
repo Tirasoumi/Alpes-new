@@ -11,7 +11,9 @@ def ecarts(r):
 
 # Les contours des autres pays pèsent 52 ko : la page n'a que leurs noms, et lit europe.json quand un de ces pays est choisi
 CONTOURS = lire(RACINE, 'europe.json')
-s = ''.join(lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
+# Titres et remarques des styles : 2 ko de plus à l'ouverture
+sans = lambda c: re.sub(r'^/\*(?:(?!\*/).)*\*/\n', '', c, flags=re.M)
+s = ''.join(sans(lire(f)) if f.endswith('.css') else lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
 css = re.sub(r'url\((?!data)[^)]*\)', 'none', lire(ICI, 'lib', 'leaflet.css'))
 js = lire(ICI, 'lib', 'leaflet.js').replace('//# sourceMappingURL=leaflet.js.map', '')
 for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/', lire(RACINE, 'src', 'partage.js')), ('/*CALC*/', lire(RACINE, 'src', 'calc.js')),
