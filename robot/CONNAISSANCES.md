@@ -4,7 +4,7 @@ Ce que le robot fait, ce que l'appli attend de lui, et la règle pour qu'ils res
 
 - Vérifié pour la version : v87
 - Format des fichiers : 1
-- Empreinte de `src/partage.js` : `7f59038ad773`
+- Empreinte de `src/partage.js` : `955198361d28`
 
 ## La règle
 
@@ -147,6 +147,8 @@ Le choix des pays d'Europe (Profil, « Mes pays ») ne change pas cette zone. Ta
 
 ## Journal
 
+- À venir, robot « vol » et « escalade » : **corrigé**, même format. Un décollage sans nom ne fait plus échouer « vol », et le chemin d'un atterrissage ne passe plus à un décollage dont on ne connaît pas la commune. Hors de main, « escalade » n'écrit plus sans la case « copie ».
+- À venir : refuges ajoutés par les utilisateurs (« à confirmer », puis confirmés par les autres) : pas concerné, ce sont des données de comptes (Firestore). La recherche de doublons lit les copies `abris` et `c2c` déjà faites.
 - À venir, textes et tracés à VTT et à raquettes : **concerné**, même format. Le robot retire les derniers signes de mise en forme (`PARTAGE.sobre`) et laisse de côté quatre fiches dont le tracé n'a que son début. L'appli fait la même chose sur les copies actuelles : rien à relancer.
 - À venir, ouvertures des pistes relevées quatre fois par jour : **concerné**. Le robot et l’appli se publient ensemble (l’ancienne appli jetait un relevé de plus de 90 min). `stations.json` gagne `lu`, même format. Après la publication, le lancer à la main : il annule de lui-même le passage en cours.
 - À venir : toute l'Europe : **concerné**. Pistes, remontées et stations de tous les pays, sommets nommés, refuges et cabanes d'OpenStreetMap (nouveau dossier `abris/`), même format. Cartes nationales, pentes et bulletins sont lus en direct. À lancer à la main après la publication (partie `ski`), une à trois heures.

@@ -95,10 +95,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LIMITE_MIN: 300
+          COPIE: ${{ inputs.copie }}
         run: |
           cp "$RUNNER_TEMP/d/journal.txt" "$RUNNER_TEMP/avant.txt" || true
           rate=0; node robot/collecte.mjs "$RUNNER_TEMP/d" --seul escalade || rate=1
           cat "$RUNNER_TEMP/d/journal.txt" >> "$RUNNER_TEMP/avant.txt"; cp "$RUNNER_TEMP/avant.txt" "$RUNNER_TEMP/d/journal.txt"
+          # Comme « collecte » : hors de main, rien n'est écrit sans la case « copie »
+          if [ "$DEST" != donnees ] && [ "$COPIE" != true ]; then cat "$RUNNER_TEMP/d/journal.txt"; exit $rate; fi
           cd "$RUNNER_TEMP/d" && rm -rf .git && git init -q -b "$DEST" && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Données du $(date -u +%F)"
           git push -fq "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$DEST"
           test $rate -eq 0

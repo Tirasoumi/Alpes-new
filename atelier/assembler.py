@@ -11,9 +11,7 @@ def ecarts(r):
 
 # Les contours des autres pays pèsent 52 ko : la page n'a que leurs noms, et lit europe.json quand un de ces pays est choisi
 CONTOURS = lire(RACINE, 'europe.json')
-# Titres et remarques des styles : 2 ko de plus à l'ouverture
-sans = lambda c: re.sub(r'^/\*(?:(?!\*/).)*\*/\n', '', c, flags=re.M)
-s = ''.join(sans(lire(f)) if f.endswith('.css') else lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
+s = ''.join(lire(f) for f in sorted(glob.glob(os.path.join(ICI, 'page', '*'))))
 css = re.sub(r'url\((?!data)[^)]*\)', 'none', lire(ICI, 'lib', 'leaflet.css'))
 js = lire(ICI, 'lib', 'leaflet.js').replace('//# sourceMappingURL=leaflet.js.map', '')
 for a, b in (('/*ICONES*/', lire(RACINE, 'charte', 'icones.svg')), ('/*PARTAGE*/', lire(RACINE, 'src', 'partage.js')), ('/*CALC*/', lire(RACINE, 'src', 'calc.js')),
@@ -31,13 +29,14 @@ s = s.replace('Ouverte comme simple fichier, l’appli n’y a pas toujours acc�
 i = s.rindex('}</script></body>')
 s = s[:i] + "if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.Native)navigator.serviceWorker.register('sw.js').catch(()=>{});\n" + s[i:]
 # Les commentaires restent dans les sources : ils pèseraient 28 ko sur 450 à l'ouverture (PRODUIT.md)
-# Sauf dans src/partage.js, repris tel quel : outils/robot.py contrôle que la page contient bien celui du robot
-partage = lire(RACINE, 'src', 'partage.js')
+# outils/robot.py contrôle que la page contient bien le src/partage.js du robot, allégé de la même façon
+# Les commentaires du style aussi (2 ko)
+s = re.sub(r'<style>.*?</style>', lambda m: re.sub(r'/\*.*?\*/', '', m[0], flags=re.S), s, flags=re.S)
 # Les commentaires de fin de ligne et les retraits partent aussi (1,5 ko)
 def allege(x):
     for m, r in ((r'^[ \t]*//.*\n', ''), (r'([;{},)\]])[ \t]+// [^`\n]*$', r'\1'), (r'^[ \t]+', '')):
         x = re.sub(m, r, x, flags=re.M)
     return x
-s = partage.join(map(allege, s.split(partage)))
+s = allege(s)
 open(os.path.join(RACINE, 'index.html'), 'w', encoding='utf-8').write(s)
 print('index.html :', len(s), 'caractères')

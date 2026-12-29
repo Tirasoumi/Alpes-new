@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.locator('#pm button',has_text='Réglages').click();pg.locator('a[href="mentions.html"]').first.scroll_into_view_if_needed();ph('reglages')
     # Le modérateur voit un signalement seul, le laisse ou le retire
     pg.evaluate("(()=>{const D=JSON.parse(localStorage.zC);D.P.a1.n=1;D.P.a1.raison='droits';D.al={a1:['droits'],a3:['faux','prive']};localStorage.zC=JSON.stringify(D);localStorage.zU='1';localStorage.zMoi='modo';localStorage.zModo='1'})()");pg.reload();pg.wait_for_timeout(1500);pg.click('#wl') if pg.is_visible('#wel') else 0
-    pg.click('#fb');dit('à relire',pg.inner_text('#pm'),'2 passages à relire');pg.locator('#pm button',has_text='Modération').click();pg.wait_for_timeout(400);dit('signalés',gd(),'Signalé, encore visible','photo ou texte volé','faux ou dangereux, visage ou info privée','Laisser en ligne');ph('moderation')
+    pg.click('#fb');dit('à relire',pg.inner_text('#pm'),'2 publications à relire');pg.locator('#pm button',has_text='Modération').click();pg.wait_for_timeout(400);dit('signalés',gd(),'Signalé, encore visible','photo ou texte volé','faux ou dangereux, visage ou info privée','Laisser en ligne');ph('moderation')
     pg.locator('#gdb .du button',has_text='Laisser en ligne').first.click();pg.wait_for_timeout(300);egal('signalements emportés',pg.evaluate('__al'),['a1_x']);egal('compteur remis',pg.evaluate("JSON.parse(localStorage.zC).P.a1.n"),0)
     R=pg.locator('#gdb .du .d',has_text='Retirer');R.click();pg.locator('#gdb .du .d').first.click();pg.wait_for_timeout(300);egal('retiré',pg.evaluate("JSON.parse(localStorage.zC).P.a3.retire"),True);dit('plus rien',gd(),'Plus rien à relire')
     # Droits Firebase pas encore en service : les contestations restent lisibles

@@ -130,7 +130,7 @@ const PARTAGE=(()=>{
   for(const t of F.filter(t=>t.g==='d'&&t.s==='p')){const q=meme(t);if(q){if(t.h)q.h=1}else D.push(t)}
   const G=new Map(),prets=new Map();for(const t of D){const{g,f,at0,h,vs,al,al2,...o}=t;if(g==='a')o.ty='a';if(al2)o.r=[al2,o.r].filter(Boolean).join('\n');
    if(!o.x&&!o.zo&&o.a){const P=[];for(const a of A.map(a=>[...a.slice(0,3),Math.round(metres(o.m,a[1])),...a.slice(3)]).filter(a=>a[2]&&a[3]<8000&&o.a-a[2]>=100&&a[3]>(o.a-a[2])*.7&&(o.so||!a[7])).sort((x,y)=>x[3]-y[3]))if(P.length<3&&!P.some(b=>metres(b[1],a[1])<200))P.push(a);
-    if(P.length){o.mo=o.a-P[0][2];const b=!o.hk&&P.find(a=>a[6]&&(a[8]===o.v||a[0].split(' - ')[0]===o.n.split(' - ')[0]));if(b){o.hk=`Depuis ${b[0]} : ${b[6]}`;prets.set(b[6],[...(prets.get(b[6])||[]),o])}o.at=P.map(a=>a.slice(0,6))}
+    if(P.length){o.mo=o.a-P[0][2];const b=!o.hk&&P.find(a=>a[6]&&(a[8]&&a[8]===o.v||o.n&&a[0].split(' - ')[0]===o.n.split(' - ')[0]));if(b){o.hk=`Depuis ${b[0]} : ${b[6]}`;prets.set(b[6],[...(prets.get(b[6])||[]),o])}o.at=P.map(a=>a.slice(0,6))}
     // À monter à pied : la FFVL dit par où, ou entre 250 et 1 800 m depuis un atterrissage proche, ou un sommet décrit par des marcheurs. Jamais au-delà de 1 800 m ni à 3 000 m et plus : c'est de l'alpinisme
     if(o.mo>=250||o.s==='c'||h||o.mo&&/sentier|chemin|marche|[àa] pied|mont[ée]|piste|rando|gr ?\d/i.test(o.hk||'')&&!/pas de |interdi|impossible|d[ée]conseill/i.test(o.hk))if(!o.so&&!(o.mo>1800)&&!(o.a>=3000))o.hf=1}
    const k=CARREAU(...o.m);G.set(k,[...(G.get(k)||[]),o])}

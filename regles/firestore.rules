@@ -43,6 +43,17 @@ service cloud.firestore {
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1 && request.resource.data.n <= 100);
       // Effacer son profil ne remet pas le compteur à zéro pour un compte bloqué : « bloques » reste
       allow delete: if moi() == u;
+
+      // Trois places pour les refuges ajoutés : une place se libère quand son refuge a deux confirmations d'avance, ou n'existe plus
+      match /places/{k} {
+        function site(s) { return /databases/$(base)/documents/sites/$(s); }
+        function libre(s) { return !exists(site(s)) || get(site(s)).data.vu - get(site(s)).data.nv >= 2; }
+        allow read: if moi() == u;
+        allow create, update: if moi() == u && k in ['0', '1', '2'] && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s is string
+          && !exists(site(request.resource.data.s)) && getAfter(site(request.resource.data.s)).data.u == u && getAfter(site(request.resource.data.s)).data.k == k
+          && (resource == null || libre(resource.data.s));
+        allow delete: if moi() == u && !existsAfter(site(resource.data.s));
+      }
     }
 
     // Un refuge, ou une course quand r vaut « c<numéro Camptocamp> » : mêmes droits, seul le contenu change
@@ -115,6 +126,85 @@ service cloud.firestore {
         allow create: if moi() == u && request.resource.data.keys().hasOnly(['m', 'le']) && request.resource.data.le == request.time
           && request.resource.data.m in ['obscene', 'insulte', 'faux', 'prive', 'droits', 'illegal', 'pub']
           && getAfter(ici()).data.n == get(ici()).data.n + 1;
+      }
+    }
+
+    // ----- Refuges ajoutés par les utilisateurs : visibles tout de suite, « à confirmer » jusqu'à deux confirmations d'avance -----
+    // n : nom. t : type. la, lo, al, c : position, altitude, carreau d'un demi-degré. p : places. e : équipement. d : jour du passage. k : place prise (profils/…/places)
+    // vu, nv : combien l'ont vu, combien ne l'ont pas trouvé. der : dernier jour où quelqu'un l'a vu, l'auteur compris. sig, raison : signalements. rev : à relire. tenu : gardé par le modérateur
+    match /sites/{s} {
+      function ici() { return /databases/$(base)/documents/sites/$(s); }
+      function retour() { return /databases/$(base)/documents/sites/$(s)/retours/$(moi()); }
+      function signal() { return /databases/$(base)/documents/sites/$(s)/signalements/$(moi()); }
+      function membre() { return request.auth != null && !exists(/databases/$(base)/documents/bloques/$(request.auth.uid)); }
+      function touche(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(champs); }
+      function contenu(d) {
+        return d.n is string && d.n.size() >= 2 && d.n.size() <= 60 && d.t in ['cab', 'abr', 'biv', 'aut'] && jourPasse(d.d)
+          && d.la is number && d.la >= -90 && d.la <= 90 && d.lo is number && d.lo >= -180 && d.lo <= 180
+          && d.c == string(int(math.floor(d.lo * 2))) + '/' + string(int(math.floor(d.la * 2)))
+          && (d.al == null || d.al is int && d.al >= -100 && d.al <= 5000) && (d.p == null || d.p is int && d.p >= 0 && d.p <= 200)
+          && d.e is map && d.e.keys().hasOnly(['couv', 'mat', 'eau', 'wc', 'cuis', 'gaz', 'poele', 'bois']) && d.e.values().hasOnly([true, false]);
+      }
+      // Un retour change les deux compteurs d'autant, jamais plus. a, b : le site avant et après
+      function un(v, x) { return v == x ? 1 : 0; }
+      function avant(x) { return exists(retour()) ? un(get(retour()).data.v, x) : 0; }
+      function apres(x) { return existsAfter(retour()) ? un(getAfter(retour()).data.v, x) : 0; }
+      function compte(a, b) { return b.vu == a.vu + apres(true) - avant(true) && b.nv == a.nv + apres(false) - avant(false); }
+
+      // Lire un refuge effacé répond « rien », pas « refusé »
+      allow read: if resource == null || resource.data.masque == false || resource.data.u == moi() || modo();
+
+      // Un refuge ne part qu'avec sa photo, sa place parmi trois et une unité de plus au compteur du profil
+      allow create: if membre() && request.resource.data.keys().hasOnly(['u', 'a', 'n', 't', 'la', 'lo', 'al', 'c', 'p', 'e', 'd', 'k', 'le', 'vu', 'nv', 'der', 'masque', 'retire', 'sig', 'raison', 'rev', 'tenu'])
+        && request.resource.data.u == moi() && request.resource.data.a == getAfter(profil(moi())).data.pseudo
+        && getAfter(profil(moi())).data.n == get(profil(moi())).data.n + 1
+        && request.resource.data.le == request.time && request.resource.data.der == request.resource.data.d && request.resource.data.vu == 0 && request.resource.data.nv == 0
+        && request.resource.data.masque == false && request.resource.data.retire == false && request.resource.data.rev == false && request.resource.data.tenu == false
+        && request.resource.data.sig == 0 && request.resource.data.raison == ''
+        && request.resource.data.k in ['0', '1', '2'] && getAfter(/databases/$(base)/documents/profils/$(moi())/places/$(request.resource.data.k)).data.s == s
+        && existsAfter(/databases/$(base)/documents/sites/$(s)/photos/0) && contenu(request.resource.data);
+
+      allow update: if
+        // L'auteur a changé de pseudo : rien d'autre ne change
+        membre() && resource.data.u == moi() && touche(['a']) && request.resource.data.a == getAfter(profil(moi())).data.pseudo
+        // « Je l'ai vu » ou « Introuvable » : un par compte, jamais l'auteur. Trois « introuvable » de plus que de « vu » le masquent, sauf si le modérateur l'a gardé
+        || membre() && resource.data.u != moi() && resource.data.masque == false && touche(['vu', 'nv', 'der', 'masque', 'rev'])
+          && existsAfter(retour()) && compte(resource.data, request.resource.data)
+          && request.resource.data.der == (getAfter(retour()).data.v && getAfter(retour()).data.j > resource.data.der ? getAfter(retour()).data.j : resource.data.der)
+          && request.resource.data.masque == (!resource.data.tenu && request.resource.data.nv - request.resource.data.vu >= 3)
+          && request.resource.data.rev == (resource.data.rev || request.resource.data.masque)
+        // Son retour s'en va avec son compte, même si le site est masqué
+        || request.auth != null && exists(retour()) && !existsAfter(retour()) && touche(['vu', 'nv']) && compte(resource.data, request.resource.data)
+        // Signalement : un par compte ; le troisième masque, celui du modérateur aussitôt
+        || membre() && resource.data.u != moi() && resource.data.masque == false && touche(['sig', 'raison', 'masque', 'rev'])
+          && !exists(signal()) && existsAfter(signal()) && request.resource.data.raison == getAfter(signal()).data.m
+          && request.resource.data.sig == resource.data.sig + 1 && request.resource.data.masque == (request.resource.data.sig >= 3 || modo()) && request.resource.data.rev == true
+        // Le modérateur garde, ou retire et vide
+        || modo() && resource.data.retire == false && request.resource.data.rev == false && (
+          touche(['masque', 'sig', 'raison', 'rev', 'tenu']) && request.resource.data.masque == false && request.resource.data.sig == 0 && request.resource.data.raison == '' && request.resource.data.tenu == true
+          || touche(['masque', 'rev', 'retire', 'n', 'e', 'raison']) && request.resource.data.masque == true && request.resource.data.retire == true && request.resource.data.n == '' && request.resource.data.e.size() == 0
+            && request.resource.data.raison in [resource.data.raison, 'absent']);
+
+      allow delete: if resource.data.u == moi();
+
+      // La photo prise sur place, « 0 » en grand et « v » en petit : jamais remplacée
+      match /photos/{i} {
+        allow get: if get(ici()).data.masque == false || get(ici()).data.u == moi() || modo();
+        allow create: if membre() && i in ['0', 'v'] && !exists(ici()) && getAfter(ici()).data.u == moi()
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes && request.resource.data.b.size() <= (i == 'v' ? 40000 : 600000);
+        allow delete: if !exists(ici()) || get(ici()).data.u == moi() || modo();
+      }
+      // v : vu ou non. j : le jour où la personne y était
+      match /retours/{u} {
+        allow get: if moi() == u;
+        allow create, update: if membre() && moi() == u && request.resource.data.keys().hasOnly(['v', 'j', 'le']) && request.resource.data.v is bool && jourPasse(request.resource.data.j) && request.resource.data.le == request.time
+          && get(ici()).data.u != u && compte(get(ici()).data, getAfter(ici()).data);
+        allow delete: if moi() == u && (!exists(ici()) || compte(get(ici()).data, getAfter(ici()).data));
+      }
+      match /signalements/{u} {
+        allow get: if moi() == u;
+        allow create: if membre() && moi() == u && request.resource.data.keys().hasOnly(['m', 'le']) && request.resource.data.le == request.time
+          && request.resource.data.m in ['obscene', 'insulte', 'faux', 'prive', 'droits', 'illegal', 'pub'] && getAfter(ici()).data.sig == get(ici()).data.sig + 1;
       }
     }
 

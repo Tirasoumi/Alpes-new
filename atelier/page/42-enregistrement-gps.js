@@ -135,7 +135,7 @@ const rows=()=>{const N=(n,t)=>`${n} ${t}${n>1?'s':''}`,compte=n=>n?nf.format(n)
   ['Débuter sur Camptocamp','','',()=>guide('c2c'),'livre'],
   ['Comprendre les cotations','','',()=>guide('lire'),'cotations'],
   ['vit','','',()=>rub('vit'),'vitesses']],
- [...(AVIS.modo?[['Modération','',AVIS.aRelire==null?'':AVIS.aRelire?N(AVIS.aRelire,'passage')+' à relire':'Rien à relire',()=>AVIS.moderation(),'refuge']]:[]),
+ [...(AVIS.modo?[['Modération','',AVIS.aRelire==null?'':AVIS.aRelire?N(AVIS.aRelire,'publication')+' à relire':'Rien à relire',()=>AVIS.moderation(),'refuge']]:[]),
   ...(cloud?.donnerAvis?[['Donner mon avis','',SUI.reponse?'Tu as une réponse':'Une idée, un problème, un merci',()=>SUI.donner(),'avis']]:[]),
   ...(AVIS.modo&&cloud?.lireMesures?[['Suivi de l’appli','',SUI.aLire?SUI.aLire+' avis à lire':'',()=>SUI.resume(),'suivi']]:[]),
   ['Appareils et applications','',MONTRE.reliee?'Santé Connect':'Garmin et autres montres',()=>EXPORT.liste(),'montre'],
@@ -160,7 +160,7 @@ $('pin').onsubmit=e=>{e.preventDefault();const d=picked('pf','nf');if(d===null)r
  if(saveItem('points',p)){navigator.storage?.persist?.().catch(()=>{});store.set('dossier',d);if(masked.has(keyOf(p)))mask(keyOf(p),false);document.activeElement?.blur();card(null);say(`Point enregistré ${where()}.`,3000)}};
 $('pd').onclick=()=>{if(Date.now()-sure>4000){sure=Date.now();$('pd').textContent='Confirmer ?';armer(()=>{sure=0;$('pd').textContent='Supprimer'},4000);return}
  ARME?.();if(dropItem('points',cur.id))card(null)};
-$('pc').onclick=()=>card(null);
+$('pc').onclick=()=>card(null);$('pj').onclick=()=>{const{lat,lon}=cur;card(null);SIT.ajouter([lat,lon])};
 // Appui long au doigt, clic droit à la souris ; jamais pendant la création d'itinéraire
 let hold=0,at=null;const calm=()=>{clearTimeout(hold);hold=0};
 // Appui maintenu sur le trait : une étape naît sous le doigt et le suit
