@@ -20,7 +20,7 @@ on:
         type: string
   push:
     branches: [main]
-    paths: ['src/partage.js', 'robot/collecte.mjs']
+    paths: ['src/partage.js', 'robot/collecte.mjs', 'robot/lieux.mjs']
 permissions:
   contents: write
   actions: read
@@ -47,8 +47,8 @@ jobs:
           U="https://github.com/${{ github.repository }}"; git clone -q --depth 1 --branch donnees "$U" "$RUNNER_TEMP/d" || mkdir "$RUNNER_TEMP/d"
           # À part : tout vient de la copie en ligne, à jour, sauf ce que la copie en ligne n'a pas : toute l'Europe, et les parties encore à l'essai
           if [ "$DEST" != donnees ] && git clone -q --depth 1 --branch "$DEST" "$U" "$RUNNER_TEMP/e"; then
-            cd "$RUNNER_TEMP" && rm -rf e/.git && for x in ski abris cimes stations.json $(ls e); do if [ -e "e/$x" ] && { [ ! -e "d/$x" ] || [ $x = ski ] || [ $x = abris ] || [ $x = cimes ] || [ $x = stations.json ]; }; then rm -rf "d/$x" && cp -r "e/$x" "d/$x"; fi; done
-            node -e 'const f=require("fs"),l=p=>JSON.parse(f.readFileSync(p)),d=l("d/index.json"),e=l("e/index.json");for(const k in e)if(!d[k]||["ski","abris","cimes"].includes(k))d[k]=e[k];f.writeFileSync("d/index.json",JSON.stringify(d))'
+            cd "$RUNNER_TEMP" && rm -rf e/.git && for x in ski abris cimes lieux stations.json $(ls e); do if [ -e "e/$x" ] && { [ ! -e "d/$x" ] || [ $x = ski ] || [ $x = abris ] || [ $x = cimes ] || [ $x = lieux ] || [ $x = stations.json ]; }; then rm -rf "d/$x" && cp -r "e/$x" "d/$x"; fi; done
+            node -e 'const f=require("fs"),l=p=>JSON.parse(f.readFileSync(p)),d=l("d/index.json"),e=l("e/index.json");for(const k in e)if(!d[k]||["ski","abris","cimes","lieux"].includes(k))d[k]=e[k];f.writeFileSync("d/index.json",JSON.stringify(d))'
           fi
       - name: Pistes de ski, puis refuges et courses, puis descriptions des courses
         env:
