@@ -1,7 +1,7 @@
 // Comptes et synchronisation (Firebase). Regroupé dans firebase.js par esbuild.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signInWithCredential, reauthenticateWithCredential, onAuthStateChanged, signOut, deleteUser } from 'firebase/auth';
-import { initializeFirestore, collectionGroup, documentId, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, getDocFromServer, query, where, limit, orderBy, getDocsFromCache, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
+import { initializeFirestore, collectionGroup, documentId, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, writeBatch, getDoc, getDocFromServer, query, where, limit, orderBy, getDocsFromCache, getDocsFromServer, getDocFromCache, Bytes, increment, serverTimestamp, runTransaction, deleteField, Timestamp, getCountFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence, arrayUnion, arrayRemove, FieldPath } from 'firebase/firestore';
 import { getMessaging, getToken, deleteToken } from 'firebase/messaging';
 import qrcode from 'qrcode-generator';
 const KINDS = ['points', 'routes', 'folders', 'prefs', 'seances'];
@@ -38,6 +38,8 @@ export const remove = async () => {
     for (let i = 0; i < all.length; i += 400) { const b = writeBatch(db); all.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
   }
   for (const d of (await getDocs(col('passages'))).docs) await effacer(d.data().r, d.id);
+  for (const s of await siPermis(mesSites())) await effacerSite(s.id);
+  await oterRetours();
   for (const g of await mesGroupes()) await quitter(g.id);
   for (const d of (await getDocs(col('moi'))).docs) await deleteDoc(d.ref);
   for (const d of (await getDocs(mesAvisQ())).docs) await deleteDoc(d.ref);
@@ -106,6 +108,52 @@ export const juger = (c, garder) => {
   b.delete(doc(db, 'contestations', c.id)); return b.commit();
 };
 export const bloquer = u => setDoc(doc(db, 'bloques', u), { le: serverTimestamp() });
+
+// ----- Refuges ajoutés par les utilisateurs. « users/…/retours » garde la liste de mes retours, « profils/…/places » mes trois ajouts en attente -----
+const sites = () => collection(db, 'sites'), site = s => doc(db, 'sites', s), placeDe = k => doc(monProfil(), 'places', k), retourDe = s => doc(site(s), 'retours', auth.currentUser.uid);
+const lireSite = d => { const { le, ...x } = d.data({ serverTimestamps: 'estimate' }); return { ...x, le: le?.toMillis() || 0, id: d.id }; };
+// Lecture refusée : la liste est vide si les droits ne sont pas encore en service, et un site masqué n'existe plus pour les autres
+const refus = v => e => { if (e.code === 'permission-denied') return v; throw e; }, siPermis = p => p.catch(refus([]));
+// Ceux de ces carreaux d'un demi-degré, trente à la fois
+export const sitesDe = async K => { const L = []; for (let i = 0; i < K.length; i += 30) L.push(...(await getDocsFromServer(query(sites(), where('c', 'in', K.slice(i, i + 30)), where('masque', '==', false), limit(1000)))).docs.map(lireSite)); return L; };
+export const mesSites = async () => (await getDocs(query(sites(), where('u', '==', auth.currentUser.uid), limit(100)))).docs.map(lireSite);
+export const unSite = async s => { const d = await getDoc(site(s)).catch(refus(null)); return d?.exists() ? lireSite(d) : null; };
+export const photoSite = async (s, i) => { const d = await getDoc(doc(site(s), 'photos', i)); return d.exists() ? d.data().b.toUint8Array() : null; };
+export const monRetour = async s => { const d = await getDoc(retourDe(s)); return d.exists() ? d.data().v : null; };
+// Une transaction : tout part ensemble, jamais plus tard. photo : [grand, vignette]. Trois ajouts en attente au plus : erreur « plein »
+export const ajouterSite = (id, o, photo, a) => runTransaction(db, async t => {
+  const u = auth.currentUser.uid; let k = null;
+  for (const x of ['0', '1', '2']) { const p = await t.get(placeDe(x)); if (p.exists()) { const s = await t.get(site(p.data().s)); if (s.exists() && s.data().vu - s.data().nv < 2) continue; } k = x; break; }
+  if (k === null) throw Object.assign(new Error('plein'), { code: 'plein' });
+  t.set(site(id), { ...o, u, a, k, le: serverTimestamp(), vu: 0, nv: 0, der: o.d, masque: false, retire: false, sig: 0, raison: '', rev: false, tenu: false });
+  ['0', 'v'].forEach((i, n) => t.set(doc(site(id), 'photos', i), { b: Bytes.fromUint8Array(photo[n]) }));
+  t.set(placeDe(k), { s: id }); t.update(monProfil(), { n: increment(1) }); return { ...o, id, u, a, k, le: Date.now(), vu: 0, nv: 0, der: o.d, masque: false, retire: false, tenu: false };
+});
+// « Je l'ai vu » (vrai) ou « Introuvable » (faux), le jour j. Rend le site à jour
+export const direSite = (id, v, j) => runTransaction(db, async t => {
+  const d = await t.get(site(id)).catch(refus(null)), r = await t.get(retourDe(id)); if (!d?.exists()) throw Object.assign(new Error('parti'), { code: 'parti' });
+  const x = d.data(), old = r.exists() ? r.data().v : null, vu = x.vu + (v ? 1 : 0) - (old === true ? 1 : 0), nv = x.nv + (v ? 0 : 1) - (old === false ? 1 : 0), masque = !x.tenu && nv - vu >= 3, der = v && j > x.der ? j : x.der;
+  t.set(retourDe(id), { v, j, le: serverTimestamp() }); t.set(doc(col('retours'), id), { le: serverTimestamp() });
+  t.update(site(id), { vu, nv, masque, rev: x.rev || masque, der });
+  return { ...lireSite(d), vu, nv, masque, der };
+});
+export const effacerSite = async id => {
+  const d = await getDoc(site(id)); if (!d.exists()) return; const k = placeDe(d.data().k), p = await getDoc(k), b = writeBatch(db);
+  for (const i of ['0', 'v']) b.delete(doc(site(id), 'photos', i)); b.delete(site(id)); if (p.exists() && p.data().s === id) b.delete(k); await b.commit();
+};
+// Compte supprimé : mes retours ne comptent plus. Si le site n'existe plus, il ne reste que mon retour à effacer
+const oterRetours = async () => { for (const { id, ref } of (await getDocs(col('retours'))).docs) {
+  const r = await getDoc(retourDe(id));
+  if (r.exists()) { const b = writeBatch(db); b.delete(r.ref); b.update(site(id), { [r.data().v ? 'vu' : 'nv']: increment(-1) }); await b.commit().catch(() => deleteDoc(r.ref)); }
+  await deleteDoc(ref);
+} };
+export const signalerSite = (id, m) => runTransaction(db, async t => {
+  const s = doc(site(id), 'signalements', auth.currentUser.uid), mod = await t.get(doc(db, 'moderateurs', auth.currentUser.uid)), d = await t.get(site(id)), deja = await t.get(s); if (!d.exists() || deja.exists()) return;
+  const sig = d.data().sig + 1; t.set(s, { m, le: serverTimestamp() }); t.update(site(id), { sig, raison: m, masque: sig >= 3 || mod.exists(), rev: true });
+});
+// Pour le modérateur : signalés, ou masqués par trois « introuvable » de trop
+export const sitesARelire = async () => (await getDocs(query(sites(), where('rev', '==', true), limit(60)))).docs.map(lireSite);
+export const jugerSite = (s, garder) => { const b = writeBatch(db); if (garder) b.update(site(s.id), { masque: false, sig: 0, raison: '', rev: false, tenu: true }); else { b.update(site(s.id), { masque: true, retire: true, rev: false, n: '', e: {}, ...(s.sig ? {} : { raison: 'absent' }) }); for (const i of ['0', 'v']) b.delete(doc(site(s.id), 'photos', i)); } return b.commit(); };
 
 // ----- Groupes d'amis. Les droits sont dans regles/firestore.rules. « users/…/groupes » garde la liste de mes groupes, « users/…/moi/photo » ma photo -----
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', groupe = g => doc(db, 'groupes', g), membres = g => collection(db, 'groupes', g, 'membres'), membre = (g, u) => doc(membres(g), u), monGroupe = g => doc(col('groupes'), g), code = c => doc(db, 'codes', c);
@@ -212,6 +260,7 @@ export const changerFiche = async (pseudo, regl, photo) => {
   const G = await mesGroupes(), p = await getDoc(monProfil()), b = writeBatch(db), avant = p.data();
   if (avant?.pseudo !== pseudo || avant.regl !== regl) b.set(monProfil(), { pseudo, regl, le: serverTimestamp(), n: avant?.n || 0 });
   if (avant && avant.pseudo !== pseudo) for (const d of (await getDocs(col('passages'))).docs) b.update(passage(d.data().r, d.id), { a: pseudo });
+  if (avant && avant.pseudo !== pseudo) for (const x of await siPermis(mesSites())) b.update(site(x.id), { a: pseudo });
   if (photo) b.set(doc(col('moi'), 'photo'), { b: Bytes.fromUint8Array(photo) }); else b.delete(doc(col('moi'), 'photo'));
   for (const g of G) if (await getDoc(membre(g.id, auth.currentUser.uid)).then(d => d.exists(), () => false)) b.update(membre(g.id, auth.currentUser.uid), { a: pseudo, p: photo ? Bytes.fromUint8Array(photo) : deleteField() });
   await b.commit();
